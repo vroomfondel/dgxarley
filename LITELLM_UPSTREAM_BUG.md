@@ -381,6 +381,33 @@ The local TLS sidecar and the `https://...:11435` plus `ssl_verify: false` model
 touched by the 2026-10-29/30 and 11-04/06 LiteLLM changes (virtual keys, extra hosts). The HAProxy
 TLS sidecar workaround remains required.
 
+**2026-11-30 re-verify, still broken; #48707 now ships in stable (v1.109.0+) but still no `ssl_verify`:**
+LiteLLM stable advanced to **v1.111.1** (published 2026-11-29T00:04Z; v1.109.0 on 2026-11-11,
+v1.110.0 on 11-18, v1.111.0 on 11-25), with backports v1.110.3/v1.110.4 and v1.109.4/v1.109.5
+(11-24/25) and the v1.108.16 to v1.108.21 line (to 11-28), plus prereleases v1.112.0-rc.2 and
+v1.113.0-dev.2. `main` HEAD is `71186b8b0` (2026-11-30). PR #48707 (`3d7b94b34`, merged
+2026-10-28) is first contained in **v1.109.0**; the v1.108.x tags keep the old blob. The handler
+`litellm/llms/ollama/completion/handler.py` per ref: v1.108.4 and v1.108.21 blob `816028499e81`
+(4249 B, call at line 102), v1.109.0 `1e70141f939a` (5105 B), v1.110.0 `e1fc9a8d262b` (5512 B,
+the blob recorded as `main` on 11-10), v1.111.0 and v1.111.1 `fd874246980a` (5666 B, call at
+line 127), v1.112.0-rc.2 `5538525a5043` (5152 B, line 112), `main` `27f27a86e3ca` (5180 B, line
+112). In every one of them `[TODO]: migrate embeddings to a base handler as well.` is still at
+line 4 and the embedding call is still `await litellm.module_level_aclient.post(...)`; from
+v1.109.0 on it also passes `headers=` and `timeout=` (#48707), but no `ssl_verify` and no client
+with `verify`. Commits to the file since 11-10 are #51335 (11-12, extra_body unwrap), #52432
+(11-19, logging) and #53774 (11-23, typing); none touches TLS. A commit-message compare of
+v1.108.4...v1.111.1 and v1.111.1...main found no ollama/ssl_verify/module_level change. Issue
+#30778 remains closed (`not_planned`, 2026-09-24); PRs #30810 and #30848 remain open and
+unmerged (`updatedAt` 2026-10-13); no new issue or PR about ollama embeddings and `ssl_verify`
+turned up since 11-10. The cluster pod `litellm-84c4cb68c8-mkr2b`
+(`ghcr.io/berriai/litellm:main-stable`, started 2026-11-29T12:18Z, digest sha256:83ead050a8e9,
+package litellm 1.111.1) has the installed handler at 5666 B with
+`module_level_aclient.post(` at line 127 and no `ssl_verify` anywhere under `llms/ollama`; that
+this file is blob `fd874246980a` is inferred from the size and the package version, not from a
+blob hash (no git in the pod). The local TLS sidecar and the `https://...:11435` plus
+`ssl_verify: false` model entries are unchanged. The HAProxy TLS sidecar workaround remains
+required.
+
 ## Upstream Fix
 
 The embedding path in `litellm/llms/ollama/completion/handler.py` should stop using
