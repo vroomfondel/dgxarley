@@ -236,6 +236,8 @@ for `Fp8MoEMethod flashinfer_cutlass` opened after 2026-09-16. Workaround
 
 **Re-verified 2026-11-10:** Still resolved by fallback. SGLang v0.5.22 (tag commit `baa9befa38`, GitHub Release 2026-10-19) and v0.5.23 (tag commit `297e54fd10`, GitHub Release 2026-11-02, now the latest) both keep the `cebca698e2` fallback ("Fp8MoEMethod has no %s path; using triton for its fp8 experts.", `fp8.py` line 2857 on v0.5.22, 2981 on v0.5.23, 3173 on upstream/main HEAD `170804b40a`). Update to the 10-03 entry: the `# TODO(cwan): refactor other backends` comment no longer exists from v0.5.23 on; `4f8f06faf3` (PR #44993, 2026-10-20, "Derive layer contracts from the selected quant method") removed it and added an `else` that records `_moe_runner_backend` for direct kernels. The fallback and the `flashinfer_cutlass`/`flashinfer_cutedsl` -> triton substitution are untouched by it. Issue #27951, PR #27968 and PR #21872 remain CLOSED; no new issue or PR found for `Fp8MoEMethod flashinfer_cutlass` after 2026-10-03. The deployed image is still `0.5.21-sm121` (fallback present since v0.5.20); the `moe_runner_backend: triton` pin in the FP8 profiles is unchanged.
 
+**Re-verified 2026-11-30:** Still resolved by fallback. No SGLang tag after v0.5.23; the `Fp8MoEMethod has no %s path; using triton for its fp8 experts.` log line is at `fp8.py:2981` on v0.5.23 and `:3305` on `main` HEAD `21ef22b439`. #21872, #27951 and #27968 remain CLOSED; no new issue or PR found. The deployed image is now `0.5.23-sm121` (carries the fallback); the `moe_runner_backend: triton` pin in the FP8 profiles is unchanged.
+
 Adjacent open work:
 
 - [PR #21872](https://github.com/sgl-project/sglang/pull/21872)
