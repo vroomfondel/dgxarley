@@ -98,6 +98,9 @@ approvals:
   mode: "{{ item.approvals_mode | default(hermes.approvals_mode) }}"
   timeout: {{ item.approvals_timeout | default(hermes.approvals_timeout) }}
 
+security:
+  allow_lazy_installs: {{ (item.allow_lazy_installs | default(hermes.allow_lazy_installs)) | string | lower }}
+
 # Web search via in-cluster SearXNG (search-only). SEARXNG_URL is set in .env.
 # Extract/crawl backends are not configured — Hermes' web_extract / web_crawl
 # will be unavailable until a Firecrawl/Tavily/Exa key is added.

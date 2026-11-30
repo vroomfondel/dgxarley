@@ -194,6 +194,7 @@ hermes:
   dashboard_font: "theme"
   approvals_mode: "off"                 # "off" skips the dangerous-command prompt; hardline blocklist still applies
   approvals_timeout: 600
+  allow_lazy_installs: true              # security.allow_lazy_installs; false = no catalog default plugins or lazy PyPI extras. Per-user: item.allow_lazy_installs
   default_model: "{{ litellm_hermes_alias_model }}"  # stable alias → current SGLang model
   # Explicit OVERRIDE for the LiteLLM-alias context window, rendered as
   # model.context_length in config.yaml. hermes-default is a LiteLLM alias, so
