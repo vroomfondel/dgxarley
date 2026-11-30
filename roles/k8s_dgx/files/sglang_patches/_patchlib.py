@@ -24,7 +24,7 @@ Contract every patch relies on:
 * **Idempotent.** Running a patch twice must not change the file the second
   time. The runner is not transactional, and a pod restart re-runs everything.
 
-Adding a patch: copy the shape of `p20_moe_wna16_qzeros_ep.py`. The module
+Adding a patch: copy the shape of `p23_modelopt_ep_input_scale_slicing.py`. The module
 docstring carries the knowledge (why it exists, upstream status, when it can be
 deleted); do not add a patch without one.
 """

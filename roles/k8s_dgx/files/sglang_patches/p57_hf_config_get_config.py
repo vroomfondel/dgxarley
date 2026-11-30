@@ -26,7 +26,10 @@ kept (replace_any) for instances pinned to older images.
 from _patchlib import Patch
 
 patch = Patch(
-    name="get_config() sub_configs dict->config conversion", target="sglang/srt/utils/hf_transformers/config.py"
+    name="get_config() sub_configs dict->config conversion",
+    target="sglang/srt/utils/hf_transformers/config.py",
+    # upstream PR #48758 moved the package to sglang/srt/hf_transformers/
+    alt_targets=("sglang/srt/hf_transformers/config.py",),
 )
 
 MARKER = "sub_configs dict fix"

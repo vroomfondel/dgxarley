@@ -29,6 +29,8 @@ from _patchlib import Patch
 patch = Patch(
     name="Mistral-native tokenizer.json offline config injection",
     target="sglang/srt/utils/hf_transformers/tokenizer.py",
+    # upstream PR #48758 moved the package to sglang/srt/hf_transformers/
+    alt_targets=("sglang/srt/hf_transformers/tokenizer.py",),
 )
 
 MARKER = "_sgl_mistral_native_tokenizer_"
