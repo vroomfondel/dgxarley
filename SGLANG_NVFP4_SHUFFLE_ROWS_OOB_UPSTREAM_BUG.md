@@ -248,6 +248,8 @@ on the new image too, its `target_contains` gate on the removed
 >
 > **Re-verified 2026-11-10:** Still resolved by removal. v0.5.22 (2026-10-13), v0.5.23 (2026-10-28) and `main` (HEAD `170804b40a`) have no `cutlass_moe_fp4` / `_shuffle_rows_torch`; `cutlass_moe.py` took only `299a75ac5d`, `693d333306` and `ac3db731b3` (#45917, fp8 routing metadata) since 2026-10-12, with `shuffle_rows` now imported from `sglang.kernels.ops.moe`. `p26` logs "gate not matched, skipping" on v0.5.21, v0.5.22, v0.5.23 and `main`. #20869 and #21630 remain CLOSED unmerged. No new related issue or PR found. `p26` is still not in `RETIRED_PATCHES.md`; retirement remains approval-gated.
 
+> **Re-verified 2026-11-30:** Still resolved by removal. No SGLang tag after v0.5.23; `cutlass_moe.py` on v0.5.23 and `main` (`21ef22b439`) holds only `cutlass_fused_experts_fp8` (the remaining `a_map`/`c_map` `torch.empty` at `:186-187` / `:185-186` belong to the fp8 path, `shuffle_rows` is used at `:208` on `main`). `p26` logged "gate not matched, skipping" on both (offline replay) and is now RETIRED together with `p28`: both files are removed from `roles/k8s_dgx/files/sglang_patches/` and have 2026-11-30 entries in `RETIRED_PATCHES.md` (precondition: the only two active image pins and all five live pods are on 0.5.23-sm121); the change takes effect at the next deploy. No new related issue or PR since 2026-11-10.
+
 Bug exists in SGLang v0.5.10, v0.5.10.post1, v0.5.11, v0.5.12, v0.5.12.post1, v0.5.13, and **v0.5.14** (released 2026-06-26 — `_shuffle_rows_torch` OOB unaddressed; see Status section above).
 
 The final root cause (uninitialized `torch.empty` on `a_map`) was identified
