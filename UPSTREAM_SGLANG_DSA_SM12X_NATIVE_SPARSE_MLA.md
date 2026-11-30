@@ -886,6 +886,28 @@ watch only.
 > #42012 still open (fix PR #42333 closed unmerged 2026-11-05, triton the only working backend).
 > Local: p34 retirement decision still pending.
 
+> Re-checked 2026-11-30: at audit time PR #31481 (head `7aa9049335`, no reviews, last comment
+> 2026-08-03, `REVIEW_REQUIRED`) conflicted with upstream/main `21ef22b439` in three files
+> (`dsa_backend.py`, `kv_cache_configurator.py`, `forward_mla.py`, the latter two via #48602,
+> `c7f3e2bdfd`). It was rebased and force-pushed to the fork on 2026-11-30: head is now
+> `bcee4f932d`, GitHub reports MERGEABLE. Finding during the rebase: upstream #26928 auto-selects
+> `flashinfer_sparse_mla` for GlmMoeDsa + SM12x + fp8 KV (`arg_groups/overrides.py`) and
+> `_validate_flashinfer_sparse_mla_backend` rejects trtllm there, so the PR's original GLM use case
+> no longer reaches `_forward_trtllm` (still `backend="trtllm-gen"`, line ~5009). The PR was
+> rescoped (body updated 2026-11-30) to non-GLM DSA architectures (DeepSeek-V3.2 family) with
+> trtllm + fp8 KV on SM12x. Adaptations: sparse path excluded when Prims-TS is selected and for
+> `q_prebuilt`, `NotImplementedError` for `dcp_partial` / `replicated_dcp`, the `forward_mla` gate
+> is now `get_platform().is_sm120 and dsa_kv_cache_store_fp8`, `kv_cache_configurator` keeps the
+> 576-byte layout for Prims-TS. Tests: 13 CPU unit cases pass; the 5 SM12x-gated kernel tests were
+> adapted to renamed helpers but NOT re-run on SM12x. New on main: #51473 (`aaacf5095b`,
+> 2026-11-30) adds a DSA dense-prefill (MHA_ONE_SHOT) path on SM120 via an FA4 SM120 kernel, not
+> the sparse decode path; whether `get_device_sm()` reports 120 or 121 on GB10 for its gate is
+> unverified. Open: #53360 (GLM-5.3-Flash on the SM120 flashinfer_sparse_mla path), #39215,
+> #49098, #47237, #38969, #43105, #42012 (#42333 still closed unmerged). No tag newer than
+> v0.5.23. For p34: this supports that p34 is redundant for GLM on images carrying #26928;
+> retirement is still pending the TP4 confirmation on 0.5.23-sm121. Local: image 0.5.23-sm121
+> live, p34 made 0.5.23-aware (5ddb466).
+
 
 ## Proposed PR title
 
