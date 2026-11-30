@@ -18,6 +18,11 @@ clevis_tang_teardown: false
 # scripts/debughelper/mdns_who.py. Set false to skip (and remove) the script.
 clevis_dhcp_release_enabled: true
 
+# initramfs-tools only: tang lookup over this tagged VLAN on hw_iface (VLAN= in initramfs.conf); "" = untagged.
+clevis_initramfs_vlan_id: "{{ static_vlan_id | default('') }}"
+# Static IP= from static_ip/static_gateway instead of DHCP (also disables the dhcp-release script).
+clevis_initramfs_static_ip: "{{ (clevis_initramfs_vlan_id | string | length) > 0 }}"
+
 # Optional LUKS keyfile fallback (tasks/keyfile_fallback.yml, tag clevis_keyfile):
 # an extra keyslot whose key is offered at boot from a USB stick and/or a file on /boot.
 # enabled: false only skips install; -e clevis_keyfile_teardown=true removes the keyslot + files.

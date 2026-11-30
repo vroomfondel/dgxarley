@@ -31,7 +31,7 @@
 #      on drift, test-unlocks via the new slot and then unbinds the stale tang slots
 #   5. Configures initrd networking, depending on the generator (fact clevis_initramfs_generator,
 #      detect_generator.yml):
-#        initramfs-tools: interface driver, DEVICE=, IP=:::::<device>:dhcp, netplan cleanup,
+#        initramfs-tools: interface driver, DEVICE=, optional VLAN= + 8021q, IP= (dhcp or static), netplan cleanup,
 #          dhcp-release; rebuild with update-initramfs
 #        dracut (systemd-cryptsetup, e.g. Ubuntu 26.04): /etc/dracut.conf.d/90-clevis.conf (modules
 #          clevis + network, kernel_cmdline rd.neednet=1 ip=<iface>:dhcp, NIC driver); rebuild with
@@ -245,6 +245,43 @@
     clevis_net_iface: "{{ hw_iface | default(ansible_default_ipv4.interface) }}"
   when: clevis_has_luks | bool
 
+- name: set initramfs-tools DEVICE, VLAN and IP lines
+  set_fact:
+    clevis_initramfs_device: "{{ _dev }}"
+    clevis_initramfs_vlan_line: "{{ ('VLAN=' ~ _dev ~ ':' ~ hw_iface) if _vid | length > 0 else '' }}"
+    clevis_initramfs_ip_line: >-
+      {{ ('IP=' ~ static_ip.split('/')[0] ~ '::' ~ static_gateway ~ ':' ~ _mask ~ '::' ~ _dev ~ ':off')
+         if _static else ('IP=:::::' ~ _dev ~ ':dhcp') }}
+    clevis_dhcp_release_effective: "{{ (clevis_dhcp_release_enabled | default(true) | bool) and not _static }}"
+  vars:
+    _vid: "{{ clevis_initramfs_vlan_id | default('') | string }}"
+    _dev: "{{ (hw_iface ~ '.' ~ _vid) if _vid | length > 0 else hw_iface }}"
+    _static: "{{ clevis_initramfs_static_ip | default(false) | bool }}"
+    _prefix: "{{ (static_ip | default('0.0.0.0/32')).split('/')[1] | default('32') | int }}"
+    _mask: >-
+      {%- for i in range(4) -%}{{ 256 - 2 ** (8 - ([[_prefix | int - 8 * i, 0] | max, 8] | min)) }}{{ '' if loop.last else '.' }}{%- endfor -%}
+  when: clevis_has_luks | bool
+
+- name: assert static_ip and static_gateway for a static initramfs IP
+  assert:
+    that:
+      - static_ip is defined
+      - "'/' in static_ip"
+      - static_gateway is defined
+    fail_msg: "clevis_initramfs_static_ip needs static_ip (CIDR) and static_gateway"
+  when:
+    - clevis_has_luks | bool
+    - clevis_initramfs_static_ip | default(false) | bool
+
+- name: fail on an initrd VLAN with dracut
+  fail:
+    msg: "clevis_initramfs_vlan_id={{ clevis_initramfs_vlan_id }} is only implemented for initramfs-tools"
+  when:
+    - clevis_has_luks | bool
+    - wantsclevis_initramfs | default(true)
+    - clevis_initramfs_generator == 'dracut'
+    - clevis_initramfs_vlan_id | default('') | string | length > 0
+
 - name: detect network interface driver
   shell: basename $(readlink /sys/class/net/{{ clevis_net_iface }}/device/driver) 2>/dev/null || echo ""
   register: clevis_net_driver
@@ -270,21 +307,44 @@
         - clevis_net_driver.stdout | default('') | length > 0
       register: clevis_initramfs_modules_changed
 
+    - name: ensure 8021q in initramfs modules (initrd VLAN)
+      lineinfile:
+        path: /etc/initramfs-tools/modules
+        line: 8021q
+        state: present
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+        - clevis_initramfs_vlan_line | length > 0
+      register: clevis_initramfs_vlan_module_changed
+
     - name: set DEVICE in initramfs.conf
       lineinfile:
         path: /etc/initramfs-tools/initramfs.conf
         regexp: '^DEVICE='
-        line: "DEVICE={{ hw_iface }}"
+        line: "DEVICE={{ clevis_initramfs_device }}"
       register: clevis_initramfs_device_changed
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
 
-    - name: set IP in initramfs.conf with device and dhcp
+    - name: set or remove VLAN in initramfs.conf
+      lineinfile:
+        path: /etc/initramfs-tools/initramfs.conf
+        regexp: '^VLAN='
+        line: "{{ clevis_initramfs_vlan_line }}"
+        insertafter: '^DEVICE='
+        state: "{{ 'present' if clevis_initramfs_vlan_line | length > 0 else 'absent' }}"
+      register: clevis_initramfs_vlan_changed
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+
+    - name: set IP in initramfs.conf (dhcp or static)
       lineinfile:
         path: /etc/initramfs-tools/initramfs.conf
         regexp: '^IP='
-        line: "IP=:::::{{ hw_iface }}:dhcp"
+        line: "{{ clevis_initramfs_ip_line }}"
         insertafter: '^DEVICE='
       register: clevis_initramfs_ip_changed
       when:
@@ -333,7 +393,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - clevis_dhcp_release_enabled | default(true) | bool
+        - clevis_dhcp_release_effective | default(true) | bool
 
     - name: deploy fallback initramfs hook to bundle dhcpcd (no vendor hook present)
       copy:
@@ -346,7 +406,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - clevis_dhcp_release_enabled | default(true) | bool
+        - clevis_dhcp_release_effective | default(true) | bool
         - not (clevis_vendor_dhcpcd_hook.stat.exists | default(false))
 
     - name: remove fallback dhcpcd initramfs hook (vendor hook present or release disabled)
@@ -358,14 +418,14 @@
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
         - >-
-          (not (clevis_dhcp_release_enabled | default(true) | bool)) or
+          (not (clevis_dhcp_release_effective | default(true) | bool)) or
           (clevis_vendor_dhcpcd_hook.stat.exists | default(false))
 
     # --- Release the boot-time DHCP lease before switch_root ---
     # klibc ipconfig obtains but never releases the clevis/tang lease, so the
     # upstream DHCP server keeps reflecting the host under the stale boot IP via
     # mDNS (<host>.local / <host>.fritz.box). This init-bottom script uses the
-    # initramfs' dhcpcd to send a proper DHCPRELEASE. Gate: clevis_dhcp_release_enabled.
+    # initramfs' dhcpcd to send a proper DHCPRELEASE. Gate: clevis_dhcp_release_enabled, off with a static initramfs IP.
 
     - name: deploy initramfs init-bottom dhcp-release script
       copy:
@@ -378,7 +438,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - clevis_dhcp_release_enabled | default(true) | bool
+        - clevis_dhcp_release_effective | default(true) | bool
 
     - name: remove initramfs init-bottom dhcp-release script (disabled)
       file:
@@ -388,7 +448,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - not (clevis_dhcp_release_enabled | default(true) | bool)
+        - not (clevis_dhcp_release_effective | default(true) | bool)
 
     # --- Rebuild initramfs ---
 
@@ -402,6 +462,8 @@
           (clevis_initramfs_modules_changed is changed) or
           (clevis_initramfs_device_changed is changed) or
           (clevis_initramfs_ip_changed is changed) or
+          (clevis_initramfs_vlan_changed is changed) or
+          (clevis_initramfs_vlan_module_changed is changed) or
           (clevis_cleanup_netplan_changed is changed) or
           (clevis_cleanup_old_removed is changed) or
           (clevis_dhcp_release_changed is changed) or
@@ -419,7 +481,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - clevis_dhcp_release_enabled | default(true) | bool
+        - clevis_dhcp_release_effective | default(true) | bool
 
     - name: warn if dhcpcd missing from initramfs (dhcp-release will no-op)
       debug:
@@ -431,7 +493,7 @@
       when:
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
-        - clevis_dhcp_release_enabled | default(true) | bool
+        - clevis_dhcp_release_effective | default(true) | bool
         - (clevis_dhcpcd_check.stdout | default('0') | trim | int) == 0
 
 

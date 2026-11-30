@@ -20,6 +20,9 @@ NC='\033[0m'
 LUKS_DEVICE="{{ clevis_luks_device }}"
 SSS_THRESHOLD={{ clevis_sss_threshold }}
 NETWORK_INTERFACE="{{ hw_iface }}"
+INITRAMFS_DEVICE="{{ clevis_initramfs_device | default(hw_iface) }}"
+VLAN_LINE="{{ clevis_initramfs_vlan_line | default('') }}"
+IP_LINE="{{ clevis_initramfs_ip_line | default('IP=:::::' ~ hw_iface ~ ':dhcp') }}"
 TANG_SERVERS=(
 {% for server in clevis_tang_servers %}
   "{{ server }}"
@@ -171,19 +174,24 @@ if [ -n "$NETWORK_DRIVER" ]; then
   fi
 fi
 
-sed -i "s/^DEVICE=.*/DEVICE=${NETWORK_INTERFACE}/" /etc/initramfs-tools/initramfs.conf
+sed -i "s/^DEVICE=.*/DEVICE=${INITRAMFS_DEVICE}/" /etc/initramfs-tools/initramfs.conf
 if ! grep -q "^DEVICE=" /etc/initramfs-tools/initramfs.conf; then
-  echo "DEVICE=${NETWORK_INTERFACE}" >> /etc/initramfs-tools/initramfs.conf
+  echo "DEVICE=${INITRAMFS_DEVICE}" >> /etc/initramfs-tools/initramfs.conf
 fi
 
-IP_LINE="IP=:::::${NETWORK_INTERFACE}:dhcp"
+sed -i "/^VLAN=/d" /etc/initramfs-tools/initramfs.conf
+if [ -n "$VLAN_LINE" ]; then
+  sed -i "/^DEVICE=/a ${VLAN_LINE}" /etc/initramfs-tools/initramfs.conf
+  grep -qxF 8021q /etc/initramfs-tools/modules || echo 8021q >> /etc/initramfs-tools/modules
+fi
+
 if grep -q "^IP=" /etc/initramfs-tools/initramfs.conf; then
   sed -i "s/^IP=.*/${IP_LINE}/" /etc/initramfs-tools/initramfs.conf
 else
   sed -i "/^DEVICE=/a ${IP_LINE}" /etc/initramfs-tools/initramfs.conf
 fi
 
-echo "  DEVICE=${NETWORK_INTERFACE}, ${IP_LINE}"
+echo "  DEVICE=${INITRAMFS_DEVICE}, ${VLAN_LINE:-no VLAN}, ${IP_LINE}"
 
 # --- Rebuild initramfs ---
 echo -e "\nRebuilding initramfs..."
