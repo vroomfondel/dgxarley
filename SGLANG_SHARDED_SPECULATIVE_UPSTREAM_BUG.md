@@ -386,6 +386,8 @@ therefore still required on v0.5.11 / v0.5.12 / v0.5.12.post1 / v0.5.13 / dev1 i
 
 > **Re-verified 2026-11-10:** SGLang v0.5.22 (2026-10-19) and v0.5.23 (2026-11-02, latest) are out. `_resolve_draft_load_format()` is at `model_runner.py:1514` / `scheduler.py` `maybe_init_draft_worker()` at `:1011` on v0.5.22, `:1538` / `:1035` on v0.5.23, and `:1626` / `:1097` on `main` HEAD (`170804b40a`, 2026-11-10); pure line drift. The body is unchanged: draft runner only, returns `get_spec().speculative_draft_load_format`, so `None` unless explicitly set. No commit touching `speculative_draft_load_format` on `main` since 2026-10-12. Issue #32202 stays closed (2026-09-22). PR #34622 remains OPEN, no activity since 2026-08-18. The `--speculative-draft-load-format auto` plus `--speculative-draft-model-path` workaround remains required and unchanged.
 
+> **Re-verified 2026-11-30:** No SGLang tag after v0.5.23; `main` HEAD `21ef22b439`. `_resolve_draft_load_format()` is at `model_runner.py:1538` on v0.5.23 and `:1724` on `main`, `maybe_init_draft_worker()` at `scheduler.py:1035` / `:1132`; body unchanged (draft runner only, returns `get_spec().speculative_draft_load_format`, `None` unless set). PR #34622 (adjacent GPTQ-draft-quantization bug) was CLOSED 2026-11-18 by the stale bot, unmerged; #32202 stays closed. No new related issue or PR since 2026-11-10. The `--speculative-draft-load-format auto` plus `--speculative-draft-model-path` workaround remains required and unchanged.
+
 - File: `sglang/srt/managers/scheduler.py`, method `maybe_init_draft_worker()`
 - Root cause in: `sglang/srt/managers/tp_worker.py`, method `_init_model_config()`
 
