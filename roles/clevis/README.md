@@ -23,7 +23,7 @@ ansible-playbook common.yml --tags clevis --check --diff
 2. Auto-detects the LUKS partition from `/etc/crypttab` (supports UUID= format)
 3. Checks for existing clevis bindings (skips bind if already present)
 4. Verifies tang server connectivity, fetches advertisements, and creates clevis/tang SSS binding (threshold `clevis_sss_threshold`)
-5. Configures initramfs networking: adds network driver to modules, sets `DEVICE=<hw_iface>` and `IP=:::::<hw_iface>:dhcp` (full kernel IP format — `IP=dhcp` alone is misinterpreted as interface name)
+5. Configures initramfs networking: adds network driver to modules, sets `DEVICE=<hw_iface>` and `IP=:::::<hw_iface>:dhcp` (full kernel IP format — `IP=dhcp` alone is misinterpreted as interface name). Opt-in per host, independent of each other: `clevis_initramfs_vlan_id: "<id>"` makes the initrd use `DEVICE=<hw_iface>.<id>`, `VLAN=<hw_iface>.<id>:<hw_iface>` and `8021q` (initramfs-tools only, dracut fails); `clevis_initramfs_static_ip: true` writes a static `IP=` from `static_ip`/`static_gateway` instead of DHCP and removes the dhcp-release script.
 6. Deploys `init-bottom/cleanup-netplan` script to remove stale `/run/netplan/*` before switch_root (prevents OVS interaction issues)
 7. Rebuilds initramfs (only when changes occurred)
 8. Deploys helper scripts to `/root/`: `setup_clevis_tang.sh` (templatized rebind script) and `tang_check_connection.sh` (verification)
