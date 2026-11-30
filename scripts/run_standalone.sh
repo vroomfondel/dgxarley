@@ -48,7 +48,7 @@
 #   REPO          vroomfondel/dgxarley
 #   CACHE_DIR     ${XDG_CACHE_HOME:-$HOME/.cache}/dgxarley-standalone
 #   HF_CACHE      $HOME/.cache/huggingface
-#   KERNEL_CACHE  ${CACHE_DIR}/kernel-cache (FlashInfer JIT objects and SGLang autotune results, reused across runs)
+#   KERNEL_CACHE  ${CACHE_DIR}/kernel-cache (SGLANG_CACHE_DIR of the container: FlashInfer/Triton JIT objects and autotune results, reused across runs)
 #   MAX_JOBS      2 (parallel FlashInfer JIT compile jobs; each cicc takes 4-7 GB)
 #   PLE_DIR       /var/tmp/sglang-ple-offload (presets with P_PLE=1)
 #   PLE_KEEP      0 (1 = keep the previous PLE table file instead of deleting it before boot)
@@ -413,18 +413,17 @@ env_args=(
     -e "SGLANG_DRAFT_MODELS=${DRAFT_MODELS}"
     -e "TP=${TP}"
     -e HF_HOME=/root/.cache/huggingface
-    -e FLASHINFER_WORKSPACE_BASE=/root/.cache/flashinfer_persistent
+    -e FLASHINFER_WORKSPACE_BASE=/root/.cache/sglang
     -e "MAX_JOBS=${MAX_JOBS:-2}"
     -e "SKIP_DOWNLOAD=${SKIP_DOWNLOAD:-0}"
 )
 for e in "${P_ENV[@]}"; do env_args+=(-e "${e}"); done
-[[ -n "${HF_TOKEN:-}" ]] && env_args+=(-e "HF_TOKEN=${HF_TOKEN}")
+[[ -n "${HF_TOKEN:-}" ]] && export HF_TOKEN && env_args+=(-e HF_TOKEN)
 
-mkdir -p "${KERNEL_CACHE}/flashinfer" "${KERNEL_CACHE}/sglang"
+mkdir -p "${KERNEL_CACHE}"
 mount_args=(
     -v "${HF_CACHE}:/root/.cache/huggingface"
-    -v "${KERNEL_CACHE}/flashinfer:/root/.cache/flashinfer_persistent"
-    -v "${KERNEL_CACHE}/sglang:/root/.cache/sglang"
+    -v "${KERNEL_CACHE}:/root/.cache/sglang"
     -v "${patch_dir}:/patches:ro"
     -v "${launch_dir}:/launch:ro"
 )
