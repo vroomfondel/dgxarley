@@ -269,7 +269,7 @@ hermes:
     bind_host: "0.0.0.0"
     # NOTE: the former `dashboard_tui_default` gate was removed 2026-07. Upstream
     # dropped the `--tui` flag in v0.16.0 (PR #38591); the dashboard chat is on
-    # by default now, so the gate was a no-op. See UPSTREAM_HERMES_AGENT_TUI_BUG.md.
+    # by default now, so the gate was a no-op. See FIXED_UPSTREAM_HERMES_AGENT_TUI_BUG.md.
   # Caddy sidecar in front of the agent dashboard. Cookie-session auth (via the
   # caddy-security plugin) so WebSocket (TUI/PTY) and EventSource (events feed)
   # work — BasicAuth credentials are NOT auto-included by browsers on those

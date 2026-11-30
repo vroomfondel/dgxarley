@@ -210,7 +210,7 @@ spec:
         # $INSTALL_DIR/ui-tui + node_modules after the UID remap) and the
         # build-time `npm_config_install_links=false` that neutralises the
         # `_tui_need_npm_install()` lockfile-mismatch trigger. See
-        # UPSTREAM_HERMES_AGENT_TUI_BUG.md (Action Items). If the dashboard
+        # FIXED_UPSTREAM_HERMES_AGENT_TUI_BUG.md (Action Items). If the dashboard
         # logs "npm install failed" / "Chat unavailable: 1" again, re-enable
         # this initContainer plus the `ui-tui` volumeMount and volume below.
         #
@@ -372,7 +372,7 @@ spec:
             # "unrecognized arguments: --tui" → crash-loop, so nothing is
             # emitted here. The former per-user `dashboard_tui` gate (a no-op on
             # v0.16.0+) was dropped 2026-07. Re-add a real flag here if/when
-            # upstream lands a replacement. See UPSTREAM_HERMES_AGENT_TUI_BUG.md.
+            # upstream lands a replacement. See FIXED_UPSTREAM_HERMES_AGENT_TUI_BUG.md.
           # Container-level securityContext overrides pod-level. /init MUST
           # start as root to do the usermod + s6-setuidgid drop. After the
           # drop, the python process runs as <uid> matching pod-level intent.
