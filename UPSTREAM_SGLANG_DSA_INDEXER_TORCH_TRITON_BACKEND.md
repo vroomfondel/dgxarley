@@ -666,6 +666,28 @@ REST/GraphQL now report `mergeable: MERGEABLE` / `mergeStateStatus: BLOCKED`
 > the p69 deletion condition is not met. Open #49098 (FlashInfer fused SM120 indexer top-k) is
 > a different approach to the SM12x indexer. Local image 0.5.21-sm121 is unchanged.
 
+> Re-checked 2026-11-30: at audit time PR #31480 (head `8d3944adb2`, no reviews, last comment
+> 2026-08-03, `REVIEW_REQUIRED`) still conflicted with upstream/main `21ef22b439` in
+> `dsa_backend.py` (5 hunks). It was then rebased onto main and force-pushed to the fork on
+> 2026-11-30: head is now `68361de736` = rebase commit `7815bd281f` plus a new commit "[DSA] Route
+> the GLM-5.3-Flash KPool indexer through the torch paged-MQA-logits backend" (a port of p69: a
+> torch arm in `IndexerKPool._get_topk_paged` that takes precedence over the SM90 tilelang arm, and
+> `_build_kpool_paged_mqa_schedule_metadata` returns False for torch so no DeepGEMM schedule
+> metadata is built, CUDA-graph paths included). GitHub reports MERGEABLE. Tests: 21/21 in
+> `test_dsa_paged_mqa_logits.py` on an RTX 4090 (SM89), KPool cases with a stubbed indexer object;
+> NOT re-run on SM12x or with a GLM-5.3-Flash model. The PR's torch backend composes with
+> upstream's `SGLANG_FP8_PAGED_MQA_LOGITS_TORCH` (#32947, an env switch inside the DeepGEMM split
+> path, `next_n == 1` only); the PR body was updated on 2026-11-30 with that relation and the KPool
+> coverage. Upstream itself still has no torch arm in `IndexerKPool._get_topk_paged` (aiter,
+> tilelang for arch_major 9, else `deep_gemm.fp8_paged_mqa_logits`) and `exec_.py` choices are still
+> `["auto", "deepgemm", "cutedsl", "aiter"]`, so p69 stays until the PR merges; the PR now covers
+> p30 + p35 + p69, which all become deletable once it merges. No tag newer than v0.5.23 (main pins
+> flashinfer 0.7.5.post1, #51964, 2026-11-29). Open #49098 (FlashInfer fused SM120 indexer top-k,
+> indexer only per its author) remains a different approach. Local: image is now
+> xomoxcc/dgx-spark-sglang:0.5.23-sm121 (live on the head), p30, p34, p37, p69 were made
+> v0.5.23-aware (26a23e4, 5ddb466, 45155cd, a565395, 2026-11-11) and p38_flashinfer_073_abi.py was
+> added (02b75ce, 2026-11-12); p20, p26, p28 (not DSA patches) were retired the same day.
+
 > [DSA] Add an arch-independent `torch` paged-MQA-logits backend with a fused
 > Triton fast path (unblocks DSA models on SM120/SM121)
 
