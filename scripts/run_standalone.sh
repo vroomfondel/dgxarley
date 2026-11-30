@@ -48,6 +48,8 @@
 #   REPO          vroomfondel/dgxarley
 #   CACHE_DIR     ${XDG_CACHE_HOME:-$HOME/.cache}/dgxarley-standalone
 #   HF_CACHE      $HOME/.cache/huggingface
+#   KERNEL_CACHE  ${CACHE_DIR}/kernel-cache (FlashInfer JIT objects and SGLang autotune results, reused across runs)
+#   MAX_JOBS      2 (parallel FlashInfer JIT compile jobs; each cicc takes 4-7 GB)
 #   PLE_DIR       /var/tmp/sglang-ple-offload (presets with P_PLE=1)
 #   PLE_KEEP      0 (1 = keep the previous PLE table file instead of deleting it before boot)
 #   NAME          sglang-standalone
@@ -298,6 +300,7 @@ REF="${REF:-main}"
 REPO="${REPO:-vroomfondel/dgxarley}"
 CACHE_DIR="${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/dgxarley-standalone}"
 HF_CACHE="${HF_CACHE:-$HOME/.cache/huggingface}"
+KERNEL_CACHE="${KERNEL_CACHE:-${CACHE_DIR}/kernel-cache}"
 PLE_DIR="${PLE_DIR:-/var/tmp/sglang-ple-offload}"
 NAME="${NAME:-sglang-standalone}"
 PORT="${PORT:-30000}"
@@ -410,13 +413,18 @@ env_args=(
     -e "SGLANG_DRAFT_MODELS=${DRAFT_MODELS}"
     -e "TP=${TP}"
     -e HF_HOME=/root/.cache/huggingface
+    -e FLASHINFER_WORKSPACE_BASE=/root/.cache/flashinfer_persistent
+    -e "MAX_JOBS=${MAX_JOBS:-2}"
     -e "SKIP_DOWNLOAD=${SKIP_DOWNLOAD:-0}"
 )
 for e in "${P_ENV[@]}"; do env_args+=(-e "${e}"); done
 [[ -n "${HF_TOKEN:-}" ]] && env_args+=(-e "HF_TOKEN=${HF_TOKEN}")
 
+mkdir -p "${KERNEL_CACHE}/flashinfer" "${KERNEL_CACHE}/sglang"
 mount_args=(
     -v "${HF_CACHE}:/root/.cache/huggingface"
+    -v "${KERNEL_CACHE}/flashinfer:/root/.cache/flashinfer_persistent"
+    -v "${KERNEL_CACHE}/sglang:/root/.cache/sglang"
     -v "${patch_dir}:/patches:ro"
     -v "${launch_dir}:/launch:ro"
 )
