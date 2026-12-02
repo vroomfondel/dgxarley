@@ -3,6 +3,7 @@
   hosts: k3smaster
   connection: local
   become: false
+  gather_subset: ['!hardware']
   vars:
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
   module_defaults:
