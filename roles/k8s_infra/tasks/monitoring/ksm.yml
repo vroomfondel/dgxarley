@@ -47,6 +47,10 @@
         - networkpolicies
         - mutatingwebhookconfigurations
         - validatingwebhookconfigurations
+        - validatingadmissionpolicies
+        - validatingadmissionpolicybindings
+        - mutatingadmissionpolicies
+        - mutatingadmissionpolicybindings
         - certificatesigningrequests
         - poddisruptionbudgets
         - storageclasses
@@ -102,6 +106,9 @@
             containers:
             - name: kube-state-metrics
               image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0
+              # kube_<resource>_labels is only emitted for allowlisted resources (k8s_views_* Resource Count panels).
+              args:
+              - "--metric-labels-allowlist=namespaces=[app.kubernetes.io/name],deployments=[app.kubernetes.io/name],statefulsets=[app.kubernetes.io/name],daemonsets=[app.kubernetes.io/name],networkpolicies=[app.kubernetes.io/name],horizontalpodautoscalers=[app.kubernetes.io/name]"
               ports:
               - containerPort: 8080
                 name: http-metrics

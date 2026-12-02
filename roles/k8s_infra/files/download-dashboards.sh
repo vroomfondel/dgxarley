@@ -129,10 +129,12 @@ for entry in $DOTDC_DASHBOARDS; do
   else
     # Strip cluster="$cluster" filter — single-cluster setup has no cluster label.
     # Handle both mid-selector (with trailing comma) and end-of-selector (with leading comma).
+    # kube_hpa_labels is the KSM v1 name; v2 exposes kube_horizontalpodautoscaler_labels.
     raw "${name}-${id}.json" "https://grafana.com/api/dashboards/${id}/revisions/latest/download" \
       | sed 's/${DS_PROMETHEUS}/Prometheus/g' \
       | sed 's/cluster=\\"$cluster\\", //g' \
       | sed 's/, cluster=\\"$cluster\\"//g' \
+      | sed 's/kube_hpa_labels/kube_horizontalpodautoscaler_labels/g' \
       | commit "${name}-${id}.json"
   fi
 done
@@ -215,7 +217,12 @@ raw nut-ups-19308.json "https://grafana.com/api/dashboards/19308/revisions/lates
 # Patches:
 # - Datasource: ${DS_PROMETHEUS} → "Prometheus" (our provisioned name)
 # - Templating "gpu": original query "label_values(gpu)" returns empty
-#   in Grafana 12 — needs a metric reference. Use DCGM_FI_DEV_GPU_TEMP.
+#   in Grafana 12 — needs a metric reference. Use DCGM_FI_DEV_GPU_TEMP_CELSIUS.
+# - Metric names: dcgm-exporter >= 4.7 renamed the series with unit suffixes
+#   (GPU_TEMP→GPU_TEMP_CELSIUS, POWER_USAGE→BOARD_POWER_WATTS,
+#   SM_CLOCK[MHz]→SM_CLOCK_HERTZ, GPU_UTIL[%]→GPU_UTIL_RATIO [0..1]); the
+#   upstream dashboard still queries the old names, so rewrite them and the
+#   scaling (percent*100, no more MHz→Hz multiplier).
 # - Drop __inputs/__requires/iteration/gnetId; id:null so provisioning owns it.
 # - Drop "GPU Framebuffer Mem Used" and "Tensor Core Utilization" panels:
 #   on GB10/Spark (Grace-Blackwell unified memory) DCGM_FI_DEV_FB_USED is
@@ -320,8 +327,8 @@ raw dcgm-exporter-12239.json "https://grafana.com/api/dashboards/12239/revisions
       )
     | .templating.list |= map(
         if .name == "gpu" then
-          .query = "label_values(DCGM_FI_DEV_GPU_TEMP, gpu)"
-          | .definition = "label_values(DCGM_FI_DEV_GPU_TEMP, gpu)"
+          .query = "label_values(DCGM_FI_DEV_GPU_TEMP_CELSIUS, gpu)"
+          | .definition = "label_values(DCGM_FI_DEV_GPU_TEMP_CELSIUS, gpu)"
         elif .name == "instance" then
           # Upstream ships instance with includeAll:false, so the dashboard
           # opens on a single/multi-select of explicit sparks. Add an "All"
@@ -329,7 +336,21 @@ raw dcgm-exporter-12239.json "https://grafana.com/api/dashboards/12239/revisions
           # so the dashboard shows every node out of the box.
           .includeAll = true
           | .current = { "selected": true, "text": ["All"], "value": ["$__all"] }
+          | .query = "label_values(DCGM_FI_DEV_GPU_TEMP_CELSIUS, instance)"
+          | .definition = "label_values(DCGM_FI_DEV_GPU_TEMP_CELSIUS, instance)"
         else . end
+      )
+    | .panels |= map(
+        .targets |= map(
+          .expr |= (
+            gsub("DCGM_FI_DEV_GPU_TEMP\\b"; "DCGM_FI_DEV_GPU_TEMP_CELSIUS")
+            | gsub("DCGM_FI_DEV_POWER_USAGE\\b"; "DCGM_FI_DEV_BOARD_POWER_WATTS")
+            | gsub("DCGM_FI_DEV_SM_CLOCK\\b"; "DCGM_FI_DEV_SM_CLOCK_HERTZ")
+            | gsub("DCGM_FI_DEV_GPU_UTIL\\b"; "DCGM_FI_DEV_GPU_UTIL_RATIO")
+            | sub(" \\* 1000000$"; "")
+            | if test("DCGM_FI_DEV_GPU_UTIL_RATIO") then . + " * 100" else . end
+          )
+        )
       )
     | .panels |= map(
         .targets |= map(
