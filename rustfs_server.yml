@@ -6,6 +6,7 @@
 - name: RustFS S3 server
   hosts: k3sserver
   become: true
+  gather_subset: ['!hardware']
   roles:
     - role: rustfs_server
       tags: rustfs_server

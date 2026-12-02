@@ -2,12 +2,14 @@
 - name: Apply common role to all DGX cluster nodes
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   roles:
     - common
 
 - name: Tang NBDE server
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   roles:
     - role: tang
       when: providestang | default(false) | bool
@@ -15,6 +17,7 @@
 - name: clevis/tang NBDE automatic LUKS decryption
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   gather_facts: true
   roles:
     - role: clevis
@@ -28,6 +31,7 @@
 - name: NUT UPS monitoring
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   roles:
     - role: nut
       when: wantsnut | default(false)
@@ -35,6 +39,7 @@
 - name: Ops WireGuard tunnel (box side)
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   roles:
     - role: ops_wireguard
       tags:
@@ -44,6 +49,7 @@
 - name: IoT Wi-Fi access point (Tasmota plugs)
   hosts: all,!disabled,!switches
   become: true
+  gather_subset: ['!hardware']
   roles:
     - role: iot_ap
       tags:

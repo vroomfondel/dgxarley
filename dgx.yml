@@ -2,5 +2,6 @@
 - name: Prepare DGX Spark nodes (QSFP, NVIDIA, ulimits)
   hosts: dgxsparks
   become: true
+  gather_subset: ['!hardware']
   roles:
     - dgx_prepare
