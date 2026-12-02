@@ -1,6 +1,14 @@
 ---
 # file: roles/clevis/tasks/main.yml
 
+# the group_vars value walks hostvars (~1 s); imported tasks inherit the when below and re-evaluate it each
+- name: resolve clevis_tang_servers once
+  set_fact:
+    clevis_tang_servers: "{{ clevis_tang_servers }}"
+  tags:
+    - clevis
+    - clevis_keyfile
+
 - name: configure clevis/tang NBDE for automatic LUKS decryption
   import_tasks: config_clevis.yml
   # the play also runs for keyfile-only hosts (no tang): never configure tang there
