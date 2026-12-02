@@ -183,6 +183,9 @@ sed -i "/^VLAN=/d" /etc/initramfs-tools/initramfs.conf
 if [ -n "$VLAN_LINE" ]; then
   sed -i "/^DEVICE=/a ${VLAN_LINE}" /etc/initramfs-tools/initramfs.conf
   grep -qxF 8021q /etc/initramfs-tools/modules || echo 8021q >> /etc/initramfs-tools/modules
+  if [ ! -x /etc/initramfs-tools/scripts/init-premount/clevis-vlan ]; then
+    echo -e "${YELLOW}Warning: init-premount/clevis-vlan is missing - run the playbook with --tags clevis, or tang is never reached.${NC}"
+  fi
 fi
 
 if grep -q "^IP=" /etc/initramfs-tools/initramfs.conf; then

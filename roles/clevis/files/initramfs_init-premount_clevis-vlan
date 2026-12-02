@@ -1,0 +1,46 @@
+#!/bin/sh
+# Managed by Ansible
+#
+# Create the VLAN= interfaces from initramfs.conf before local-top/clevis runs.
+# clevis' wait_for_device() waits for the IP= device (e.g. enp1s0.191) to exist,
+# but configure_networking() only creates it later, so clevis skips networking
+# and never reaches tang. configure_networking()'s own `ip link add` then fails
+# with "File exists", which is harmless.
+
+PREREQ="udev"
+prereqs()
+{
+	echo "$PREREQ"
+}
+
+case $1 in
+prereqs)
+	prereqs
+	exit 0
+	;;
+esac
+
+[ -r /conf/initramfs.conf ] && . /conf/initramfs.conf
+for f in /conf/conf.d/*; do
+	[ -r "$f" ] && . "$f"
+done
+
+[ -n "${VLAN-}" ] || exit 0
+
+modprobe -q 8021q || true
+
+for v in $VLAN; do
+	vlink=${v##*:}
+	vname=${v%:*}
+	vid=${vname##*.}
+	i=0
+	while [ ! -e "/sys/class/net/$vlink" ] && [ $i -lt 30 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	ip link set up dev "$vlink" || continue
+	[ -e "/sys/class/net/$vname" ] || ip link add name "$vname" link "$vlink" type vlan id "$vid"
+	ip link set up dev "$vname" || true
+done
+
+exit 0

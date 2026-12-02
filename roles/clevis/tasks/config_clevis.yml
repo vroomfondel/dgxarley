@@ -31,7 +31,7 @@
 #      on drift, test-unlocks via the new slot and then unbinds the stale tang slots
 #   5. Configures initrd networking, depending on the generator (fact clevis_initramfs_generator,
 #      detect_generator.yml):
-#        initramfs-tools: interface driver, DEVICE=, optional VLAN= + 8021q, IP= (dhcp or static), netplan cleanup,
+#        initramfs-tools: interface driver, DEVICE=, optional VLAN= + 8021q + init-premount clevis-vlan, IP=, netplan cleanup,
 #          dhcp-release; rebuild with update-initramfs
 #        dracut (systemd-cryptsetup, e.g. Ubuntu 26.04): /etc/dracut.conf.d/90-clevis.conf (modules
 #          clevis + network, kernel_cmdline rd.neednet=1 ip=<iface>:dhcp, NIC driver); rebuild with
@@ -351,6 +351,30 @@
         - clevis_has_luks | bool
         - wantsclevis_initramfs | default(true)
 
+    # clevis' wait_for_device() needs the VLAN device before configure_networking() creates it
+    - name: deploy initramfs init-premount clevis-vlan script (initrd VLAN)
+      copy:
+        src: initramfs_init-premount_clevis-vlan
+        dest: /etc/initramfs-tools/scripts/init-premount/clevis-vlan
+        owner: root
+        group: root
+        mode: '0755'
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+        - clevis_initramfs_vlan_line | length > 0
+      register: clevis_vlan_premount_changed
+
+    - name: remove initramfs init-premount clevis-vlan script (no initrd VLAN)
+      file:
+        path: /etc/initramfs-tools/scripts/init-premount/clevis-vlan
+        state: absent
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+        - clevis_initramfs_vlan_line | length == 0
+      register: clevis_vlan_premount_removed
+
     # --- Clean up stale initramfs netplan artifacts ---
     # The initramfs init script calls configure_networking() AFTER local-bottom,
     # so the cleanup must be in init-bottom (which runs after configure_networking).
@@ -464,6 +488,8 @@
           (clevis_initramfs_ip_changed is changed) or
           (clevis_initramfs_vlan_changed is changed) or
           (clevis_initramfs_vlan_module_changed is changed) or
+          (clevis_vlan_premount_changed is changed) or
+          (clevis_vlan_premount_removed is changed) or
           (clevis_cleanup_netplan_changed is changed) or
           (clevis_cleanup_old_removed is changed) or
           (clevis_dhcp_release_changed is changed) or
