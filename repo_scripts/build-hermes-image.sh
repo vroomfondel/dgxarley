@@ -185,7 +185,7 @@ stop_podman_vm_if_started() {
 
 platform_needs_vm() {
   local platform="$1"
-  ! podman run --rm --platform "${platform}" alpine uname -m >/dev/null 2>&1
+  ! podman run --rm --network none --platform "${platform}" alpine uname -m >/dev/null 2>&1
 }
 
 ensure_remote_arm64_connection() {
@@ -220,8 +220,11 @@ ensure_remote_arm64_connection() {
 
   # Validate connection is viable
   log "Validating remote connection '${user_host}'..."
-  podman --connection "${user_host}" info >/dev/null 2>&1 \
-    || die "Podman connection '${user_host}' is not responding — ensure podman.socket is enabled on the remote host"
+  local info_err
+  if ! info_err=$(podman --connection "${user_host}" info 2>&1 >/dev/null); then
+    printf '%s\n' "${info_err}" >&2
+    die "Podman connection '${user_host}' is not responding (see error above; .local names need an IP or /etc/hosts entry, podman's Go resolver has no mDNS)"
+  fi
 }
 
 copy_image_from_remote() {
