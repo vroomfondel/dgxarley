@@ -13,7 +13,7 @@
 - name: JuiceFS distributed storage layer
   hosts: k3sserver
   become: true
-  gather_subset: ['!hardware']
+  gather_subset: ['all', '!hardware']
   roles:
     - role: rustfs_server
       tags: rustfs_server

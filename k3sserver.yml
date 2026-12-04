@@ -2,6 +2,6 @@
 - name: Install and configure K3s cluster
   hosts: k3sserver
   become: true
-  gather_subset: ['!hardware']
+  gather_subset: ['all', '!hardware']
   roles:
     - k3sserver
