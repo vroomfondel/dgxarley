@@ -1,0 +1,88 @@
+---
+# Model profile: RadixArk/Qwen4-35B-A3B-NVFP4
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+#
+# STATUS 2026-12-04: PREPARED, NEVER DEPLOYED ON THIS CLUSTER.
+#
+# Checkpoint: Qwen4MoeForConditionalGeneration (model_type qwen4_moe), 40 layers
+#   = 10 x (3 GDN linear-attn + 1 QSA full-attn), 256 experts top-8 + 1 shared,
+#   PLE n-gram embedding at layer 2, 27-block vision tower, 1 BF16 MTP/NextN layer.
+#   ModelOpt 0.48.0 MIXED_PRECISION: routed experts NVFP4 W4A4 (group 16), PLE
+#   table FP8, everything else (attention, indexer, shared experts, lm_head,
+#   vision, MTP) BF16. 46.9 GB on disk, ~44 GiB weights incl. 19 GiB PLE.
+#
+# Source of the settings: SGLang Qwen4-35B-A3B cookbook, DGX Spark NVFP4 cells
+#   (docs/src/snippets/configs/Qwen/qwen4.jsx on sgl-project/sglang main), all
+#   marked verified upstream, all single node TP=1:
+#     mtp:     --no-ple-offload-embedding --mem-fraction-static 0.65
+#              --qsa-indexer-dtype fp8_e4m3
+#              --linear-attn-prefill-backend flashinfer
+#              --linear-attn-decode-backend flashinfer --mamba-ssm-dtype bfloat16
+#              --speculative-algorithm NEXTN 3/1/4
+#              --reasoning-parser qwen4 --tool-call-parser qwen4
+#     dflash2: same base flags, plus --speculative-algorithm DFLASH
+#              --speculative-draft-model-path RadixArk/Qwen4-35B-A3B-Dflash2
+#              --speculative-dflash-block-size 8
+#              --speculative-draft-kv-cache-dtype bf16
+#              --speculative-use-block-verification
+#              Upstream warn: needs the Qwen4 DFlash hidden-state capture change,
+#              NOT yet in the published qwen4 image; the draft runs with a BF16
+#              KV cache, so the target also drops from the default FP4 KV to BF16.
+#   No --quantization flag in the cookbook (auto-detect from hf_quant_config).
+#
+# OPEN BEFORE THE FIRST DEPLOY:
+#   - Image: qwen4_moe is NOT in v0.5.23 (our default_sglang_image). Upstream day-0
+#     support is PR #55182 (branch qwen4, open). The cookbook uses the MUTABLE tag
+#     lmsysorg/sglang:qwen4 (amd64+arm64); replace with a pinned sm121 build.
+#   - Not wired in launch.sh yet (keys below are ignored until they are):
+#     qsa_indexer_dtype, linear_attn_prefill_backend, linear_attn_decode_backend,
+#     and for DFlash2 speculative_draft_kv_cache_dtype +
+#     speculative_use_block_verification.
+#   - p65/p66 (QSA on SM121) were written against the Qwen4-Exp code path; check
+#     whether they still anchor/apply, or are obsolete, on the qwen4 image.
+#   - reasoning/tool parser "qwen4" exists only on the qwen4 branch ("auto"
+#     resolves to the same parsers there, PR #55222).
+_model_profile:
+  "RadixArk/Qwen4-35B-A3B-NVFP4":
+    knowledge_cutoff: null  # not disclosed on the Qwen4-35B-A3B card
+    release_date: "2026-12-03"  # Qwen/Qwen4-35B-A3B base, HF API createdAt. This NVFP4 export same day.
+    info_url: "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4"
+    litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
+    litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
+    sglang_image: "lmsysorg/sglang:qwen4"  # mutable tag, see header
+    nccl_transport: "roce"
+    nodes: [1]
+    tp_size: 1
+    ep_size: 1
+    num_experts: 256
+    enable_eplb: false
+    enable_expert_distribution_metrics: false
+    context_length: 262144
+    quantization: "modelopt_mixed"
+    trust_remote_code: true
+    kv_cache_dtype: "auto"  # qwen4 image default is FP4 KV for this checkpoint
+    ple_offload_embedding: false
+    mem_fraction_static: "0.65"
+    mamba_ssm_dtype: "bfloat16"
+    qsa_indexer_dtype: "fp8_e4m3"
+    linear_attn_prefill_backend: "flashinfer"
+    linear_attn_decode_backend: "flashinfer"
+    reasoning_parser: "qwen4"
+    reasoning_efforts: ["xhigh", "high", "low"]  # encoding_qwen4.py: xhigh, high, low, off
+    tool_call_parser: "qwen4"
+    recommended_sampling:  # from generation_config.json + model card (thinking mode)
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 20
+      min_p: 0.0
+    speculative_enabled: true
+    speculative_algo: NEXTN
+    speculative_num_steps: 3
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 4  # <= indexer_compress_ratio (4)
+    # DFlash2 variant (swap for the NEXTN block above once the image has the capture change):
+    # speculative_algo: DFLASH
+    # speculative_draft_model_path: "RadixArk/Qwen4-35B-A3B-Dflash2"
+    # speculative_dflash_block_size: 8
+    # speculative_draft_kv_cache_dtype: "bf16"
+    # speculative_use_block_verification: true
