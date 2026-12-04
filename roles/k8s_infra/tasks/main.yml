@@ -132,6 +132,14 @@
     - isk3smaster is defined
     - isk3smaster
 
+- name: import gpu_alloc_annotator.yml if isk3smaster is defined and true
+  import_tasks: core/gpu_alloc_annotator.yml
+  tags:
+    - gpu_alloc_annotator
+  when:
+    - isk3smaster is defined
+    - isk3smaster
+
 # sealed_secrets.yml carries both install (sealed_secrets_enabled AND NOT
 # sealed_secrets_teardown) and teardown (-e sealed_secrets_teardown=true) blocks.
 - name: import sealed_secrets.yml (install/teardown) if isk3smaster

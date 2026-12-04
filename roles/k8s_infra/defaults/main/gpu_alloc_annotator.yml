@@ -1,0 +1,5 @@
+---
+# Tag follows k3s_version; alpine/k8s often publishes a new patch tag days after k3s
+gpu_alloc_annotator_image: "alpine/k8s:{{ (lookup('file', role_path ~ '/../k3sserver/defaults/main.yml') | from_yaml).k3s_version | regex_search('[0-9]+[.][0-9]+[.][0-9]+') }}"
+gpu_alloc_annotator_interval_seconds: 30
+gpu_alloc_annotator_prefix: "gpu-alloc.elasticc.io"

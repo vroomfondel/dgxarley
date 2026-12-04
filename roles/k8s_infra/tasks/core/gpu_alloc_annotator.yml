@@ -1,0 +1,162 @@
+---
+# gpu_alloc_annotator.yml
+# Writes allocated/free GPUs as node annotations ({{ gpu_alloc_annotator_prefix }}/used|free|shared-used|shared-free),
+# shown via k9s views.yaml
+
+- name: Create gpu-alloc-annotator namespace
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: gpu-alloc-annotator
+
+- name: Create gpu-alloc-annotator ServiceAccount
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: gpu-alloc-annotator
+        namespace: gpu-alloc-annotator
+
+- name: Create gpu-alloc-annotator ClusterRole
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRole
+      metadata:
+        name: gpu-alloc-annotator
+      rules:
+        - apiGroups: [""]
+          resources: ["nodes"]
+          verbs: ["get", "list", "patch"]
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["list"]
+
+- name: Create gpu-alloc-annotator ClusterRoleBinding
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: gpu-alloc-annotator
+      subjects:
+        - kind: ServiceAccount
+          name: gpu-alloc-annotator
+          namespace: gpu-alloc-annotator
+      roleRef:
+        kind: ClusterRole
+        name: gpu-alloc-annotator
+        apiGroup: rbac.authorization.k8s.io
+
+- name: Create gpu-alloc-annotator script ConfigMap
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: gpu-alloc-annotator-script
+        namespace: gpu-alloc-annotator
+      data:
+        gpu-alloc-annotator.sh: "{{ lookup('file', 'gpu-alloc-annotator.sh') }}"
+
+- name: Create gpu-alloc-annotator Deployment
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gpu-alloc-annotator
+        namespace: gpu-alloc-annotator
+        labels:
+          app: gpu-alloc-annotator
+        annotations:
+          keel.sh/policy: force
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "@every 24h"
+          keel.sh/trigger: poll
+      spec:
+        replicas: 1
+        strategy:
+          type: Recreate
+        selector:
+          matchLabels:
+            app: gpu-alloc-annotator
+        template:
+          metadata:
+            labels:
+              app: gpu-alloc-annotator
+            annotations:
+              checksum/script: "{{ lookup('file', 'gpu-alloc-annotator.sh') | hash('sha256') }}"
+          spec:
+            serviceAccountName: gpu-alloc-annotator
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    preference:
+                      matchExpressions:
+                        - key: node-role.kubernetes.io/control-plane
+                          operator: Exists
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: annotator
+                image: "{{ gpu_alloc_annotator_image }}"
+                imagePullPolicy: IfNotPresent
+                command: ["/bin/bash", "-c"]
+                args:
+                  - |
+                    while true; do
+                      bash /scripts/gpu-alloc-annotator.sh && touch /tmp/heartbeat || echo "run failed"
+                      sleep "$INTERVAL"
+                    done
+                env:
+                  - name: ANNOTATION_PREFIX
+                    value: "{{ gpu_alloc_annotator_prefix }}"
+                  - name: INTERVAL
+                    value: "{{ gpu_alloc_annotator_interval_seconds | string }}"
+                  - name: HOME
+                    value: /tmp
+                livenessProbe:
+                  exec:
+                    command: ["/bin/sh", "-c", "find /tmp/heartbeat -mmin -5 | grep -q ."]
+                  initialDelaySeconds: 120
+                  periodSeconds: 60
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 64Mi
+                  limits:
+                    cpu: 200m
+                    memory: 256Mi
+                volumeMounts:
+                  - name: script
+                    mountPath: /scripts
+                    readOnly: true
+                  - name: tmp
+                    mountPath: /tmp
+            volumes:
+              - name: script
+                configMap:
+                  name: gpu-alloc-annotator-script
+              - name: tmp
+                emptyDir: {}
