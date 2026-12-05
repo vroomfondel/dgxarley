@@ -492,6 +492,12 @@ if [ "$SGLANG_SPECULATIVE_ENABLED" = "true" ]; then
   if [ -n "$SGLANG_SPECULATIVE_DFLASH_BLOCK_SIZE" ]; then
     args+=(--speculative-dflash-block-size "$SGLANG_SPECULATIVE_DFLASH_BLOCK_SIZE")
   fi
+  if [ -n "$SGLANG_SPECULATIVE_DRAFT_KV_CACHE_DTYPE" ]; then
+    args+=(--speculative-draft-kv-cache-dtype "$SGLANG_SPECULATIVE_DRAFT_KV_CACHE_DTYPE")
+  fi
+  if [ "$SGLANG_SPECULATIVE_USE_BLOCK_VERIFICATION" = "true" ]; then
+    args+=(--speculative-use-block-verification)
+  fi
   # Draft-side attention backend. Empty -> flag omitted -> SGLang's per-arch
   # resolver (arg_groups/overrides.py) picks one, but ONLY while the value is
   # None, so passing this deliberately disables that resolution. Needed e.g. for
@@ -605,6 +611,16 @@ fi
 # Mamba2 SSM kernel backend (triton|flashinfer). Empty = no flag = SGLang default.
 if [ -n "$SGLANG_MAMBA_BACKEND" ]; then
   args+=(--mamba-backend "$SGLANG_MAMBA_BACKEND")
+fi
+if [ -n "$SGLANG_LINEAR_ATTN_PREFILL_BACKEND" ]; then
+  args+=(--linear-attn-prefill-backend "$SGLANG_LINEAR_ATTN_PREFILL_BACKEND")
+fi
+if [ -n "$SGLANG_LINEAR_ATTN_DECODE_BACKEND" ]; then
+  args+=(--linear-attn-decode-backend "$SGLANG_LINEAR_ATTN_DECODE_BACKEND")
+fi
+# Flag only exists on QSA-capable images (Qwen4-Exp / Qwen4); others reject it.
+if [ -n "$SGLANG_QSA_INDEXER_DTYPE" ]; then
+  args+=(--qsa-indexer-dtype "$SGLANG_QSA_INDEXER_DTYPE")
 fi
 if [ -n "$SGLANG_MAX_RUNNING_REQUESTS" ] && [ "$SGLANG_MAX_RUNNING_REQUESTS" != "0" ]; then
   args+=(--max-running-requests "$SGLANG_MAX_RUNNING_REQUESTS")

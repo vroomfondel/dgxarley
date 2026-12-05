@@ -233,6 +233,8 @@
       SGLANG_SPECULATIVE_DSPARK_SPS_TABLE_PATH: "{{ sglang_speculative_dspark_sps_table_path }}"
       # DFLASH-only; empty for every other algo (launch.sh omits the flag).
       SGLANG_SPECULATIVE_DFLASH_BLOCK_SIZE: "{{ sglang_speculative_dflash_block_size | string }}"
+      SGLANG_SPECULATIVE_DRAFT_KV_CACHE_DTYPE: "{{ sglang_speculative_draft_kv_cache_dtype }}"
+      SGLANG_SPECULATIVE_USE_BLOCK_VERIFICATION: "{{ sglang_speculative_use_block_verification | string | lower }}"
       # Empty -> no flag -> the per-arch resolver in overrides.py chooses.
       SGLANG_SPECULATIVE_DRAFT_ATTENTION_BACKEND: "{{ sglang_speculative_draft_attention_backend }}"
       SGLANG_SPECULATIVE_ADAPTIVE: "{{ sglang_speculative_adaptive | string | lower }}"
@@ -253,6 +255,9 @@
       # the name collides with SGLang's own env var, and "" is not None there).
       SGLANG_MAMBA_SSM_DTYPE: "{{ sglang_mamba_ssm_dtype }}"
       SGLANG_MAMBA_BACKEND: "{{ sglang_mamba_backend }}"
+      SGLANG_LINEAR_ATTN_PREFILL_BACKEND: "{{ sglang_linear_attn_prefill_backend }}"
+      SGLANG_LINEAR_ATTN_DECODE_BACKEND: "{{ sglang_linear_attn_decode_backend }}"
+      SGLANG_QSA_INDEXER_DTYPE: "{{ sglang_qsa_indexer_dtype }}"
       SGLANG_ENABLE_SPEC_V2: "{{ '1' if (sglang_enable_spec_v2 | bool) else '' }}"
       SGLANG_DIST_TIMEOUT: "{{ sglang_dist_timeout | string }}"
       SGLANG_WATCHDOG_TIMEOUT: "{{ sglang_watchdog_timeout | string }}"

@@ -114,6 +114,11 @@ sglang_speculative_dspark_sps_table_path: "{{ sglang_model_profiles[_sglang_acti
 # in the same profile. sglang_instance.yml asserts the pair rather than letting
 # the pod crash-loop.
 sglang_speculative_dflash_block_size: "{{ sglang_model_profiles[_sglang_active_model].speculative_dflash_block_size | default('') }}"
+# Draft-model KV-cache dtype -> --speculative-draft-kv-cache-dtype. Empty = no flag =
+# the draft inherits the target's KV dtype. Qwen4 DFlash2 sets "bf16".
+sglang_speculative_draft_kv_cache_dtype: "{{ sglang_model_profiles[_sglang_active_model].speculative_draft_kv_cache_dtype | default('') }}"
+# true -> --speculative-use-block-verification (store_true, no negative flag).
+sglang_speculative_use_block_verification: "{{ sglang_model_profiles[_sglang_active_model].speculative_use_block_verification | default(false) }}"
 
 # Attention backend for the DRAFT model during speculative decoding
 # (--speculative-draft-attention-backend). Empty = no flag, which is NOT the
@@ -210,6 +215,13 @@ sglang_mamba_ssm_dtype: "{{ sglang_model_profiles[_sglang_active_model].mamba_ss
 # flashinfer.mamba, FlashInfer >= 0.6.18). Empty (default) = no flag = SGLang's
 # default (triton). Untested on SM121, probe only.
 sglang_mamba_backend: "{{ sglang_model_profiles[_sglang_active_model].mamba_backend | default('') }}"
+# GDN linear-attention kernel backends -> --linear-attn-prefill-backend /
+# --linear-attn-decode-backend. Empty = no flag = SGLang's per-arch resolver.
+sglang_linear_attn_prefill_backend: "{{ sglang_model_profiles[_sglang_active_model].linear_attn_prefill_backend | default('') }}"
+sglang_linear_attn_decode_backend: "{{ sglang_model_profiles[_sglang_active_model].linear_attn_decode_backend | default('') }}"
+# QSA indexer cache dtype (auto|bfloat16|fp8_e4m3) -> --qsa-indexer-dtype. Empty =
+# no flag. Only exists on images with Qwen Sparse Attention (Qwen4-Exp / Qwen4).
+sglang_qsa_indexer_dtype: "{{ sglang_model_profiles[_sglang_active_model].qsa_indexer_dtype | default('') }}"
 
 # Enable MTP spec_v2 — required alongside mamba_scheduler_strategy=extra_buffer
 # for speculative decoding on hybrid-attention models. Sets SGLANG_ENABLE_SPEC_V2=1.
