@@ -34,10 +34,6 @@
 #   - Image: qwen4_moe is NOT in v0.5.23 (our default_sglang_image). Upstream day-0
 #     support is PR #55182 (branch qwen4, open). The cookbook uses the MUTABLE tag
 #     lmsysorg/sglang:qwen4 (amd64+arm64); replace with a pinned sm121 build.
-#   - Not wired in launch.sh yet (keys below are ignored until they are):
-#     qsa_indexer_dtype, linear_attn_prefill_backend, linear_attn_decode_backend,
-#     and for DFlash2 speculative_draft_kv_cache_dtype +
-#     speculative_use_block_verification.
 #   - p65/p66 (QSA on SM121) were written against the Qwen4-Exp code path; check
 #     whether they still anchor/apply, or are obsolete, on the qwen4 image.
 #   - reasoning/tool parser "qwen4" exists only on the qwen4 branch ("auto"
@@ -84,5 +80,6 @@ _model_profile:
     # speculative_algo: DFLASH
     # speculative_draft_model_path: "RadixArk/Qwen4-35B-A3B-Dflash2"
     # speculative_dflash_block_size: 8
+    # speculative_num_draft_tokens: 8  # DFLASH: MUST equal block size (asserted in sglang_instance.yml)
     # speculative_draft_kv_cache_dtype: "bf16"
     # speculative_use_block_verification: true
