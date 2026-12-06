@@ -60,4 +60,6 @@ else
         rm -rf clusterstate_nologs_${ddm}.tgz k3s_state_${ddm}.tgz /tmp/clusterstate_${ddm}/
 fi
 
+find "${opwd}/clusterstate_backups" -maxdepth 1 -name '*.tgz' -mtime +14 -delete
+
 
