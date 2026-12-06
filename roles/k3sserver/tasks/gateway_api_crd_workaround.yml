@@ -1,0 +1,27 @@
+---
+# k3s-io/k3s#15101: forceConflicts without server-side apply makes helm-install-gateway-api-crd fail in a loop.
+- name: stop k3s from re-applying its gateway-api-crd manifest
+  ansible.builtin.copy:
+    content: ""
+    dest: /var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml.skip
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: read forceConflicts of HelmChart gateway-api-crd
+  ansible.builtin.command:
+    cmd: k3s kubectl -n kube-system get helmchart gateway-api-crd -o jsonpath={.spec.forceConflicts}
+  register: _gwcrd_force
+  changed_when: false
+  check_mode: false
+  retries: 12
+  delay: 5
+  until: _gwcrd_force.rc == 0
+
+- name: set forceConflicts false on HelmChart gateway-api-crd
+  ansible.builtin.command:
+    cmd: >-
+      k3s kubectl -n kube-system patch helmchart gateway-api-crd
+      --type merge -p '{"spec":{"forceConflicts":false}}'
+  when: _gwcrd_force.stdout == "true"

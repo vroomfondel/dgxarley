@@ -211,6 +211,16 @@
     - k3sinstall
   when: install_k3s | default(false) | bool
 
+- name: work around the gateway-api-crd helm-install loop on the master
+  import_tasks: gateway_api_crd_workaround.yml
+  tags:
+    - k3sinstall
+    - gateway_api_crd
+  when:
+    - isk3smaster | default(false) | bool
+    - install_k3s | default(false) | bool
+    - k3s_gateway_api_crd_workaround | bool
+
 - name: merge kubeconfig to local control node
   import_tasks: kubeconfig.yml
   tags:

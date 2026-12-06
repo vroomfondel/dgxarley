@@ -6,6 +6,9 @@
 
 k3s_version: "v1.37.3+k3s1"
 
+# k3s-io/k3s#15101; once a k3s release fixes it, set false and delete the .skip file on the master.
+k3s_gateway_api_crd_workaround: true
+
 k3s_node_ip: "{{ ansible_facts.default_ipv4.address }}"
 
 # Extra API server cert SANs (IPs or DNS names) on the master; changes need a k3s restart.
