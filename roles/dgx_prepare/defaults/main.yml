@@ -123,3 +123,7 @@ dgx_kernel_cma: "128M"
 
 # Disables srptools' srp_daemon when no RDMA port has link_layer InfiniBand (tag: srp).
 dgx_disable_srp_daemon: true
+
+# Non-spark inventory hosts whose root ed25519 key is authorized on every spark (tag ssh_keys),
+# e.g. for host-side JuiceFS warmups or rsync started on the k3s master.
+dgx_ssh_trusted_hosts: ["k3smaster"]
