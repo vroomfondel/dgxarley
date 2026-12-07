@@ -57,8 +57,8 @@ At temperature 1.0 the German texts carry occasional invented words in both conf
 | config                 | answered | correct | accuracy (scored) | truncated | full-load tok/s | engine max tok/s | accept len | p50 / p95 s |
 |------------------------|---------:|--------:|------------------:|----------:|----------------:|-----------------:|-----------:|------------:|
 | #55220, bf16 KV, MTP   |      756 |     744 |           98.41 % |         0 |           274.1 |            358.3 |       3.18 |  7.0 / 15.7 |
-| #55182, FP4 KV, MTP    |      TBD |     TBD |               TBD |       TBD |             TBD |              TBD |        TBD |         TBD |
-| #55182, FP4 KV, no MTP |      TBD |     TBD |               TBD |       TBD |             TBD |              TBD |          - |         TBD |
+| #55182, FP4 KV, MTP    |      747 |     735 |           98.39 % |         0 |           271.4 |            339.8 |       3.40 |  7.0 / 15.8 |
+| #55182, FP4 KV, no MTP |      511 |     503 |           98.63 % |         1 |           181.0 |            204.9 |          - | 10.8 / 23.9 |
 
 Reference: cookbook BF16 GSM8K 5-shot at temperature 0 = 96.51 %; RadixArk NVFP4 card (200-question subset, thinking) 98.5 %.
 
@@ -66,13 +66,15 @@ Reference: cookbook BF16 GSM8K 5-shot at temperature 0 = 96.51 %; RadixArk NVFP4
 
 Levels n1/n4/n8/n16/n32 with the first 2n questions, 20 s pause, max-tokens 8192, temperature 0. Each cell is the highest `gen throughput` of the `Decode batch` lines in the level's window; accept len is the mean over those lines. n32 is the ceiling (128-row KDA contract).
 
-| level | FP4 KV, MTP: engine max tok/s | running at peak | accept len | GSM8K | FP4 KV, no MTP: engine max tok/s | running at peak | GSM8K |
-|-------|------------------------------:|----------------:|-----------:|-------|---------------------------------:|----------------:|-------|
-| n1    |                           TBD |             TBD |        TBD | TBD   |                              TBD |             TBD | TBD   |
-| n4    |                           TBD |             TBD |        TBD | TBD   |                              TBD |             TBD | TBD   |
-| n8    |                           TBD |             TBD |        TBD | TBD   |                              TBD |             TBD | TBD   |
-| n16   |                           TBD |             TBD |        TBD | TBD   |                              TBD |             TBD | TBD   |
-| n32   |                           TBD |             TBD |        TBD | TBD   |                              TBD |             TBD | TBD   |
+¹ one answer truncated at 8192 tokens inside the reasoning. The n1 window holds only 9 decode lines (2 short answers), treat its value as indicative.
+
+| level | FP4 KV, MTP: engine max tok/s | running at peak | accept len | GSM8K   | FP4 KV, no MTP: engine max tok/s | running at peak | GSM8K |
+|-------|------------------------------:|----------------:|-----------:|---------|---------------------------------:|----------------:|-------|
+| n1    |                          72.8 |               1 |       3.44 | 2/2     |                             32.7 |               1 | 2/2   |
+| n4    |                         223.8 |               4 |       3.45 | 8/8     |                            124.0 |               4 | 8/8   |
+| n8    |                         322.9 |               8 |       3.07 | 14/16 ¹ |                            206.5 |               8 | 15/16 |
+| n16   |                         503.5 |              16 |       3.48 | 31/32   |                            332.3 |              16 | 31/32 |
+| n32   |                         722.9 |              32 |       3.39 | 61/64   |                            503.4 |              32 | 62/64 |
 
 ## Notes
 
@@ -82,4 +84,14 @@ Levels n1/n4/n8/n16/n32 with the first 2n questions, 20 s pause, max-tokens 8192
 
 ## Results and decision
 
-TBD
+- SGLang 1.0.0-sm121 serves RadixArk/Qwen4-35B-A3B-NVFP4 on one GB10 at TP=1 with two runtime patches: p71 (backport of the open day-0 PR #55182) and p72 (SM121 QSA KDA kernel admits 16Q/2KV). Plus the 32-request cap from the kernel's 128-row contract.
+- Quality is flat across every configuration: GSM8K 98.39 to 98.63 % (bf16 vs FP4 KV, MTP on vs off), no "!" collapse, tool calls (incl. multiline code and nested args, streamed) and image input correct. Occasional CJK token in German output (1/16 in both KV configurations), consistent with the base model.
+- FP4 KV (`fp4_e4m3_block16`, chosen automatically) costs nothing measurable and holds 3.3x the tokens (1.74M vs 527k with MTP, 2.23M without).
+- MTP (NEXTN 3/1/4, accept len ~3.4) is the throughput lever: engine peak 2.2x at n1 (72.8 vs 32.7 tok/s), +80 % at n4, +56 % at n8, +52 % at n16, +44 % at n32; p50 latency at n8 7.0 s vs 10.8 s.
+- Decision: deploy as in the committed profile (MTP on, KV auto -> FP4, bf16 QSA indexer, cap 32).
+
+Open probes, not blocking:
+- DFlash2 draft (`RadixArk/Qwen4-35B-A3B-Dflash2`): needs the hidden-state capture change (#45142 / #55468), drops the target to bf16 KV.
+- `--qsa-indexer-dtype fp8_e4m3` on SM121 (TileLang fp8 GEMMs unvalidated).
+- #55182's in-place FP4 pool decode, gated to exactly SM120 (one-line widening in `_sm120_fp4_sparse_decode`).
+- Lifting the 32-request cap needs a KDA kernel qualified beyond 128 rows; above it the dispatcher falls back to FA4 CuTe.
