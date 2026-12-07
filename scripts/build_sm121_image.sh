@@ -1788,6 +1788,21 @@ apply_patches() {
         echo "kernels-pin Dockerfile patched"
     fi
 
+    # 2-jitcache. flashinfer >= 0.7.3 ships jit-cache as a meta package plus per-arch
+    #     provider wheels; upstream's --no-deps install drops the providers, so
+    #     every module JIT-compiles on first use. Adds the sm121a provider.
+    #     Always applied; falls through when the recipe's flashinfer predates the
+    #     split. See patches/dockerfile-flashinfer-jit-cache-sm121a.patch.
+    if [[ -f "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch" ]]; then
+        echo "Applying dockerfile-flashinfer-jit-cache-sm121a.patch..."
+        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch" \
+            || die "jit-cache-sm121a Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-flashinfer-jit-cache-sm121a.patch"
+        patch -p1 < "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch"
+        grep -q 'flashinfer-jit-cache-sm121a' container-build/Dockerfile.sglang-nightly \
+            || die "jit-cache-sm121a Dockerfile patch verification failed"
+        echo "jit-cache-sm121a Dockerfile patched"
+    fi
+
     # 2-audio. Add an `ARG AUDIO_DEPS` + gated install RUN step (librosa etc.)
     #     for omni models that decode audio at runtime. Anchors on the kernels-pin
     #     block above, so it MUST run after it. Always applied — no-op when the

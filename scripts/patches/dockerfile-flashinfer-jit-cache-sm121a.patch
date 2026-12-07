@@ -1,0 +1,28 @@
+Install the SM121 flashinfer jit-cache provider next to the jit-cache meta package.
+
+Since flashinfer 0.7.3, `flashinfer-jit-cache` is a 0-MB meta package: the
+precompiled modules live in one provider wheel per CUDA arch
+(`flashinfer-jit-cache-sm121a`, `-sm120f`, `-sm90a`, ...), pulled in as
+dependencies. The upstream Dockerfile installs the meta package with
+`--no-deps`, so no provider lands in the image and every module (e.g. the
+`fused_moe_120` MoE GEMM, 96 objects) is JIT-compiled on first use at MAX_JOBS=2,
+which costs tens of minutes per cold pod.
+
+Only the sm121a provider is installed (GB10 = SM121; JIT dir `121a`), ~224 MB
+compressed, 593 modules incl. fused_moe_120. `--no-deps` stays so the meta
+package's other providers are not pulled. Recipes whose flashinfer predates the
+split have no sm121a wheel; the install then falls through to the echo.
+
+--- a/container-build/Dockerfile.sglang-nightly
++++ b/container-build/Dockerfile.sglang-nightly
+@@ -230,7 +230,9 @@
+     if [ -n "$FLASHINFER_VERSION" ]; then \
+         uv pip install --pre flashinfer-python==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl && \
+         uv pip install --pre flashinfer-cubin==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl && \
+-        uv pip install --pre flashinfer-jit-cache==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl/cu130; \
++        uv pip install --pre flashinfer-jit-cache==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl/cu130 && \
++        (uv pip install --pre flashinfer-jit-cache-sm121a==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl/cu130 \
++            || echo "flashinfer-jit-cache-sm121a ${FLASHINFER_VERSION} not published (pre-0.7.3 monolithic jit-cache), skipping"); \
+     fi
+ 
+ # Install remaining deps: xgrammar, fastsafetensors, ray, numba, grpcio-tools, multimodal support
