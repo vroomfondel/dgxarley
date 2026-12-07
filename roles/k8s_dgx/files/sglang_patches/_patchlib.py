@@ -136,6 +136,35 @@ def write_module(path: str, source: str, what: str) -> bool:
     return True
 
 
+def write_source(path: str, source: str, what: str) -> bool:
+    """Write a new Python file after a syntax check, without importing it.
+
+    For modules that only load lazily from patched call sites and whose import
+    needs the full SGLang/torch stack, so `write_module`'s import probe would
+    run that stack inside the launcher. Idempotent: identical content is a no-op.
+    Returns True when the file holds `source` afterwards. Never raises.
+    """
+    name = os.path.basename(path)
+    try:
+        compile(source, path, "exec")
+    except SyntaxError as exc:
+        print(f"ANCHOR-DRIFT: {name}: {what} does not compile ({exc})")
+        return False
+    try:
+        if os.path.isfile(path):
+            with open(path) as fh:
+                if fh.read() == source:
+                    print(f"[patch] {name}: {what} already present, skipping")
+                    return True
+        with open(path, "w") as fh:
+            fh.write(source)
+    except OSError as exc:
+        print(f"ANCHOR-DRIFT: {name}: {what} could not be written ({exc})")
+        return False
+    print(f"Wrote {name}: {what}")
+    return True
+
+
 class Patch:
     """One patch against one SGLang source file.
 
@@ -181,6 +210,23 @@ class Patch:
             return
         if old not in self._code:
             raise AnchorDrift(f"{label} anchor missing")
+        self._code = self._code.replace(old, new, 1)
+        self._changed = True
+
+    def replace_unique(self, old: str, new: str, what: str | None = None) -> None:
+        """Replace `old` with `new`, requiring `old` to occur exactly once.
+
+        For generated edit lists (one pair per diff hunk): `new` doubles as the
+        already-applied probe, so a pair whose `new` is already in the buffer is
+        skipped. A missing OR ambiguous anchor is drift; an ambiguous one is
+        refused rather than patched at its first hit.
+        """
+        label = what or self.name
+        if new in self._code:
+            return
+        hits = self._code.count(old)
+        if hits != 1:
+            raise AnchorDrift(f"{label} anchor {'missing' if hits == 0 else f'ambiguous ({hits} hits)'}")
         self._code = self._code.replace(old, new, 1)
         self._changed = True
 

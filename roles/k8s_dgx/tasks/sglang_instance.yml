@@ -406,7 +406,7 @@
 - name: Reset SGLang patch-script accumulator ({{ inst.prefix }})
   ansible.builtin.set_fact:
     _sglang_patch_data: {}
-    _sglang_patch_files: "{{ query('fileglob', role_path ~ '/files/sglang_patches/p[0-9][0-9]_*.py') | sort }}"
+    _sglang_patch_files: "{{ query('fileglob', role_path ~ '/files/sglang_patches/p[0-9][0-9]_*.py', role_path ~ '/files/sglang_patches/_p[0-9][0-9]_*.py') | sort }}"
 
 - name: Collect SGLang patch scripts ({{ inst.prefix }})
   ansible.builtin.set_fact:

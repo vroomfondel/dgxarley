@@ -108,3 +108,9 @@ the whole `CutlassMoEParams` class (adjacent upstream work: #20869). The patch
 was gated on `CutlassMoEParams` being present and has been a self-noop since then
 (verified by offline replay on v0.5.21, v0.5.23 and upstream main, 2026-11-30).
 History: `SGLANG_v0.5.16_VERSION_CHANGES.md`.
+
+## p71_qwen4_moe_on_qwen4exp.py
+
+Retired 2026-12-07 (never committed). Backport of the slim upstream PR #55220 (alias
+`Qwen4MoeConfig`/`Qwen4Config` onto the qwen4_exp model). Superseded by
+`p71_qwen4_day0_pr55182.py`, a backport of the complete day-0 PR #55182 (same number, new file).
