@@ -341,7 +341,7 @@ carries this patch; see scripts/build_sm121_image.sh.
  # Break up dist-packages into smaller layers to avoid hitting Docker layer size limits
  COPY stages/directory_split2.sh /opt/directory_split2.sh
  RUN chmod +x /opt/directory_split2.sh && \
-@@ -203,25 +349,50 @@
+@@ -203,25 +349,48 @@
      TRITON_PTXAS_PATH=/usr/local/cuda/bin/ptxas
  
  # runtime base installs
@@ -383,8 +383,6 @@ carries this patch; see scripts/build_sm121_image.sh.
 +               git \
 +               wget \
 +               libcudnn9-cuda-13 \
-+               libnccl-dev \
-+               libnccl2 \
 +               libibverbs1 \
 +               libibverbs-dev \
 +               rdma-core \

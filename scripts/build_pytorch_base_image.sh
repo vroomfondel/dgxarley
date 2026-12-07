@@ -105,8 +105,10 @@ BRANCH_NAME="sm121"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.13.0-v1-cu132"
 #RECIPE_NAME="pytorch-2.14.1-dev-v1"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v1-cu132"
-RECIPE_NAME="pytorch-2.14.1-dev-v2"
-IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132"
+#RECIPE_NAME="pytorch-2.14.1-dev-v2"
+#IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132"
+RECIPE_NAME="pytorch-2.14.1-dev-v3"
+IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132"
 
 # Remote build host. Defaults match build_sm121_image.sh so the same
 # registered podman connection can be reused.

@@ -2,7 +2,7 @@
 # SGLang v1.0.0 + our SM121 build patches. Created 2026-12-07 (v1.0.0 released
 # 2026-12-04). NOT BUILT/GATED when written; the status lives in the build log.
 #
-# Same torch as v0.5.23 (torch==2.14.1), so BASE_IMAGE is unchanged. python/
+# Same torch as v0.5.23 (torch==2.14.1); base 2.14.1-v3-cu132 = v2 + NCCL 2.32.7. python/
 # pyproject.toml v0.5.23 -> v1.0.0: flashinfer_python 0.7.2 -> 0.7.4 (we follow
 # upstream now, jit-cache 0.7.4+cu130 aarch64 verified on flashinfer.ai),
 # sglang-kernel 0.4.11, sgl-deep-gemm 0.2.9, sgl-flash-mla 1.0.5 (aarch64 wheel
@@ -34,14 +34,14 @@
 # 2.14 (sgl-kernel's FetchContent triton, and the torch wheel's own) and
 # flashinfer moves two minors, so all caches are cold anyway.
 #
-# Prerequisite: xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 on the build host
-# (pulled from Docker Hub when missing).
+# Prerequisite: xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132 on the build host
+# (build_pytorch_base_image.sh with pytorch-2.14.1-dev-v3.recipe).
 #
 DOCKERFILE=Dockerfile.sglang-nightly
 TARGET=runtime
 
 # Slim base (pytorch-2.14.1-dev-v2.recipe), torch 2.14.1 matches the v1.0.0 pin.
-BASE_IMAGE=xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132
+BASE_IMAGE=xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132
 
 # flashinfer 0.7.4 - exactly v1.0.0's flashinfer_python[cu13] pin. cubin and jit-cache come from
 # this same string (jit-cache from the cu130 index). Matched with CUTLASS_DSL_VERSION below.
