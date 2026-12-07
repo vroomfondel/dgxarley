@@ -1,0 +1,105 @@
+---
+# Model profile: nvidia/MiMo-V2.6-Flash-RL-NVFP4
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+#
+# STATUS 2026-12-07: PREPARED, NEVER DEPLOYED. First contact; every value is a seed.
+#
+# Family: Xiaomi MiMo (XiaomiMiMo org). V2 12/2025, V2.5 04/2026, V2.6 09/2026 (Flash/Pro,
+#   each as -RL and -MOPD). This is NVIDIA's ModelOpt 0.48 NVFP4 export (2026-11-20) of
+#   XiaomiMiMo/MiMo-V2.6-Flash-RL (2026-09-21). MIT. Predecessor profile:
+#   lukealonso-mimo-v2.5-nvfp4.yml (community quant, never run here either).
+#
+# Checkpoint (config.json / hf_quant_config.json):
+#   MiMoV2ForCausalLM, model_type mimo_v2. 309B total / 15B active, 48 layers,
+#   hidden 4096, 256 routed experts top-8, moe_intermediate 2048, no shared experts,
+#   BF16 router (moe_router_dtype). Hybrid attention: full GQA every 6th layer
+#   (64 q / 4 kv heads, head_dim 192, v_head_dim 128), sliding window 128 elsewhere
+#   (8 kv heads, attention-sink bias). 1M context. Omnimodal input: 681M ViT
+#   (visual.*), audio tokenizer + encoder; output text.
+#   ModelOpt MIXED_PRECISION, three formats: routed experts AND attention qkv_proj
+#   NVFP4 (group 16, 36144 layers); dense layer-0 MLP and the MTP layers FP8_PB_WO
+#   (block-FP8 weight-only, group 128, source_format mimo_fp8, 19 layers; SGLang's
+#   modelopt path handles it via _BLOCK_FP8_ALGOS); o_proj, router, norms, embeddings,
+#   lm_head, vision and audio BF16 (492 excluded modules). 186 GB on disk, shards
+#   named model_pp0_ep*_shard0 (indexed normally via model.safetensors.index.json).
+#   The upstream base is an FP8 checkpoint (quantization_config fmt e4m3) whose
+#   experts are MXFP4 per the cookbook; this NVFP4 is a re-quantization.
+#   Speculative assets in the repo:
+#     - MTP: 3 layers (model.mtp.layers.0-2 in model_mtp.safetensors,
+#       num_nextn_predict_layers 3; the base card says "5-layer", the config of both
+#       base and export says 3). Xiaomi's own SGLang command: EAGLE 3/1/4 with
+#       --enable-multi-layer-eagle (auto-set by SGLang for MiMoV2).
+#     - DFlash drafter in dflash/ (5 SWA layers, window 1024, block 8, targets
+#       layers 0/11/23/35/47), used by the SGLang cookbook recipe.
+#   No DSpark / EAGLE3 / other external draft exists (HF search 2026-12-07; only
+#   community DFlash/MTP repacks of uncensored or EXL3/MLX variants).
+#
+# SGLang support: day-0 PR #40448 (merged 2026-09-20) is in v1.0.0, so the default
+#   image carries the arch, the mimo parsers and the BF16-router path. Cookbook
+#   (docs/cookbook/autoregressive/Xiaomi/MiMo-V2.6.mdx) targets 4x H200/B300 only, no
+#   DGX Spark cell: --tp 4 --ep 4, --mem-fraction-static 0.6,
+#   --swa-full-tokens-ratio 0.03, --chunked-prefill-size 49152, max running / decode
+#   graph bs 64, page size 1, attention + mm attention fa4, DFLASH 8 draft tokens,
+#   --reasoning-parser mimo --tool-call-parser mimo.
+# Deviations for GB10/SM121 (seeds, not measured):
+#   - fa4 -> flashinfer (attention) / triton_attn (mm), MoE deep_gemm/marlin ->
+#     flashinfer_cutlass, as on the other NVFP4 MoE profiles.
+#   - page_size 64 (flashinfer hybrid-SWA, as in the V2.5 profile) instead of 1.
+#   - Context 131072 and 16 running requests for first contact instead of 1M / 64.
+#   - Speculative off for first contact. Candidates, in order: the built-in 3-layer
+#     MTP via EAGLE 3/1/4 (Xiaomi's recommendation, no extra download, block below),
+#     then the DFlash drafter (needs a container path to the snapshot's dflash/
+#     subfolder; the draft-path knob takes a repo id or a path, not a repo subfolder).
+#   - TP must divide the 4 full-attention kv heads: TP in {1, 2, 4}. TP4 = one rank
+#     per spark, about 47 GB of weights per rank.
+# Reasoning: the mimo reasoning parser only splits when chat_template_kwargs
+#   enable_thinking is true; set as the server/LiteLLM default below.
+_model_profile:
+  "nvidia/MiMo-V2.6-Flash-RL-NVFP4":
+    knowledge_cutoff: null  # not disclosed on the MiMo-V2.6 cards
+    release_date: "2026-09-21"  # XiaomiMiMo/MiMo-V2.6-Flash-RL base, HF createdAt. This NVFP4 export 2026-11-20.
+    info_url: "https://huggingface.co/nvidia/MiMo-V2.6-Flash-RL-NVFP4"
+    litellm_input_cost_per_token: 0.00000014   # $0.14 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-07
+    litellm_output_cost_per_token: 0.00000028  # $0.28 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-07
+    nccl_transport: "roce"
+    nodes: [1, 2, 3, 4]
+    tp_size: 4
+    ep_size: 4
+    num_experts: 256
+    enable_eplb: false
+    enable_expert_distribution_metrics: false
+    context_length: 131072
+    quantization: "modelopt_mixed"
+    trust_remote_code: true
+    kv_cache_dtype: "fp8_e4m3"
+    attention_backend: "flashinfer"
+    mm_attention_backend: "triton_attn"
+    fp4_gemm_backend: "flashinfer_cutlass"
+    moe_runner_backend: "flashinfer_cutlass"
+    disable_deep_gemm: true
+    page_size: 64
+    swa_full_tokens_ratio: 0.03  # cookbook Flash value
+    mem_fraction_static: "0.60"  # cookbook Flash value
+    disable_cuda_graph: false
+    disable_piecewise_cuda_graph: true
+    chunked_prefill_size: 8192
+    max_running_requests: 16
+    cuda_graph_max_bs: 16
+    jit_max_jobs: 4
+    reasoning_parser: "mimo"
+    tool_call_parser: "mimo"
+    chat_template_kwargs:
+      enable_thinking: true
+    recommended_sampling:  # from generation_config.json
+      temperature: 1.0
+      top_p: 0.95
+    speculative_enabled: false
+    # speculative_algo: EAGLE  # built-in MTP, Xiaomi card: 3/1/4 + multi-layer EAGLE (auto)
+    # speculative_num_steps: 3
+    # speculative_eagle_topk: 1
+    # speculative_num_draft_tokens: 4
+    # DFlash alternative (cookbook recipe):
+    # speculative_algo: DFLASH
+    # speculative_draft_model_path: "<container path to the snapshot's dflash/ dir>"
+    # speculative_dflash_block_size: 8
+    # speculative_num_draft_tokens: 8  # DFLASH: MUST equal block size (asserted in sglang_instance.yml)
