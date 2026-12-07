@@ -23,8 +23,9 @@ which the shared serving base already does on GB10.
 
 Base = the **full `dgx-spark-sglang:<tag>` serving image, on purpose** — so
 quantize *and* smoke-serve share ONE image on the same Spark. The serving base
-already ships (measured on `0.5.23-sm121`) `nvidia-modelopt 0.48.0`, `torch 2.14.1`,
-`transformers 5.19.0`, `datasets 5.2.0`, `huggingface-hub 1.23.0` (+ the `hf` CLI),
+already ships (measured on `1.0.0-sm121`) `nvidia-modelopt 0.48.0`, `torch 2.14.1`,
+`transformers 5.19.0`, `datasets 5.2.0`, `accelerate 1.16.0`, `huggingface-hub 2.6.0`
+(+ the `hf` CLI; `1.23.0` on `0.5.23-sm121`),
 `ninja`, `typer` (older tags carry older versions, e.g. `0.5.15-sm121` has
 `nvidia-modelopt 0.45.0`, `torch 2.12.0/cu132`, `transformers 5.12.1`,
 `datasets 5.0.0`). This
@@ -65,8 +66,9 @@ arg), typically in three phases inside this container on a Spark:
 
 | Tag                  | Notes                                                                                                         |
 |----------------------|---------------------------------------------------------------------------------------------------------------|
-| `0.5.23-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.23-sm121` base, arm64 (current)                               |
-| `0.5.21-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.21-sm121` base, arm64 (previous)                              |
+| `1.0.0-sm121`        | ModelOpt PTQ toolchain on `dgx-spark-sglang:1.0.0-sm121` base (PyTorch 2.14.1, NCCL 2.32.7), arm64 (current)  |
+| `0.5.23-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.23-sm121` base, arm64 (previous)                              |
+| `0.5.21-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.21-sm121` base, arm64                                         |
 | `0.5.20-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.20-sm121` base, arm64                                         |
 | `0.5.19-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.19-sm121` base, arm64                                         |
 | `0.5.18-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.18-sm121` base, arm64                                         |
