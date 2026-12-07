@@ -204,10 +204,11 @@ carries this patch; see scripts/build_sm121_image.sh.
      ln -s /usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/openmpi /opt/openmpi && \
      rm -rf /var/lib/apt/lists/*
  
-@@ -87,17 +136,61 @@
+@@ -87,17 +136,62 @@
  # Patch version in pyproject.toml if SGLANG_VERSION is set (for nightly wheel versioning)
  RUN if [ -n "${SGLANG_VERSION}" ]; then \
          sed -i "s/^version = .*/version = \"${SGLANG_VERSION}\"/" python/pyproject.toml; \
++        if grep -qx 'dynamic = \["version"\]' python/pyproject.toml; then sed -i -e '/^dynamic = \["version"\]$/d' -e 's/^name = "sglang"$/&\nversion = "'"${SGLANG_VERSION}"'"/' python/pyproject.toml; fi; \
 -        if [ -f sgl-kernel/pyproject.toml ]; then \
 -            sed -i "s/^version = .*/version = \"${SGLANG_VERSION}\"/" sgl-kernel/pyproject.toml; \
 +        if [ -f "${SGL_KERNEL_DIR}/pyproject.toml" ]; then \

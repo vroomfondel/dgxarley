@@ -72,8 +72,8 @@ _model_profile:
     reasoning_parser: "deepseek-r1"
     # TOOL CALLS — Hermes <tool_call>…</tool_call> tags. The model card states
     # explicitly: "set the tool parser in VLLM to `hermes` and in SGLang to
-    # `qwen25`" (Qwen2.5 shares the Hermes-style tool-call format in SGLang).
-    tool_call_parser: "qwen25"
+    # `qwen25`" (renamed `qwen` in SGLang 1.0; Hermes-style tool-call format).
+    tool_call_parser: "qwen"
     recommended_sampling:
       # Model card "Inference Notes": temperature=0.6, top_p=0.95, top_k=20.
       temperature: 0.6

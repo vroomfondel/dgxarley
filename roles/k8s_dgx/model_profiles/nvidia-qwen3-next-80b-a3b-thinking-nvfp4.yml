@@ -28,7 +28,7 @@
 # - moe_runner_backend / fp4_gemm_backend: SM121/GB10 NVFP4 defaults by analogy
 #   (flashinfer_cutlass) — UNCONFIRMED for the Qwen3-Next arch; re-confirm on the
 #   first matrix run.
-# - tool_call_parser: qwen25 (hermes-style <tool_call>{json}</tool_call>, the
+# - tool_call_parser: qwen (was qwen25 before SGLang 1.0; hermes-style <tool_call>{json}</tool_call>, the
 #   ORIGINAL Qwen3 generation — NOT qwen3_coder). The qwen3_coder XML detector is
 #   for the Qwen3.5/3.6 family and Qwen3-Coder ONLY; Qwen3-Next (Sept-2025 gen)
 #   still uses the hermes JSON format. If tool tags leak into content behind
@@ -84,9 +84,9 @@ _model_profile:
     mem_fraction_static: "0.50"
     # Thinking variant → <think> reasoning. qwen3 reasoning parser.
     reasoning_parser: "qwen3"
-    # See header note — qwen25 (hermes JSON) is the Qwen3-Next generation's format,
+    # See header note: qwen (hermes JSON) is the Qwen3-Next generation's format,
     # NOT qwen3_coder. A/B if tool tags leak.
-    tool_call_parser: "qwen25"
+    tool_call_parser: "qwen"
     # Qwen3-Next-Thinking official recommended sampling (thinking mode).
     recommended_sampling:
       temperature: 0.6
