@@ -52,6 +52,8 @@ hf_preload_image: "python:3.14-slim"
 hf_preload_hub_min_version: "1.26.0"
 # HuggingFace model pre-download Job
 hf_preload_models:
+  - "RadixArk/Qwen4-35B-A3B-NVFP4"
+  # - "RadixArk/Qwen4-35B-A3B-Dflash2"
   - "vroomfondel/GLM-5.3-Flash-NVFP4-W4A4"
   # - "nvidia/GLM-5.3-Flash-NVFP4"
   - "vroomfondel/Qwen3.8-27B-NVFP4-ModelOpt"
