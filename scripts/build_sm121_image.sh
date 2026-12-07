@@ -79,7 +79,25 @@ BRANCH_NAME="sm121"
 # source patches (PRs #22929/#22928) are also applied — the underlying
 # build steps and SM121 sgl-kernel patches are identical.
 #
-# Current line (v0.5.23 - SELECTED 2026-11-10, NOT YET BUILT):
+# Current line (v1.0.0 - SELECTED 2026-12-07, NOT YET BUILT):
+#   sglang-1.0.0-sm121.recipe          - SGLang v1.0.0 (released 2026-12-04).
+#                                        Same torch 2.14.1 as v0.5.23, so
+#                                        BASE_IMAGE stays 2.14.1-v2-cu132.
+#                                        Pins: flashinfer 0.7.3 -> 0.7.4 (the
+#                                        upstream pin), cutlass-dsl 4.8.0,
+#                                        transformers 5.19.0, tokenizers 0.23.3.
+#                                        SGL_KERNEL_PATCH_VARIANT "-v1.0.0":
+#                                        FA3 and FlashMLA left the sgl-kernel
+#                                        CMakeLists (own wheels sgl-fa3 /
+#                                        sgl-flash-mla), so -disable-fa3 and
+#                                        -skip-flashmla are marker-only no-ops,
+#                                        -skip-sm90-target was regenerated,
+#                                        -arch-prune only shifts hunks.
+#                                        Source patches dsv4-mtp-marlin and
+#                                        tilelang apply unchanged.
+#                                        Tag: xomoxcc/dgx-spark-sglang:1.0.0-sm121
+#
+# Previous line (v0.5.23 - SELECTED 2026-11-10):
 #   sglang-0.5.23-sm121.recipe         - SGLang v0.5.23 (released 2026-11-02;
 #                                        spans v0.5.22 too, no 0.5.22 recipe).
 #                                        First NEW BASE since 0.5.18: v0.5.23
@@ -474,7 +492,7 @@ BRANCH_NAME="sm121"
 #RECIPE_NAME="sglang-0.5.15.post1-sm121"
 #IMAGE_TAG="xomoxcc/dgx-spark-sglang:0.5.15.post1-sm121"
 
-# v0.5.23 (2026-11-10): ACTIVE SELECTION, NOT YET BUILT. SGLang v0.5.23
+# v0.5.23 (2026-11-10): SGLang v0.5.23
 # (released 2026-11-02), recipe covers the v0.5.22 delta as well.
 #   * NEW BASE: torch 2.13.0 -> 2.14.1 (upstream hard pin). Build
 #     xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 (slim) first with
@@ -488,8 +506,12 @@ BRANCH_NAME="sm121"
 #     fixed qzeros EP); only a built image proves p29 on cutlass-dsl 4.8.0.
 # STILL OPEN before promoting: acceptance gate on the built image, GLM DSA
 # prefill via #32779, p34 retirement check.
-RECIPE_NAME="sglang-0.5.23-sm121"
-IMAGE_TAG="xomoxcc/dgx-spark-sglang:0.5.23-sm121"
+#RECIPE_NAME="sglang-0.5.23-sm121"
+#IMAGE_TAG="xomoxcc/dgx-spark-sglang:0.5.23-sm121"
+
+# v1.0.0 (2026-12-07): ACTIVE SELECTION, NOT YET BUILT. See the header entry above.
+RECIPE_NAME="sglang-1.0.0-sm121"
+IMAGE_TAG="xomoxcc/dgx-spark-sglang:1.0.0-sm121"
 
 # BUILD_SM121_RECIPE=<name> builds another recipe from scripts/patches/ without editing this file; its IMAGE_TAG wins.
 if [[ -n "${BUILD_SM121_RECIPE:-}" ]]; then

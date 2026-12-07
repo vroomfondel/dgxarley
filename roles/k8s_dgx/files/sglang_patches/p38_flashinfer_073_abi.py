@@ -22,10 +22,15 @@ dc4b17b108 (the already-applied guards make it a no-op until then).
 
 from _patchlib import Patch, target_contains
 
+_SAMPLING = "sglang/kernels/jit/include/sgl_kernel/speculative/sampling.cuh"
+_PLAN = "sglang/srt/layers/attention/flashinfer_backend.py"
+
 sampling = Patch(
     name="DeviceSamplingFromProb last_valid_index (flashinfer 0.7.3)",
-    target="sglang/kernels/jit/include/sgl_kernel/speculative/sampling.cuh",
-    when=target_contains("flashinfer/data/include/flashinfer/sampling.cuh", "int& last_valid_index,"),
+    target=_SAMPLING,
+    # v1.0 carries last_valid_index natively
+    when=target_contains("flashinfer/data/include/flashinfer/sampling.cuh", "int& last_valid_index,")
+    and not target_contains(_SAMPLING, "FlashInfer reduces it only if the scan selects nothing"),
 )
 
 DECL_OLD = """  DType aggregate_relu_q_minus_p(0);
@@ -49,8 +54,10 @@ def apply_sampling(p: Patch) -> None:
 
 plan = Patch(
     name="fast_prefill_plan fixed_uniform_q_len (flashinfer 0.7.3)",
-    target="sglang/srt/layers/attention/flashinfer_backend.py",
-    when=target_contains("flashinfer/prefill.py", "args.append(False)  # fixed_uniform_q_len"),
+    target=_PLAN,
+    # v1.0 carries fixed_uniform_q_len natively
+    when=target_contains("flashinfer/prefill.py", "args.append(False)  # fixed_uniform_q_len")
+    and not target_contains(_PLAN, "uniform_q_len: int = 0,"),
 )
 
 PLAN_OLD = """        0,  # uniform_q_len

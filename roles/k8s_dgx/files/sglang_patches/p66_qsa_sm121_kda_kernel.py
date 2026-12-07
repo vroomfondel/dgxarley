@@ -651,7 +651,7 @@ __all__ = ["can_use_kda_qwen38_qsa_sm121", "qwen38_qsa_sm121_varlen"]
     )
 
 
-BACKEND_MARKER = "from sglang.kernels.ops.attention import (\n            qwen38_qsa_sm121_varlen,"
+BACKEND_MARKER = "        return qwen38_qsa_sm121_varlen\n"
 
 _SM121_BRANCH = """    from sglang.srt.utils import is_sm121
 

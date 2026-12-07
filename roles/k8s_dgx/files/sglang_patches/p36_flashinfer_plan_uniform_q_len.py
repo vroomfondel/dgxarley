@@ -70,6 +70,8 @@ patch = Patch(
         # flashinfer-Pin auf 0.6.17 gezogen hat. Dann ist hier nichts zu tun,
         # und das ist eine ENTSCHEIDUNG ("gate not matched"), kein Drift.
         and not target_contains(_TARGET, "0,  # uniform_q_len")
+        # v1.0 threads uniform_q_len through a real parameter
+        and not target_contains(_TARGET, "uniform_q_len: int = 0,")
     ),
 )
 

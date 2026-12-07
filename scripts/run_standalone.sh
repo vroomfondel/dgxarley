@@ -107,7 +107,7 @@ preset_qwen38_nvidia() {
         # adaptive starts at 2: the start step must be in every tier's candidate_steps
         local steps="${MTP_STEPS:-$([[ "${ADAPTIVE:-0}" == "1" ]] && echo 2 || echo 3)}"
         P_ARGS+=(
-            --speculative-algo EAGLE
+            --speculative-algorithm EAGLE
             --speculative-num-steps "${steps}"
             --speculative-eagle-topk 1
             --speculative-num-draft-tokens "$((steps + 1))"

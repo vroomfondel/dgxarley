@@ -1,0 +1,159 @@
+#
+# SGLang v1.0.0 + our SM121 build patches. Created 2026-12-07 (v1.0.0 released
+# 2026-12-04). NOT BUILT/GATED when written; the status lives in the build log.
+#
+# Same torch as v0.5.23 (torch==2.14.1), so BASE_IMAGE is unchanged. python/
+# pyproject.toml v0.5.23 -> v1.0.0: flashinfer_python 0.7.2 -> 0.7.4 (we follow
+# upstream now, jit-cache 0.7.4+cu130 aarch64 verified on flashinfer.ai),
+# sglang-kernel 0.4.11, sgl-deep-gemm 0.2.9, sgl-flash-mla 1.0.5 (aarch64 wheel
+# on PyPI), sgl-fa3 0.1.0 (x86_64 marker only, skipped here), tokenizers
+# ==0.23.2 (we keep 0.23.3, see below). cutlass-dsl 4.8.0, transformers 5.19.0,
+# xgrammar 0.2.7, sentencepiece 0.2.1, kernels>=0.14.1,<0.15 unchanged.
+#
+# ── DELTA vs sglang-0.5.23-sm121.recipe ─────────────────────────────────────
+#   1. SGLANG_VERSION/REF 0.5.23 -> 1.0.0 / v1.0.0, IMAGE_TAG 1.0.0-sm121.
+#   2. FLASHINFER_VERSION 0.7.3 -> 0.7.4.
+#   3. SGL_KERNEL_PATCH_VARIANT "-v1.0.0": FA3 and FlashMLA left the sgl-kernel
+#      CMakeLists (separate sgl-fa3 / sgl-flash-mla wheels), so the -disable-fa3
+#      and -skip-flashmla variants are marker-only no-ops (the Dockerfile still
+#      greps their marker); -skip-sm90-target lost its FA3-install and sparse
+#      definition context and was regenerated; -arch-prune only shifts hunks.
+#   4. sglang-kernel no longer bundles triton_kernels. Nothing in the python
+#      tree imports it outside the AMD quark scheme, so no pip add here.
+#   Source patches dsv4-mtp-marlin (-v0.5.14) and tilelang-018 (-v0.5.16)
+#   apply cleanly on v1.0.0 (verified with patch -p1 on the extracted tree).
+#
+# ── DEPLOY NOTE: SGLANG_CACHE_DIR (#32434, since v0.5.18) ───────────────────
+# Triton, FlashInfer, Inductor, DeepGEMM and the CUDA driver cache all live
+# under SGLANG_CACHE_DIR, so the FIRST launch on this image recompiles once.
+# Setting any of TRITON_CACHE_DIR / FLASHINFER_WORKSPACE_BASE /
+# SGLANG_DG_CACHE_DIR / TORCHINDUCTOR_CACHE_DIR / CUDA_CACHE_PATH keeps that one
+# where it is. We already set FLASHINFER_WORKSPACE_BASE explicitly in
+# roles/k8s_dgx/tasks/sglang_instance.yml, so the expensive flashinfer JIT cache
+# is NOT affected; the DeepGEMM cache is. Triton moves 3.7.1 -> 3.8.0 with torch
+# 2.14 (sgl-kernel's FetchContent triton, and the torch wheel's own) and
+# flashinfer moves two minors, so all caches are cold anyway.
+#
+# Prerequisite: xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 on the build host
+# (pulled from Docker Hub when missing).
+#
+DOCKERFILE=Dockerfile.sglang-nightly
+TARGET=runtime
+
+# Slim base (pytorch-2.14.1-dev-v2.recipe), torch 2.14.1 matches the v1.0.0 pin.
+BASE_IMAGE=xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132
+
+# flashinfer 0.7.4 - exactly v1.0.0's flashinfer_python[cu13] pin. cubin and jit-cache come from
+# this same string (jit-cache from the cu130 index). Matched with CUTLASS_DSL_VERSION below.
+FLASHINFER_VERSION=0.7.4
+
+# transformers 5.19.0 - exactly v0.5.23's pyproject pin. Requires
+# tokenizers>=0.23.1 and huggingface-hub>=1.31.0 (see below).
+TRANSFORMERS_VERSION=5.19.0
+
+# kernels 0.14.1 - exactly v0.5.23's constraint (kernels>=0.14.1,<0.15,
+# unchanged). PERF-NEUTRAL on SM121: the only hub-loaded kernel
+# (sgl-flash-attn3) is hard-disabled on GB10 and has no sm_121/ARM64 builds.
+KERNELS_VERSION=0.14.1
+
+# nvidia-cutlass-dsl 4.8.0 - exactly v0.5.23's pyproject pin
+# (nvidia-cutlass-dsl[cu13]==4.8.0), the floor of flashinfer 0.7.3, and what
+# sglang main pairs with 0.7.3. The explicit pin stays mandatory because
+# NVIDIA has shipped different wheel CONTENT under the same version number
+# before (the 4.5.2 mlir_global_dtors 'data' ICE, see
+# reference_cutlass_dsl_wheel_swap). Move together with FLASHINFER_VERSION
+# only. Re-verify on the built image with the rmsnorm smoke test from the
+# v0.5.18 recipe (and confirm the DSL path is actually TAKEN: norm/__init__.py
+# falls back to CUDA JIT SILENTLY when the DSL cannot target the arch).
+# Fallback: 4.8.1, then flashinfer 0.7.2 + 4.8.0.
+CUTLASS_DSL_VERSION=4.8.0
+
+# Audio multimodal deps - see the 0.5.15.post1 recipe. SGLang pulls numba itself;
+# librosa is still needed (soundfile/audioread).
+AUDIO_DEPS="librosa"
+
+# accelerate - baked into the image (ModelOptModelLoader imports it).
+ACCELERATE_DEPS="accelerate"
+
+# huggingface_hub FLOOR (not an exact pin). Guards against the xet gated-repo
+# download bug (hub PR #4394; fixed by hub PR #4595 in v1.26.0, see
+# FIXED_UPSTREAM_HF_XET_BUG.md). Raised to 1.31.0 because transformers 5.19.0
+# requires huggingface-hub>=1.31.0. Installed as the LAST pip action of the
+# builder stage so nothing can downgrade it afterwards.
+HF_HUB_MIN_VERSION=1.31.0
+
+# tokenizers 0.23.2 - exactly v0.5.23's pyproject pin (was 0.22.2; the
+# "0.23.0rc0 is incompatible with CLIPTokenizer" comment is gone upstream).
+# transformers 5.19.0 requires tokenizers>=0.23.1. Still needs the knob:
+# missing_deps.py checks presence and not version. Enforced by
+# scripts/patches/dockerfile-tokenizers-pin.patch as the last pip action of
+# the builder stage.
+# 0.23.3 instead of upstream's ==0.23.2 pin (2026-11-11): 0.23.2 caps huggingface-hub <2.0 while
+# HF_HUB_MIN_VERSION resolves hub to 2.x; tokenizers 0.23.3 (2026-10-09, huggingface/tokenizers#2486)
+# only loosens that cap to <3.0 for hub v2. transformers 5.19.0 allows tokenizers <0.24.
+TOKENIZERS_VERSION=0.23.3
+
+# xgrammar 0.2.7 / sentencepiece 0.2.1 - exactly v0.5.23's pyproject pins,
+# unchanged from v0.5.21. Enforced by
+# scripts/patches/dockerfile-xgrammar-sentencepiece-pin.patch.
+XGRAMMAR_VERSION=0.2.7
+SENTENCEPIECE_VERSION=0.2.1
+
+SGLANG_VERSION=1.0.0
+SGLANG_REF="v1.0.0"
+
+SGL_KERNEL_MAINAHEAD=1
+
+# Suffix of the four CMakeLists source patches (see DELTA 3).
+SGL_KERNEL_PATCH_VARIANT="-v1.0.0"
+
+# Where the sgl-kernel tree lives inside the sglang checkout; must match the patch paths.
+SGL_KERNEL_DIR=python/sglang/kernels/aot
+
+# ── CORE SM121 JIT-header patch: TARGET STILL GONE (PR #30448) -> OFF ────────
+# nvfp4_blockwise_moe.cuh does not exist anywhere in v0.5.23 (verified
+# 2026-11-10). At 1 the in-container dry-run would abort the build.
+APPLY_SGL_KERNEL_SM121=0
+
+# ── DeepSeek-V4 FlashMLA kernel: DROPPED (native since v0.5.13) ──────────────
+FLASH_MLA_REPO=
+FLASH_MLA_REF=
+DSV4_KERNEL_REPO=
+DSV4_KERNEL_REF=
+DSV4_KERNEL_ARCH=
+
+# ── DeepSeek-V4 NVFP4 MoE: NATIVE since v0.5.14 (PR #25820) -> OFF ──────────
+APPLY_DSV4_NVFP4_PR25820=0
+
+# ── DeepSeek-V4 EAGLE-MTP marlin branch + TileLang indexer compat -> ON ──────
+# HybridFp8NvFp4Config.get_quant_method still has no marlin branch for the
+# MTP/nextn draft-MoE layers in v0.5.23 (verified 2026-11-10), and the TileLang
+# uint8 arg check still bites. Both source patches dry-run-verified against
+# v0.5.23 (marlin: offset 310; tilelang: fuzz 1, offset -131).
+APPLY_DSV4_MTP_MARLIN_TILELANG=1
+
+# Variant of the tilelang compat patch. "-v0.5.16" selects
+# sglang-tilelang-018-indexer-compat-v0.5.16.patch: a GENERATION label, not a
+# ref restriction; path and hunk unchanged in v0.5.23 (tilelang still 0.1.12).
+TILELANG_PATCH_VARIANT="-v0.5.16"
+
+# ── Qwen3.6 ModelOpt mixed NVFP4: MERGED (PR #27906) -> OFF ─────────────────
+# The OPEN dispatch fix #28099 is a RUNTIME patch and unaffected by this flag.
+APPLY_QWEN36_MIXED_NVFP4_PR27906=0
+
+# ── Qwen4-Exp / Qwen3.8-Flash-Next: NATIVE (PR #37500, since v0.5.20) -> OFF ─
+# qwen4_exp.py + qwen4_exp_mtp.py + qwen4_exp_ple_table.py exist in v0.5.23.
+APPLY_QWEN4EXP_PR36497=0
+
+# -- Nemotron 3.5 Lightning speculative decoding: NATIVE since v0.5.19 -> OFF -
+APPLY_NEMOTRON35_SPEC_PR36186=0
+
+# dockerfile-sglang-prune-trtllm-cubins.patch: drop flashinfer_cubin fmha/batched_gemm (sm100/103/107 only, ~7 GB)
+# in the builder before the dist-packages split. GPU-validated on the squashed slim prototype 2026-11-11
+# (Nemotron-3.5-Lightning-30B-A3B-NVFP4 + DSPARK draft on trtllm_mha, TP1, GSM8K 10/10, no cubin download attempts).
+PRUNE_FLASHINFER_TRTLLM_CUBINS=1
+# torch 2.14.1 requires triton~=3.8.0, but the source-built torch declares no triton dependency, so the build
+# resolved the latest triton (3.9.0), which removed tl.make_block_ptr: SGLang v0.5.23's FLA kernels
+# (kernels/ops/attention/fla/l2norm.py, migrated only on main by #47944) crash Qwen3.8 GDN prefill capture.
+TRITON_VERSION=3.8.0
+IMAGE_TAG=xomoxcc/dgx-spark-sglang:1.0.0-sm121

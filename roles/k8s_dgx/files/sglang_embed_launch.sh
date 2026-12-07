@@ -93,7 +93,7 @@ if [ -n "${SGLANG_PAGE_SIZE:-}" ] && [ "${SGLANG_PAGE_SIZE}" != "0" ]; then
   args+=(--page-size "$SGLANG_PAGE_SIZE")
 fi
 if [ "${SGLANG_DISABLE_CUDA_GRAPH:-false}" = "true" ]; then
-  args+=(--disable-cuda-graph)
+  args+=(--cuda-graph-backend-decode disabled --cuda-graph-backend-prefill disabled)
 elif [ -n "${SGLANG_CUDA_GRAPH_MAX_BS:-}" ] && [ "${SGLANG_CUDA_GRAPH_MAX_BS}" != "0" ]; then
   args+=(--cuda-graph-max-bs-decode "$SGLANG_CUDA_GRAPH_MAX_BS")
 fi

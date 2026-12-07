@@ -29,7 +29,7 @@ required revision/version arg upstream.
 
 --- a/container-build/Dockerfile.sglang-nightly
 +++ b/container-build/Dockerfile.sglang-nightly
-@@ -243,6 +243,18 @@ RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+@@ -243,6 +243,19 @@ RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
          uv pip install -U transformers --pre; \
      fi
 
@@ -43,6 +43,7 @@ required revision/version arg upstream.
 +    if [ -n "$KERNELS_VERSION" ]; then \
 +        echo "=== Pinning kernels==${KERNELS_VERSION} (transformers-5.x compat) ==="; \
 +        uv pip install --force-reinstall --no-deps kernels==${KERNELS_VERSION}; \
++        uv pip install --force-reinstall --no-deps kernels-data==${KERNELS_VERSION} || echo "kernels-data==${KERNELS_VERSION} not published, kernels < 0.14 has no such dependency"; \
 +    fi
 +
  # SM121 (DGX Spark GB10) shared memory fix for cutlass_moe_fp4.

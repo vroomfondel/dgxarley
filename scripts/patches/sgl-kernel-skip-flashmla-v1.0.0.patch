@@ -1,0 +1,12 @@
+sgl-kernel flashmla skip, v1.0.0: marker-only no-op. FlashMLA left the sgl-kernel CMakeLists (separate sgl-flash-mla wheel).
+
+--- a/python/sglang/kernels/aot/CMakeLists.txt
++++ b/python/sglang/kernels/aot/CMakeLists.txt
+@@ -343,6 +343,7 @@
+ endif()
+ install(TARGETS common_ops_sm100_build LIBRARY DESTINATION sgl_kernel/sm100)
+ 
++# dgxarley sgl-kernel-skip-flashmla.patch: no-op on v1.0.0, FlashMLA moved to the separate sgl-flash-mla wheel.
+ # ===================== InfLLM-V2 FlashAttention backend ===================== #
+ # Standalone pybind extension `infllm_ops`, vendored from
+ # 3rdparty/infllmv2_cuda_impl. Kept as its own module so its `flash::` symbols

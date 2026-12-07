@@ -38,7 +38,8 @@ from _patchlib import Patch, gate_model
 
 patch = Patch(
     name="_cuda_mem_fallback proc-meminfo tier",
-    target="sglang/srt/utils/common.py",
+    target="sglang/srt/utils/device.py",
+    alt_targets=("sglang/srt/utils/common.py",),
     when=gate_model("GLM-5"),
 )
 

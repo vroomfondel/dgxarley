@@ -1,0 +1,13 @@
+sgl-kernel FA3 disable, v1.0.0: marker-only no-op. FA3 left the sgl-kernel CMakeLists (separate sgl-fa3 wheel).
+
+--- a/python/sglang/kernels/aot/CMakeLists.txt
++++ b/python/sglang/kernels/aot/CMakeLists.txt
+@@ -100,6 +100,8 @@
+     set(DEFAULT_SGL_KERNEL_ENABLE_SM90A ON)
+ endif()
+ 
++# dgxarley sgl-kernel-disable-fa3.patch: no-op on v1.0.0, FA3 moved to the separate sgl-fa3 wheel and
++# this CMakeLists has no FA3 target left.
+ include_directories(
+     ${PROJECT_SOURCE_DIR}/include
+     ${PROJECT_SOURCE_DIR}/csrc

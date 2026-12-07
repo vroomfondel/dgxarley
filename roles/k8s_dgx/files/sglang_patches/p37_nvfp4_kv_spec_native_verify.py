@@ -168,9 +168,21 @@ NEW_ROUTE = """        elif forward_mode.is_target_verify():
             )"""
 
 
+# >= v1.0: the routing expression moved into target_verify_backend()
+OLD_ROUTE_V1 = "        return self.decode_backend if self.spec_attn_is_decode else self.prefill_backend"
+NEW_ROUTE_V1 = """        if getattr(self.decode_backend, "decode_uses_native_fp4", False):
+            # [dgxarley-nvfp4-spec] the decode kernel reads the FP4 cache natively under speculation.
+            return self.decode_backend
+""" + OLD_ROUTE_V1
+
+
 @route.run
 def apply_route(p: Patch) -> None:
-    p.replace(OLD_ROUTE, NEW_ROUTE, marker="[dgxarley-nvfp4-spec]", what="verify routing")
+    p.replace_any(
+        [(OLD_ROUTE, NEW_ROUTE), (OLD_ROUTE_V1, NEW_ROUTE_V1)],
+        marker="[dgxarley-nvfp4-spec]",
+        what="verify routing",
+    )
 
 
 # --- Part 2: trtllm_mha native FP4 verify -----------------------------------
@@ -771,6 +783,17 @@ def apply_dfill(p: Patch) -> None:
                 NEW_DMETA_GRAPH.replace(
                     "                spec_info=spec_info,\n            )",
                     "                spec_info=spec_info,\n                plan=forward_batch.kv_loc_plan,\n            )",
+                ),
+            ),
+            # >= v1.0: the plan kwarg is forward_batch.iteration_ids.
+            (
+                OLD_DMETA_GRAPH.replace(
+                    "                spec_info=spec_info,\n            )",
+                    "                spec_info=spec_info,\n                plan=forward_batch.iteration_ids,\n            )",
+                ),
+                NEW_DMETA_GRAPH.replace(
+                    "                spec_info=spec_info,\n            )",
+                    "                spec_info=spec_info,\n                plan=forward_batch.iteration_ids,\n            )",
                 ),
             ),
         ],

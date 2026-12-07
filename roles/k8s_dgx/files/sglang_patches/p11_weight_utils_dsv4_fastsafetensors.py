@@ -61,6 +61,19 @@ NEW1 = (
     '    device = torch.device("cuda", torch.cuda.current_device())'
 )
 
+# v1.0: device already local (current_device) but pg is still WORLD; `rank` stays in use further down
+OLD1_V1 = (
+    "    if torch.distributed.is_initialized():\n"
+    "        pg = torch.distributed.group.WORLD\n"
+    "    else:\n"
+    "        pg = SingleGroup()\n"
+)
+NEW1_V1 = (
+    "    # dgxarley: per-rank independent load (no WORLD collective), nogds streaming below.\n"
+    "    pg = SingleGroup()\n"
+)
+MARKER1 = "# dgxarley: per-rank independent load"
+
 # Two spellings of the loader construction:
 #   <= v0.5.16  no nogds kwarg at all (GDS on whenever fastsafetensors has it)
 #   >= v0.5.17  nogds=not enable_gds, driven by the new `enable_gds: bool = True`
@@ -77,7 +90,11 @@ OLD2_VARIANTS = [
 
 @patch.run
 def apply(p: Patch) -> None:
-    p.replace(OLD1, NEW1, what="fastsafetensors pg/device (SingleGroup + local device)")
+    p.replace_any(
+        [(OLD1, NEW1), (OLD1_V1, NEW1_V1)],
+        marker=MARKER1,
+        what="fastsafetensors pg/device (SingleGroup + local device)",
+    )
     p.replace_any(
         OLD2_VARIANTS,
         marker=NEW2,

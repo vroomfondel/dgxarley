@@ -450,7 +450,7 @@ if [ -n "$SGLANG_CHAT_TEMPLATE" ]; then
   args+=(--chat-template "$SGLANG_CHAT_TEMPLATE")
 fi
 if [ "$SGLANG_SPECULATIVE_ENABLED" = "true" ]; then
-  args+=(--speculative-algo "$SGLANG_SPECULATIVE_ALGO")
+  args+=(--speculative-algorithm "$SGLANG_SPECULATIVE_ALGO")
   args+=(--speculative-num-steps "$SGLANG_SPECULATIVE_NUM_STEPS")
   args+=(--speculative-eagle-topk "$SGLANG_SPECULATIVE_EAGLE_TOPK")
   args+=(--speculative-num-draft-tokens "$SGLANG_SPECULATIVE_NUM_DRAFT_TOKENS")

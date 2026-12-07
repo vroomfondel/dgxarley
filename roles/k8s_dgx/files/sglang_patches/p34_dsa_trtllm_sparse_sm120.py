@@ -91,9 +91,12 @@ resolving itself on construction). Added as a third replace_any spelling; the
 two older ones stay for pinned images.
 """
 
-from _patchlib import Patch
+from _patchlib import Patch, target_contains
 
 MARKER = "# [patch] _sgl_dsa_trtllm_sparse_sm120_"
+
+# v1.0 restructured _forward_trtllm (prims_ts) and ships flashinfer_sparse_mla for GLM DSA on SM12x
+_LEGACY_TRTLLM = not target_contains("sglang/srt/layers/attention/dsa_backend.py", "prims_ts")
 
 patch_mixin = Patch(
     name="MLA KV dim: keep the 656-byte packed layout for trtllm on SM12x",
@@ -102,6 +105,7 @@ patch_mixin = Patch(
     # >= v0.5.16: same logic, now the free function calculate_mla_kv_cache_dim()
     # in mem_cache/kv_cache_configurator.py (plain server_args arg, dedented).
     alt_targets=("sglang/srt/mem_cache/kv_cache_configurator.py",),
+    when=_LEGACY_TRTLLM,
 )
 
 # The injected body, shared by both spellings. `_i` is the indent of the enclosing
@@ -158,6 +162,7 @@ def apply_mixin(p: Patch) -> None:
 patch_dsa_backend = Patch(
     name="_forward_trtllm: backend=auto + GLM_NSA scale format on SM12x",
     target="sglang/srt/layers/attention/dsa_backend.py",
+    when=_LEGACY_TRTLLM,
 )
 
 
@@ -282,6 +287,7 @@ def apply_dsa_backend(p: Patch) -> None:
 patch_forward_mla = Patch(
     name="_fuse_rope_for_trtllm_mla: no fused rope+fp8-q on SM12x (sparse wants bf16 q)",
     target="sglang/srt/models/deepseek_common/attention_forward_methods/forward_mla.py",
+    when=_LEGACY_TRTLLM,
 )
 
 
