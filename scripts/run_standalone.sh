@@ -14,6 +14,7 @@
 #   nemotron35_lightning  nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4, DSPARK draft
 #   qwen38_27b       vroomfondel/Qwen3.8-27B-NVFP4-ModelOpt, DSPARK draft (SPEC=eagle: MTP head)
 #   nemotron3_super  nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4, EAGLE MTPv2 draft (SPEC=builtin: MTP head)
+#   qwen4_radixark   RadixArk/Qwen4-35B-A3B-NVFP4, NEXTN MTP, image 1.0.0-sm121 + p71/p72 (FP4 KV)
 #   custom           any MODEL, args only from MODEL_ARGS / the command line
 # Both Qwen3.8 checkpoints exceed the unified pool, so their presets offload the 51 GB
 # PLE table to a file-backed mmap (PLE_DIR, must be local NVMe). Not cluster-validated.
@@ -28,13 +29,14 @@
 #   PRESET=list scripts/run_standalone.sh
 #
 # Environment overrides:
-#   PRESET        qwen38_nvidia | qwen38_radixark | nemotron35_lightning | qwen38_27b | nemotron3_super | custom | list
+#   PRESET        qwen38_nvidia | qwen38_radixark | nemotron35_lightning | qwen38_27b | nemotron3_super | qwen4_radixark | custom | list
 #   MODEL         from the preset (required for custom)
 #   IMAGE         from the preset (xomoxcc/dgx-spark-sglang:0.5.23-sm121)
 #   MODEL_ARGS    sglang args replacing the preset args entirely
 #   SPEC          1 (qwen38_nvidia: 0 = no MTP; nemotron35_lightning: 0 = no draft, eagle = built-in MTP head)
 #   GAMMA         7 (nemotron35_lightning, qwen38_27b: DSPARK block size; num_draft_tokens = GAMMA + 1)
-#   MTP_STEPS     3 (qwen38_nvidia, qwen38_27b SPEC=eagle; nemotron3_super: 4; num_draft_tokens = MTP_STEPS + 1)
+#   QSA_DTYPE     empty (qwen4_radixark: --qsa-indexer-dtype, empty = auto/bf16)
+#   MTP_STEPS     3 (qwen38_nvidia, qwen4_radixark, qwen38_27b SPEC=eagle; nemotron3_super: 4; num_draft_tokens = MTP_STEPS + 1)
 #   ADAPTIVE      0 (qwen38_nvidia: 1 = --speculative-adaptive, tiers 1/8 -> [1,2,3], 32 -> [1,2], start 2)
 #   DRAFT_MODEL   RadixArk/Qwen3.8-27B-DSpark (qwen38_27b: DSPARK draft repo or container-local dir)
 #   DRAFT_MODELS  from the preset (comma-separated repos pre-downloaded next to MODEL)
@@ -259,6 +261,46 @@ preset_nemotron3_super() {
             --speculative-algorithm EAGLE
             --speculative-draft-model-path "${draft}"
             --speculative-draft-model-quantization unquant
+            --speculative-num-steps "${steps}"
+            --speculative-eagle-topk 1
+            --speculative-num-draft-tokens "$((steps + 1))"
+        )
+    fi
+}
+
+# roles/k8s_dgx/model_profiles/radixark-qwen4-35b-a3b-nvfp4.yml (needs p71 on v1.0.0); SPEC=0 disables MTP
+preset_qwen4_radixark() {
+    P_IMAGE="xomoxcc/dgx-spark-sglang:1.0.0-sm121"
+    P_MODEL="RadixArk/Qwen4-35B-A3B-NVFP4"
+    P_ENV=(SGLANG_ENABLE_JIT_DEEPGEMM=false)
+    P_PLE=0
+    P_DRAFTS=()
+    P_ARGS=(
+        --trust-remote-code
+        --quantization modelopt_mixed
+        --kv-cache-dtype auto
+        --attention-backend flashinfer
+        --moe-runner-backend flashinfer_cutlass
+        --fp4-gemm-backend flashinfer_cutlass
+        --no-ple-offload-embedding
+        --mem-fraction-static "${MEM_FRACTION:-0.65}"
+        --context-length 262144
+        # SM121 QSA kernel takes <= 128 query rows: 32 requests x 4 verify tokens
+        --max-running-requests "${MAX_RUNNING:-32}"
+        --cuda-graph-max-bs-decode "${MAX_RUNNING:-32}"
+        --linear-attn-prefill-backend flashinfer
+        --linear-attn-decode-backend flashinfer
+        --mamba-ssm-dtype "${MAMBA_SSM_DTYPE:-bfloat16}"
+        --reasoning-parser qwen4
+        --tool-call-parser qwen4
+    )
+    # v1.0.0 rejects fp8_e4m3 outside SM90/SM100 (SM120 widening is in PR #55182)
+    [[ -n "${QSA_DTYPE:-}" ]] && P_ARGS+=(--qsa-indexer-dtype "${QSA_DTYPE}")
+    if [[ "${SPEC:-1}" == "1" ]]; then
+        # num_draft_tokens > 4 raises in QwenSparseAttnBackend (indexer_compress_ratio)
+        local steps="${MTP_STEPS:-3}"
+        P_ARGS+=(
+            --speculative-algorithm NEXTN
             --speculative-num-steps "${steps}"
             --speculative-eagle-topk 1
             --speculative-num-draft-tokens "$((steps + 1))"
