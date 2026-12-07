@@ -2,7 +2,8 @@
 # Model profile: RadixArk/Qwen4-35B-A3B-NVFP4
 # Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
 #
-# STATUS 2026-12-04: PREPARED, NEVER DEPLOYED ON THIS CLUSTER.
+# STATUS 2026-12-07: STANDALONE-VERIFIED ON spark5 (TP=1), NOT YET DEPLOYED TO THE CLUSTER.
+#   Results: TESTLOGS/standalone_nn1_tp1/qwen-4-35b-a3b-nvfp4/.
 #
 # Checkpoint: Qwen4MoeForConditionalGeneration (model_type qwen4_moe), 40 layers
 #   = 10 x (3 GDN linear-attn + 1 QSA full-attn), 256 experts top-8 + 1 shared,
@@ -30,14 +31,21 @@
 #              KV cache, so the target also drops from the default FP4 KV to BF16.
 #   No --quantization flag in the cookbook (auto-detect from hf_quant_config).
 #
-# OPEN BEFORE THE FIRST DEPLOY:
-#   - Image: qwen4_moe is NOT in v0.5.23 (our default_sglang_image). Upstream day-0
-#     support is PR #55182 (branch qwen4, open). The cookbook uses the MUTABLE tag
-#     lmsysorg/sglang:qwen4 (amd64+arm64); replace with a pinned sm121 build.
-#   - p65/p66 (QSA on SM121) were written against the Qwen4-Exp code path; check
-#     whether they still anchor/apply, or are obsolete, on the qwen4 image.
-#   - reasoning/tool parser "qwen4" exists only on the qwen4 branch ("auto"
-#     resolves to the same parsers there, PR #55222).
+# Runtime support on 1.0.0-sm121 (SGLang v1.0.0 has no qwen4_moe):
+#   - p71_qwen4_day0_pr55182: full backport of the open day-0 PR #55182 (head
+#     87c7111d), gated on the model name: qwen4 tool/reasoning parsers, native FP4
+#     KV cache, Qwen4VLProcessor, chat/responses API changes. "auto" KV resolves to
+#     fp4_e4m3_block16 on Blackwell incl. SM121 (1.74M tokens vs 527k at bf16).
+#   - p72_qsa_sm121_qwen4_topology: admits Qwen4's 16Q/2KV in the SM121 QSA KDA
+#     kernel, which otherwise only takes Qwen3.8's 24Q/2KV.
+#   - The KDA kernel takes <= 128 query rows; with MTP 3/1/4 that is 32 requests,
+#     hence max_running_requests / cuda_graph_max_bs 32 (140 rows crashed warmup).
+# Deviations from the cookbook cell:
+#   - qsa_indexer_dtype fp8_e4m3 omitted: v1.0.0 rejects it outside SM90/SM100,
+#     the port widens the gate to SM12x but the TileLang fp8 GEMMs are unvalidated
+#     on SM121. bf16 indexer (auto) is the tested path.
+#   - MoE / FP4 GEMM backends pinned to flashinfer_cutlass (the cookbook relies on
+#     #55182's SM12x auto -> Marlin).
 _model_profile:
   "RadixArk/Qwen4-35B-A3B-NVFP4":
     knowledge_cutoff: null  # not disclosed on the Qwen4-35B-A3B card
@@ -45,7 +53,7 @@ _model_profile:
     info_url: "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4"
     litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
     litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
-    sglang_image: "lmsysorg/sglang:qwen4"  # mutable tag, see header
+    sglang_image: "xomoxcc/dgx-spark-sglang:1.0.0-sm121"
     nccl_transport: "roce"
     nodes: [1]
     tp_size: 1
@@ -56,11 +64,17 @@ _model_profile:
     context_length: 262144
     quantization: "modelopt_mixed"
     trust_remote_code: true
-    kv_cache_dtype: "auto"  # qwen4 image default is FP4 KV for this checkpoint
+    kv_cache_dtype: "auto"  # -> fp4_e4m3_block16 via p71 (#55182)
+    attention_backend: "flashinfer"
+    fp4_gemm_backend: "flashinfer_cutlass"
+    moe_runner_backend: "flashinfer_cutlass"
+    disable_deep_gemm: true
     ple_offload_embedding: false
     mem_fraction_static: "0.65"
+    max_running_requests: 32  # SM121 QSA kernel: <= 128 query rows = 32 x 4 verify tokens
+    cuda_graph_max_bs: 32
     mamba_ssm_dtype: "bfloat16"
-    qsa_indexer_dtype: "fp8_e4m3"
+    # qsa_indexer_dtype: "fp8_e4m3"  # rejected/unvalidated on SM121, see header
     linear_attn_prefill_backend: "flashinfer"
     linear_attn_decode_backend: "flashinfer"
     reasoning_parser: "qwen4"
@@ -71,6 +85,7 @@ _model_profile:
       top_p: 0.95
       top_k: 20
       min_p: 0.0
+      presence_penalty: 0.0
     speculative_enabled: true
     speculative_algo: NEXTN
     speculative_num_steps: 3
