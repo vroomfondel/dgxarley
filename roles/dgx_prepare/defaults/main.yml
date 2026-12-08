@@ -127,3 +127,12 @@ dgx_disable_srp_daemon: true
 # Non-spark inventory hosts whose root ed25519 key is authorized on every spark (tag ssh_keys),
 # e.g. for host-side JuiceFS warmups or rsync started on the k3s master.
 dgx_ssh_trusted_hosts: ["k3smaster"]
+
+# nvtop built from upstream source into /usr/local (tag: nvtop); the distro 3.0.2 has no GB10 unified-memory support.
+dgx_nvtop_enabled: true
+dgx_nvtop_repo: "https://github.com/Syllo/nvtop.git"
+# Upstream master past #558 (GB10 memory/C2C/fan reporting), not yet in a release.
+dgx_nvtop_ref: "bb81e63c35105785e4d360d56665394f82eb2bf5"
+dgx_nvtop_src_dir: /usr/local/src/nvtop
+dgx_nvtop_prefix: /usr/local
+dgx_nvtop_build_deps: [build-essential, cmake, git, pkg-config, libncurses-dev, libudev-dev]

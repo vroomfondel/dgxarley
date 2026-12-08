@@ -60,6 +60,11 @@
   ansible.builtin.import_tasks: cni_plugins.yml
   tags: cni
 
+- name: Build nvtop from upstream source
+  ansible.builtin.import_tasks: nvtop.yml
+  when: dgx_nvtop_enabled | bool
+  tags: nvtop
+
 - name: Set up PyTorch virtual environment
   ansible.builtin.import_tasks: pytorch_venv.yml
   tags: pytorch

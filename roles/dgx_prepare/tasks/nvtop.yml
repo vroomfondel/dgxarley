@@ -1,0 +1,87 @@
+---
+# file: roles/dgx_prepare/tasks/nvtop.yml
+# nvtop from a pinned upstream commit, NVIDIA backend only; /usr/local/bin shadows the apt nvtop from common.
+
+- name: Install the nvtop build dependencies
+  ansible.builtin.apt:
+    name: "{{ dgx_nvtop_build_deps }}"
+    state: present
+
+- name: Check out the pinned nvtop source
+  ansible.builtin.git:
+    repo: "{{ dgx_nvtop_repo }}"
+    dest: "{{ dgx_nvtop_src_dir }}"
+    version: "{{ dgx_nvtop_ref }}"
+    force: true
+
+- name: Read the ref of the installed nvtop build
+  ansible.builtin.slurp:
+    src: "{{ dgx_nvtop_src_dir }}.installed-ref"
+  register: _nvtop_installed_ref
+  failed_when: false
+
+- name: Build and install nvtop
+  when: >-
+    (_nvtop_installed_ref.content | default('') | b64decode | trim) != dgx_nvtop_ref
+  block:
+    - name: Configure the nvtop build
+      ansible.builtin.command:
+        argv:
+          - cmake
+          - -S
+          - "{{ dgx_nvtop_src_dir }}"
+          - -B
+          - "{{ dgx_nvtop_src_dir }}/build"
+          - -DCMAKE_BUILD_TYPE=Release
+          - "-DCMAKE_INSTALL_PREFIX={{ dgx_nvtop_prefix }}"
+          - -DNVIDIA_SUPPORT=ON
+          - -DAMDGPU_SUPPORT=OFF
+          - -DAMD_NPU_SUPPORT=OFF
+          - -DAPPLE_SUPPORT=OFF
+          - -DASCEND_SUPPORT=OFF
+          - -DENFLAME_SUPPORT=OFF
+          - -DGAUDI_SUPPORT=OFF
+          - -DINTEL_NPU_SUPPORT=OFF
+          - -DINTEL_SUPPORT=OFF
+          - -DIXML_SUPPORT=OFF
+          - -DMETAX_SUPPORT=OFF
+          - -DMSM_SUPPORT=OFF
+          - -DPANFROST_SUPPORT=OFF
+          - -DPANTHOR_SUPPORT=OFF
+          - -DPPU_SUPPORT=OFF
+          - -DQUALCOMM_CLOUD_AI_QMONITOR_SUPPORT=OFF
+          - -DQUALCOMM_CLOUD_AI_SUPPORT=OFF
+          - -DRADEON_SUPPORT=OFF
+          - -DROCKCHIP_SUPPORT=OFF
+          - -DTENSTORRENT_SUPPORT=OFF
+          - -DTPU_SUPPORT=OFF
+          - -DV3D_SUPPORT=OFF
+      changed_when: true
+
+    - name: Compile nvtop
+      ansible.builtin.command:
+        argv: [cmake, --build, "{{ dgx_nvtop_src_dir }}/build", --parallel]
+      changed_when: true
+
+    - name: Install nvtop into the prefix
+      ansible.builtin.command:
+        argv: [cmake, --install, "{{ dgx_nvtop_src_dir }}/build"]
+      changed_when: true
+
+    - name: Record the installed nvtop ref
+      ansible.builtin.copy:
+        content: "{{ dgx_nvtop_ref }}\n"
+        dest: "{{ dgx_nvtop_src_dir }}.installed-ref"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Check the installed nvtop binary
+  ansible.builtin.command:
+    argv: ["{{ dgx_nvtop_prefix }}/bin/nvtop", --version]
+  register: _nvtop_version
+  changed_when: false
+
+- name: Report the nvtop version
+  ansible.builtin.debug:
+    msg: "{{ _nvtop_version.stdout }} ({{ dgx_nvtop_ref[:12] }})"
