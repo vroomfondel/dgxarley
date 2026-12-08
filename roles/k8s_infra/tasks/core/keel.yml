@@ -178,6 +178,8 @@
                     value: "true"
                   - name: NOTIFICATION_LEVEL
                     value: "info"
+                  - name: TZ
+                    value: "{{ keel_timezone }}"
                 ports:
                   - containerPort: 9300
                 livenessProbe:
@@ -196,11 +198,18 @@
                 volumeMounts:
                   - mountPath: /data
                     name: keel-data
+                  - mountPath: /usr/share/zoneinfo
+                    name: zoneinfo
+                    readOnly: true
             volumes:
               - name: keel-data
                 hostPath:
                   path: "{{ k8s_infra_data_base }}/keel"
                   type: DirectoryOrCreate
+              - name: zoneinfo
+                hostPath:
+                  path: /usr/share/zoneinfo
+                  type: Directory
 
 # =============================================================================
 # KEEL GOTIFY BRIDGE (Secret, ConfigMap, Deployment, Service)

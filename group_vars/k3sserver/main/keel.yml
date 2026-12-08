@@ -1,0 +1,27 @@
+---
+# Cron with seconds field in `keel_timezone`, 10-min grid 01:00-05:00. A missing namespace key fails the run.
+# Keel keeps one poll job per image: the same image in two namespaces polls in the slot registered last.
+# Own images (xomoxcc/*) poll "@every 5m" instead of a slot: postgresql, postfix, mosquitto.
+keel_poll_schedule:
+  traefik: "0 0 1 * * *"
+  gpu-alloc-annotator: "0 10 1 * * *"
+  redis: "0 20 1 * * *"
+  loki: "0 30 1 * * *"
+  monitoring: "0 40 1 * * *"
+  uptimekuma: "0 50 1 * * *"
+  keel: "0 0 2 * * *"
+  seafile: "0 10 2 * * *"
+  forgejo: "0 20 2 * * *"
+  openwebui: "0 30 2 * * *"
+  searxng: "0 40 2 * * *"
+  litellm: "0 50 2 * * *"
+  ollama: "0 0 3 * * *"
+  docling: "0 10 3 * * *"
+  matrix: "0 20 3 * * *"
+  mail: "0 30 3 * * *"
+  nodered: "0 40 3 * * *"
+  outline: "0 50 3 * * *"
+  camofox: "0 0 4 * * *"
+  crawl4ai: "0 10 4 * * *"
+  hermes: "0 20 4 * * *"
+  custom-apps: "0 30 4 * * *"
