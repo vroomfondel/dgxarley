@@ -4,7 +4,7 @@
 # inherits from hermes.seafile.workspace_enabled_default).
 #
 # Result: one K8s Secret `hermes-seafile-<username>` in the hermes namespace,
-# consumed later by the seadrive sidecar in the agent + webui Deployments.
+# consumed later by the seadrive sidecar in the agent Deployment.
 #
 # Idempotent: re-running on an existing user/library is a no-op (we check
 # existence before creating). Token is refreshed each run, which is fine —

@@ -23,7 +23,7 @@ All four are fixed in a local patch; each fix is also submitted upstream as its 
 - Delivery (no fork, no rebuild): `roles/k8s_infra/tasks/apps/hermes.yml` renders it into
   ConfigMap `hermes-email-patch` (key `adapter.py`), subPath-mounted over
   `/opt/hermes/plugins/platforms/email/adapter.py` in the `hermes-gateway` sidecar (dashboard
-  pod, or the webui pod when the dashboard is off). The `checksum/email-patch` pod annotation
+  pod). The `checksum/email-patch` pod annotation
   rolls the pod when the file changes.
 - Must stay in lockstep with `hermes.image_tag` in `roles/k8s_infra/defaults/main/hermes.yml`.
 

@@ -4,8 +4,8 @@
    non-secret ConfigMap. The merge-config initContainer patches model.api_key
    in at startup from the Secret-backed .env (OPENAI_API_KEY). It MUST end up in
    config (not just .env) because Hermes host-gates OPENAI_API_KEY to
-   openai.com/azure (GHSA / #28660) and the WebUI auxiliary_client reads the key
-   from config, not os.environ. See the merge-config block in the deployments.
+   openai.com/azure (GHSA / #28660) and the auxiliary_client reads the key
+   from config, not os.environ. See the merge-config block in the deployment.
    See: https://hermes-agent.nousresearch.com/docs/user-guide/configuration
 #}
 model:
@@ -131,7 +131,7 @@ logging:
 {% if _gateway_on %}
 
 # Messaging-gateway platform config, read by `hermes gateway run` (the sidecar
-# in the dashboard pod, or the webui pod when the dashboard is off).
+# in the agent pod).
 platforms:
   # api_server: the gateway's aiohttp server on 127.0.0.1:<API_SERVER_PORT>.
   # Its UNAUTHENTICATED GET /health is what the dashboard probes

@@ -1,8 +1,6 @@
 #!/bin/bash
-# Shared seadrive FUSE sidecar entrypoint for BOTH the hermes-agent and
-# hermes-webui pods. Each pod runs its own independent seadrive instance against
-# the same Seafile `hermes-workspace` library; the Seafile server is the source
-# of truth, with a few-seconds sync lag between the pods.
+# seadrive FUSE sidecar entrypoint for the hermes-agent pod, mounting the user's
+# Seafile `hermes-workspace` library.
 #
 # Flow:
 #   1. Ensure /etc/fuse.conf has user_allow_other so containers running as a
@@ -12,7 +10,7 @@
 #   3. Wait for that subdir to materialise (FUSE async cache; ~3-10s).
 #   4. bind-mount it onto /workspace (the shared emptyDir mount point); via
 #      Bidirectional propagation this becomes visible to the other containers
-#      (webui + hermes-email, or the agent) as their /workspace contents.
+#      (the agent and hermes-gateway) as their /workspace contents.
 #   5. wait on the seadrive process; preStop / signal trap unmounts cleanly.
 #
 # Env (from the hermes-seafile-<user> Secret + the sidecar's env):

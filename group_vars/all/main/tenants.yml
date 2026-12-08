@@ -1,6 +1,6 @@
 ---
 # Public dummy/example values. Real values live in group_vars/all/vault/<topic>.sops.yml of the private sops overlay.
-# key = value of hermes_users[*].tenant; domain = FQDN whose *.hermes / *.hermes-webui wildcards the upstream ingress hub routes
+# key = value of hermes_users[*].tenant; domain = FQDN whose *.hermes wildcard the upstream ingress hub routes
 # to this cluster (the hub owns the A records; the cluster only solves ACME challenges there).
 # issuer (optional) = ClusterIssuer whose dns_zones cover domain, default tenant_tls_issuer.
 tenants: {}

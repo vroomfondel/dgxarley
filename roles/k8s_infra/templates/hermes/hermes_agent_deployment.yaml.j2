@@ -1,24 +1,18 @@
 {# Per-user Hermes Agent Deployment (the official `hermes dashboard` UI).
-   Standalone pod — webui (if enabled) lives in its own deployment.
-   Both pods are pinned to k3smaster and share the same NFS subdir hostPath
-   so /opt/data (sessions/skills/configs) is identical across them.
+   Pinned to k3smaster; the NFS subdir hostPath holds /opt/data (sessions/skills/configs).
+   hermes-webui (nesquena) removed 2026-12-08, see git history.
 #}
 {#- /workspace gate: when enabled, /workspace is a seadrive FUSE mount of the
-    user's Seafile `hermes-workspace` library (shared with the webui pod via
-    the Seafile server, with a sync lag of a few seconds). When disabled,
+    user's Seafile `hermes-workspace` library (sync lag of a few seconds). When disabled,
     /workspace is the legacy NFS subdir hostPath. -#}
 {%- set _seafile = item.seafile | default({}) -%}
 {%- set _seafile_workspace = (_seafile.get('workspace_enabled', hermes.seafile.workspace_enabled_default)) | bool -%}
-{#- Messaging-gateway gate: the `hermes gateway run` sidecar lives in THIS
-    (agent) pod whenever the dashboard is enabled, also without email/matrix:
-    the dashboard chat (TUI) attaches to it and loops on reconnect otherwise.
-    The webui pod only hosts the gateway when the dashboard is OFF (see
-    hermes_webui_deployment.yaml.j2) — exactly one gateway runs, so the two
-    never contend on the /opt/data/gateway.lock flock. -#}
+{#- Messaging-gateway gate: the `hermes gateway run` sidecar always lives in THIS
+    (agent) pod, also without email/matrix: the dashboard chat (TUI) attaches to
+    it and loops on reconnect otherwise. -#}
 {%- set _email = item.email | default({}) -%}
 {%- set _email_enabled = _email.get('enabled', hermes.email.enabled_default) -%}
 {%- set _gateway_enabled = true -%}
-{#- Skills are installed by the agent pod when the dashboard is on, else by the webui pod. -#}
 {%- set _skills = _hermes_skills_by_user.get(item.username) -%}
 apiVersion: apps/v1
 kind: Deployment
@@ -75,7 +69,7 @@ spec:
         # files are always on disk, so hashing them while disabled is harmless.
         #
         # email-patch: subPath ConfigMap mounts don't surface updates without a
-        # restart. Consumed by the hermes-gateway sidecar (below), same as webui.
+        # restart. Consumed by the hermes-gateway sidecar (below).
         checksum/email-patch: "{{ _email_enabled | bool }}:{{ lookup('file', 'hermes_email_gateway_patched.py') | hash('sha256') }}"
         # maildebug: rolls the pod when the `hermes-mail` launcher/rc changes
         # (subPath mounts don't surface ConfigMap updates without a restart).
@@ -259,10 +253,6 @@ spec:
       containers:
 {% if _seafile_workspace %}
         # ===== seadrive FUSE sidecar =========================================
-        # Mirrors the same sidecar in hermes-webui — see that file for the
-        # design rationale. Both pods mount the same Seafile library via
-        # independent seadrive instances; the Seafile server is the source
-        # of truth, with a few-seconds sync lag between the pods.
         - name: seadrive
           image: "{{ hermes.seadrive.image }}:{{ hermes.seadrive.image_tag }}"
           imagePullPolicy: IfNotPresent
@@ -283,8 +273,7 @@ spec:
               value: "{{ item.gid }}"
             - name: SEAFILE_LIBRARY_NAME
               value: "{{ hermes.seafile.library_name }}"
-          # Entrypoint script is shared with the webui pod's identical seadrive
-          # sidecar — roles/k8s_dgx/files/hermes_seadrive_start.sh (ConfigMap
+          # Entrypoint: roles/k8s_infra/files/hermes_seadrive_start.sh (ConfigMap
           # hermes-seadrive, mounted at /opt/seadrive).
           command:
             - /bin/bash
@@ -660,7 +649,7 @@ spec:
 {% if _email_enabled %}
             # dgxarley local patch over plugins/platforms/email/adapter.py
             # (Working/Done lifecycle, IMAP APPEND, PROCESS_EXISTING) — same
-            # subPath mount as the webui pod's gateway. Re-sync on image bump.
+            # subPath mount. Re-sync on image bump.
             - name: hermes-email-patch
               mountPath: /opt/hermes/plugins/platforms/email/adapter.py
               subPath: adapter.py
@@ -746,7 +735,7 @@ spec:
         # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
 {% if _email_enabled %}
         # Single-file patch mount for the gateway sidecar's email adapter —
-        # same ConfigMap the webui pod uses. Rendered by hermes.yml.
+        # ConfigMap rendered by hermes.yml.
         - name: hermes-email-patch
           configMap:
             name: hermes-email-patch

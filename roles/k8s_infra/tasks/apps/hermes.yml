@@ -2,19 +2,13 @@
 # Per-user Nous Hermes Agent deployment (k8s_dgx tag `hermes`).
 # Pinned to k3smaster (amd64, NFS-local). Loop key: hermes_users (vault).
 #
-# Two independent Deployments per active user:
-#   hermes-agent-<user> → official `hermes dashboard` UI (port 9119)
+# One Deployment per active user:
+#   hermes-agent-<user> → official `hermes dashboard` UI (port 9119) + hermes-gateway sidecar
 #                          published as <username>.hermes.<dns>
-#   hermes-webui-<user> → ghcr.io/nesquena/hermes-webui (port 8787)
-#                          published as <username>.hermes-webui.<dns>
-# Both pods mount the same NFS subdir as /opt/data so sessions/skills/configs
-# are shared. They are still independent processes — each spawns its own
-# `hermes` subprocesses for chat/tools (upstream-documented limitation #681).
 #
 # Per-user gates (in hermes_users entry):
 #   dashboard_enabled (default true)  → deploy hermes-agent pod + ingress
-#   webui_enabled     (default false) → deploy hermes-webui pod + ingress
-#   tenant            (optional)      → extra <username>.hermes[-webui].<tenants[tenant].domain> routes,
+#   tenant            (optional)      → extra <username>.hermes.<tenants[tenant].domain> routes,
 #                                        wildcard cert per tenant via tenant_tls_issuer (tag hermes_tenant)
 
 # email blocks are resolved here (address, hosts, ports from hermes_mail_*), everything below reads item.email.*.
@@ -82,7 +76,7 @@
     fail_msg: "hermes_users[*].tenant must be a key of tenants, tenant domains must be FQDNs, and app_exposure.hermes must be public when a tenant is used"
     quiet: true
 
-- name: Collect tenants referenced by enabled hermes dashboards and webuis
+- name: Collect tenants referenced by enabled hermes dashboards
   tags: [hermes_tenant]
   ansible.builtin.set_fact:
     _hermes_tenants_agent: >-
@@ -91,14 +85,8 @@
       {%- set _ = out.append(u.tenant) -%}
       {%- endfor -%}
       {{ out | unique | list }}
-    _hermes_tenants_webui: >-
-      {%- set out = [] -%}
-      {%- for u in _hermes_active_users if u.tenant is defined and (u.webui_enabled | default(hermes.webui.enabled_default)) -%}
-      {%- set _ = out.append(u.tenant) -%}
-      {%- endfor -%}
-      {{ out | unique | list }}
 
-# Both policies select every hermes pod via `app: hermes` (agent and webui carry it).
+# Both policies select every hermes pod via `app: hermes` (the agent pod carries it).
 - name: Manage hermes egress NetworkPolicy
   vars:
     # Extra in-cluster namespaces the hermes pods may reach (e.g. a RAG/MCP backend). Only added as a rule when the
@@ -185,8 +173,6 @@
             ports:
               - protocol: TCP
                 port: "{{ hermes.agent.dashboard_port | int }}"
-              - protocol: TCP
-                port: "{{ hermes.webui.port | int }}"
 
 # One-shot migration cleanup for the pre-rename / pre-split layouts.
 # Safe to keep — both are idempotent absent-asserts.
@@ -277,7 +263,7 @@
 # === Seafile workspace provisioning (gated) ==================================
 # Creates one Seafile account + library + token per user with
 # seafile.workspace_enabled (or the global default). Writes a K8s Secret
-# `hermes-seafile-<user>` consumed by the seadrive sidecar in agent + webui.
+# `hermes-seafile-<user>` consumed by the seadrive sidecar in the agent pod.
 
 - name: Provision Seafile users + libraries
   import_tasks: hermes_seafile_provision.yml
@@ -292,8 +278,8 @@
 # bump both together (re-fetch upstream adapter.py, re-apply [PATCH-N] sections).
 # NOTE: at v2026.7.1 upstream #41112 MOVED this file — it was
 # gateway/platforms/email.py through v2026.6.19. The ConfigMap data key and the
-# webui-pod subPath mount are now adapter.py.
-# Only the hermes-email sidecar consumes it (subPath mount in the webui pod).
+# agent-pod subPath mount are now adapter.py.
+# Only the hermes-gateway sidecar consumes it (subPath mount in the agent pod).
 
 - name: Render hermes email-gateway patch ConfigMap
   kubernetes.core.k8s:
@@ -322,11 +308,6 @@
     name: hermes-health-patch
     namespace: "{{ hermes.namespace }}"
 
-# Gateway-status refresher script — consumed by the gateway-state-refresh
-# sidecar in the webui pod. Keeps gateway_state.json's updated_at fresh WHILE
-# the email gateway holds its runtime flock, so the WebUI badge stays green
-# without shareProcessNamespace (which would crashloop the s6-based email
-# sidecar). Cosmetic only; see the script header for full rationale.
 - name: Render hermes seadrive sidecar entrypoint ConfigMap
   kubernetes.core.k8s:
     state: present
@@ -394,21 +375,6 @@
         hermes_mail.sh: "{{ lookup('file', 'hermes_mail.sh') }}"
         hermes_neomuttrc: "{{ lookup('file', 'hermes_neomuttrc') }}"
 
-- name: Render hermes gateway-state refresher ConfigMap
-  kubernetes.core.k8s:
-    state: present
-    apply: true  # kubectl-apply three-way merge → prune renamed/removed data keys
-    definition:
-      apiVersion: v1
-      kind: ConfigMap
-      metadata:
-        name: hermes-gw-refresh
-        namespace: "{{ hermes.namespace }}"
-        labels:
-          app: hermes
-      data:
-        hermes_gateway_state_refresher.py: "{{ lookup('file', 'hermes_gateway_state_refresher.py') }}"
-
 - name: Render hermes dashboard user-themes ConfigMap
   # Shipped dashboard themes (one YAML per key). The init-dashboard-themes
   # initContainer in the agent pod copies these into $HERMES_HOME/dashboard-
@@ -466,7 +432,7 @@
   ansible.builtin.set_fact:
     _hermes_default_context_length: "{{ (sglang_model_profiles[sglang_model] | default({})).context_length | default('') if ((hermes.context_length | default('')) | string | length == 0) else '' }}"
 
-# === Per-user shared ConfigMaps + Secrets (used by both agent + webui pods) ===
+# === Per-user ConfigMaps + Secrets ===
 
 - name: Render hermes skill ConfigMaps
   import_tasks: hermes_skills.yml
@@ -495,7 +461,7 @@
   loop_control:
     label: "{{ item.username }}"
 
-- name: Render per-user hermes Secret (.env + WEBUI_PASSWORD)
+- name: Render per-user hermes Secret (.env)
   kubernetes.core.k8s:
     state: present
     definition:
@@ -514,7 +480,6 @@
         # each profile's vars into /opt/data/profiles/<name>/.env and injects the
         # model.api_key from them. Empty `{}` when no profile brings its own key.
         "profiles-secrets.json": "{{ lookup('template', 'hermes/hermes_profiles_secrets.json.j2') }}"
-        WEBUI_PASSWORD: "{{ item.webui_password | default(item.basicauth_password | default(item.litellm_token)) }}"
         # hermes' built-in BasicAuthProvider (the dashboard's own auth) —
         # password = per-user basicauth_password, falling back to litellm_token
         # (same value the retired Caddy users.json used). Consumed by the
@@ -863,19 +828,8 @@
   loop_control:
     label: "{{ item.username }}"
 
-# === Hermes WebUI (nesquena/hermes-webui) — gated ===
-
-- name: Apply per-user hermes-webui Deployment
-  kubernetes.core.k8s:
-    state: present
-    apply: true
-    definition: "{{ lookup('template', 'hermes/hermes_webui_deployment.yaml.j2') | from_yaml }}"
-  loop: "{{ _hermes_active_users }}"
-  loop_control:
-    label: "{{ item.username }}"
-  when: item.webui_enabled | default(hermes.webui.enabled_default)
-
-- name: Remove hermes-webui Deployment when gate is off
+# hermes-webui (nesquena) removed 2026-12-08, see git history. Absent-asserts drop the objects it left behind.
+- name: Remove retired hermes-webui Deployment
   kubernetes.core.k8s:
     state: absent
     api_version: apps/v1
@@ -885,37 +839,8 @@
   loop: "{{ _hermes_active_users }}"
   loop_control:
     label: "{{ item.username }}"
-  when: not (item.webui_enabled | default(hermes.webui.enabled_default))
 
-- name: Apply per-user hermes-webui Service
-  kubernetes.core.k8s:
-    state: present
-    apply: true
-    definition:
-      apiVersion: v1
-      kind: Service
-      metadata:
-        name: "hermes-webui-{{ item.username }}"
-        namespace: "{{ hermes.namespace }}"
-        labels:
-          app: hermes
-          hermes-component: webui
-          hermes-user: "{{ item.username }}"
-      spec:
-        selector:
-          app: hermes
-          hermes-component: webui
-          hermes-user: "{{ item.username }}"
-        ports:
-          - name: webui
-            port: "{{ hermes.webui.port }}"
-            targetPort: "{{ hermes.webui.port }}"
-  loop: "{{ _hermes_active_users }}"
-  loop_control:
-    label: "{{ item.username }}"
-  when: item.webui_enabled | default(hermes.webui.enabled_default)
-
-- name: Remove hermes-webui Service when gate is off
+- name: Remove retired hermes-webui Service
   kubernetes.core.k8s:
     state: absent
     api_version: v1
@@ -925,81 +850,9 @@
   loop: "{{ _hermes_active_users }}"
   loop_control:
     label: "{{ item.username }}"
-  when: not (item.webui_enabled | default(hermes.webui.enabled_default))
 
-- name: Apply per-user hermes-webui TLS Certificate
-  kubernetes.core.k8s:
-    state: present
-    apply: true
-    definition:
-      apiVersion: cert-manager.io/v1
-      kind: Certificate
-      metadata:
-        name: "hermes-webui-{{ item.username }}-tls"
-        namespace: "{{ hermes.namespace }}"
-      spec:
-        dnsNames:
-          - "{{ item.username }}.{{ hermes.webui.subdomain }}.{{ dns_external_domain_suffix }}"
-        secretName: "hermes-webui-{{ item.username }}-tls"
-        issuerRef:
-          name: letsencrypt-production
-          kind: ClusterIssuer
-  loop: "{{ _hermes_active_users }}"
-  loop_control:
-    label: "{{ item.username }}"
-  when: item.webui_enabled | default(hermes.webui.enabled_default)
-
-- name: Remove hermes-webui Certificate when gate is off
-  kubernetes.core.k8s:
-    state: absent
-    api_version: cert-manager.io/v1
-    kind: Certificate
-    namespace: "{{ hermes.namespace }}"
-    name: "hermes-webui-{{ item.username }}-tls"
-  loop: "{{ _hermes_active_users }}"
-  loop_control:
-    label: "{{ item.username }}"
-  when: not (item.webui_enabled | default(hermes.webui.enabled_default))
-
-- name: Apply per-user hermes-webui IngressRoute (port 8787)
+- name: Remove retired hermes-webui IngressRoute
   tags: [hermes_tenant]
-  # No Traefik BasicAuth middleware — the webui has its own HERMES_WEBUI_PASSWORD
-  # cookie-session auth (HMAC-signed, 30d TTL) which is enforced server-side.
-  # Doubling up with Traefik BasicAuth was just causing a redundant popup.
-  # The agent dashboard IngressRoute keeps BasicAuth because `hermes dashboard
-  # --insecure` has no auth of its own.
-  kubernetes.core.k8s:
-    state: present
-    apply: true
-    definition:
-      apiVersion: traefik.io/v1alpha1
-      kind: IngressRoute
-      metadata:
-        name: "hermes-webui-{{ item.username }}"
-        namespace: "{{ hermes.namespace }}"
-      spec:
-        entryPoints:
-          - websecure
-        routes:
-          - kind: Rule
-            match: "Host(`{{ item.username }}.{{ hermes.webui.subdomain }}.{{ dns_external_domain_suffix }}`)"
-            priority: 10
-            services:
-              - kind: Service
-                name: "hermes-webui-{{ item.username }}"
-                passHostHeader: true
-                port: "{{ hermes.webui.port }}"
-            middlewares:
-              - name: hermes-lan-ip-allowlist
-                namespace: "{{ hermes.namespace }}"
-        tls:
-          secretName: "hermes-webui-{{ item.username }}-tls"
-  loop: "{{ _hermes_active_users }}"
-  loop_control:
-    label: "{{ item.username }}"
-  when: item.webui_enabled | default(hermes.webui.enabled_default)
-
-- name: Remove hermes-webui IngressRoute when gate is off
   kubernetes.core.k8s:
     state: absent
     api_version: traefik.io/v1alpha1
@@ -1009,20 +862,50 @@
   loop: "{{ _hermes_active_users }}"
   loop_control:
     label: "{{ item.username }}"
-  when: not (item.webui_enabled | default(hermes.webui.enabled_default))
 
-- name: Register DNS A record for hermes-webui hostname
-  community.general.nsupdate:
-    record: "{{ item.username }}.{{ hermes.webui.subdomain }}.{{ dns_external_domain_suffix }}."
-    type: A
-    value: "{{ nsupdate_default.ingress_ip }}"
-    state: "{{ 'present' if (item.webui_enabled | default(hermes.webui.enabled_default)) else 'absent' }}"
+- name: Remove retired hermes-webui TLS Certificate
+  kubernetes.core.k8s:
+    state: absent
+    api_version: cert-manager.io/v1
+    kind: Certificate
+    namespace: "{{ hermes.namespace }}"
+    name: "hermes-webui-{{ item.username }}-tls"
   loop: "{{ _hermes_active_users }}"
   loop_control:
     label: "{{ item.username }}"
 
+- name: Remove retired hermes-webui TLS Secret
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: Secret
+    namespace: "{{ hermes.namespace }}"
+    name: "hermes-webui-{{ item.username }}-tls"
+  loop: "{{ _hermes_active_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Remove retired hermes-webui DNS A record
+  vars:
+    _hermes_webui_subdomain: "hermes-webui"
+  community.general.nsupdate:
+    record: "{{ item.username }}.{{ _hermes_webui_subdomain }}.{{ dns_external_domain_suffix }}."
+    type: A
+    state: absent
+  loop: "{{ _hermes_active_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Remove retired hermes-gw-refresh ConfigMap
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: ConfigMap
+    namespace: "{{ hermes.namespace }}"
+    name: hermes-gw-refresh
+
 # --- Tenant hostnames: one wildcard cert per tenant and kind, one extra IngressRoute per user and tenant.
-# The upstream ingress hub routes *.hermes.<domain> / *.hermes-webui.<domain> here by SNI; it owns the A records.
+# The upstream ingress hub routes *.hermes.<domain> here by SNI; it owns the A records.
 - name: Apply hermes-agent wildcard Certificate per tenant
   tags: [hermes_tenant]
   kubernetes.core.k8s:
@@ -1045,24 +928,26 @@
   loop_control:
     label: "{{ item.key }}"
 
-- name: Apply hermes-webui wildcard Certificate per tenant
+- name: Remove retired hermes-webui wildcard Certificate per tenant
   tags: [hermes_tenant]
   kubernetes.core.k8s:
-    state: "{{ 'present' if item.key in _hermes_tenants_webui else 'absent' }}"
-    apply: true
-    definition:
-      apiVersion: cert-manager.io/v1
-      kind: Certificate
-      metadata:
-        name: "hermes-tenant-{{ item.key }}-webui-tls"
-        namespace: "{{ hermes.namespace }}"
-      spec:
-        dnsNames:
-          - "*.{{ hermes.webui.subdomain }}.{{ item.value.domain }}"
-        secretName: "hermes-tenant-{{ item.key }}-webui-tls"
-        issuerRef:
-          name: "{{ item.value.issuer | default(tenant_tls_issuer) }}"
-          kind: ClusterIssuer
+    state: absent
+    api_version: cert-manager.io/v1
+    kind: Certificate
+    namespace: "{{ hermes.namespace }}"
+    name: "hermes-tenant-{{ item.key }}-webui-tls"
+  loop: "{{ tenants | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Remove retired hermes-webui wildcard TLS Secret per tenant
+  tags: [hermes_tenant]
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: Secret
+    namespace: "{{ hermes.namespace }}"
+    name: "hermes-tenant-{{ item.key }}-webui-tls"
   loop: "{{ tenants | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
@@ -1099,34 +984,14 @@
   loop_control:
     label: "{{ item.0.username }}/{{ item.1.key }}"
 
-- name: Apply per-user hermes-webui IngressRoute for the tenant hostname
+- name: Remove retired hermes-webui IngressRoute for the tenant hostname
   tags: [hermes_tenant]
   kubernetes.core.k8s:
-    state: "{{ 'present' if (item.0.tenant | default('') == item.1.key and (item.0.webui_enabled | default(hermes.webui.enabled_default))) else 'absent' }}"
-    apply: true
-    definition:
-      apiVersion: traefik.io/v1alpha1
-      kind: IngressRoute
-      metadata:
-        name: "hermes-webui-{{ item.0.username }}-{{ item.1.key }}"
-        namespace: "{{ hermes.namespace }}"
-      spec:
-        entryPoints:
-          - websecure
-        routes:
-          - kind: Rule
-            match: "Host(`{{ item.0.username }}.{{ hermes.webui.subdomain }}.{{ item.1.value.domain }}`)"
-            priority: 10
-            services:
-              - kind: Service
-                name: "hermes-webui-{{ item.0.username }}"
-                passHostHeader: true
-                port: "{{ hermes.webui.port }}"
-            middlewares:
-              - name: hermes-ip-allowlist
-                namespace: "{{ hermes.namespace }}"
-        tls:
-          secretName: "hermes-tenant-{{ item.1.key }}-webui-tls"
+    state: absent
+    api_version: traefik.io/v1alpha1
+    kind: IngressRoute
+    namespace: "{{ hermes.namespace }}"
+    name: "hermes-webui-{{ item.0.username }}-{{ item.1.key }}"
   loop: "{{ _hermes_active_users | product(tenants | dict2items) | list }}"
   loop_control:
     label: "{{ item.0.username }}/{{ item.1.key }}"

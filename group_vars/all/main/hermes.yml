@@ -8,10 +8,9 @@
 #
 # Per-user gates (independent):
 #   dashboard_enabled  → official `hermes dashboard` pod  (<u>.hermes.<dns>)
-#   webui_enabled      → ghcr.io/nesquena/hermes-webui pod (<u>.hermes-webui.<dns>)
-#   tenant             → key of tenants (main/tenants.yml); adds <u>.hermes[-webui].<tenants[tenant].domain>
-#   email.enabled      → `hermes gateway run` sidecar inside the webui pod
-#                        (implies webui_enabled; reads EMAIL_* from /opt/data/.env)
+#   tenant             → key of tenants (main/tenants.yml); adds <u>.hermes.<tenants[tenant].domain>
+#   email.enabled      → needs dashboard_enabled (asserted); the pod's `hermes gateway run` sidecar
+#                        reads EMAIL_* from /opt/data/.env
 hermes_users:
   - username: example
     uid: 1500
@@ -21,11 +20,9 @@ hermes_users:
     litellm_token: "sk-REPLACE-WITH-PER-USER-LITELLM-VIRTUAL-KEY"
     litellm_model: ""                  # empty → falls back to hermes.default_model
     basicauth_password: "changeme"     # defaults to litellm_token if unset
-    webui_password: "changeme"         # defaults to basicauth_password if unset
     skills_enabled: false              # true → skills of hermes_skill_sources (base + roles of skills_role) installed into $HERMES_HOME/skills and each profile by the init-skills initContainer
     skills_role: ""                    # key of hermes_skill_roles (or of a command source's roles_file); "" → only the base skills
-    dashboard_enabled: false
-    webui_enabled: true
+    dashboard_enabled: true
     tenant: ""                         # key of tenants; unset/empty → LAN hostnames only
     hermes_debug: false                # true → logging.level=DEBUG in config.yaml
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.
@@ -113,24 +110,6 @@ hermes_users:
     gateway:                           # hermes-gateway sidecar (email + matrix); omit → 500m / 512Mi
       cpu_limit: "500m"
       memory_limit: "512Mi"
-    # Ops-managed overrides for the webui Preferences panel. Merged into
-    # /opt/data/.webui/settings.json on every pod start — the keys listed
-    # here ALWAYS win, any other keys the user has set via the UI
-    # (POST /api/settings) are preserved untouched. Mirrors the
-    # config.yaml/.env merge pattern. Upstream defaults live in
-    # nesquena/hermes-webui at api/config.py:_SETTINGS_DEFAULTS — only
-    # list keys here that you actually want to lock to a specific value.
-    # Omit the key or set to {} to leave settings.json entirely up to the user.
-    webui_settings:
-      simplified_tool_calling: true    # "Compact tool activity"        (upstream: true)
-      api_redact_enabled: true         # "Redact sensitive data"        (upstream: true)
-      sidebar_density: "compact"       # "Sidebar density"              (upstream: "compact") — "detailed"|"compact"|"minimal"
-      auto_title_refresh_every: "0"    # "Adaptive title refresh"       (upstream: "0" = Off)
-      busy_input_mode: "queue"         # "Busy input mode"              (upstream: "queue") — "queue"|"interrupt"|"steer"
-      show_cli_sessions: false         # "Show non-WebUI sessions"      (upstream: false) — set true to see Email/CLI sessions
-      sync_to_insights: false          # "Sync to insights"             (upstream: false)
-      check_for_updates: true          # "Check for updates"            (upstream: true)
-      whats_new_summary_enabled: false # "Summarize What's New with AI" (upstream: false)
     enabled: false
   # Minimal second user: the agent of the Outline admin (outline_admin.hermes_user in main/outline.yml).
   - username: example_outline_admin
@@ -138,7 +117,6 @@ hermes_users:
     gid: 1501
     litellm_token: "sk-REPLACE-WITH-PER-USER-LITELLM-VIRTUAL-KEY"
     dashboard_enabled: true
-    webui_enabled: false
     outline:
       api_key: "ol_api_changeme"
     # email.address is also the agent's Outline login identity, even with the email gateway off.

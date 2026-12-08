@@ -321,7 +321,7 @@
     - isk3smaster is defined
     - isk3smaster
 
-- name: Deploy per-user Nous Hermes agents (agent + optional webui sidecar)
+- name: Deploy per-user Nous Hermes agents
   import_tasks: apps/hermes.yml
   tags: hermes
   when:

@@ -1,14 +1,10 @@
 ---
 # === Nous Hermes Agent (per-user deployments) ===
-# Two independent Deployments per active user, both pinned to k3smaster:
+# One Deployment per active user, pinned to k3smaster:
 #   hermes-agent-<user>  → hermes.image (xomoxcc/hermes-agent-tools = nousresearch/hermes-agent + tools; `hermes dashboard`)
-#   hermes-webui-<user>  → ghcr.io/nesquena/hermes-webui (alt browser UI)
-# They share /opt/data via the same hostPath subdir, so sessions/skills/configs
-# are identical across both UIs. Each one still spawns its own hermes processes
-# when chatting — Hermes is a CLI, not a daemon; there is no shared agent
-# process to multiplex onto.
+# hermes-webui (nesquena) removed 2026-12-08, see git history.
 # Standalone vars, not inside the hermes: dict (hash_behaviour=replace). false removes the policy.
-# hermes-ingress: only Traefik may reach the hermes pods, only on the dashboard/webui ports.
+# hermes-ingress: only Traefik may reach the hermes pods, only on the dashboard port.
 hermes_network_ingress_policy_enabled: false
 # hermes-egress: DNS, litellm, searxng, hermes_network_egress_namespaces and internet/LAN; no other cluster pods.
 hermes_network_egress_policy_enabled: false
@@ -20,7 +16,7 @@ hermes_dashboard_trusted_proxies:
 # service name (http://<service>.<namespace>.svc.cluster.local:<port>), e.g. by the init-skills wellknown source.
 # The target namespace must also admit hermes in its own ingress policy.
 hermes_network_egress_namespaces: []
-# Replica count of every hermes-agent-/hermes-webui-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
+# Replica count of every hermes-agent-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
 hermes_agent_replicas: 1
 
 # === Hermes mailboxes (STANDALONE, not inside the hermes: dict: hash_behaviour=replace) ===
@@ -223,26 +219,13 @@ hermes:
   vision_model: "{{ litellm_vision_alias_model | default('') }}"
   litellm_url: "http://litellm.litellm.svc.cluster.local:4000"
   # Timezone for the hermes pods. The container images default to UTC (no TZ),
-  # so the WebUI "System Status" / dashboard render timestamps (e.g. "Last
-  # active") 2h off from CEST. Injected as the TZ env var into the webui, agent
-  # and gateway containers — matches the cluster nodes (common role sets
+  # so the dashboard renders timestamps (e.g. "Last active") 2h off from CEST.
+  # Injected as the TZ env var into the agent and gateway containers — matches the cluster nodes (common role sets
   # Europe/Berlin via /etc/localtime). Override per deploy if ever needed.
   timezone: "Europe/Berlin"
   # Sets logging.level=DEBUG in the rendered config.yaml (otherwise INFO).
   # Affects /opt/data/logs/agent.log — kubectl logs -c log-tail <pod> tails it.
   debug_default: false
-  # WebUI frontend (alternative interface to the native hermes dashboard).
-  webui:
-    image: "ghcr.io/nesquena/hermes-webui"
-    image_tag: "latest"
-    port: 8787
-    enabled_default: false            # deploy the webui pod by default
-    # DNS label the webui is published under: <user>.<subdomain>.<dns>.
-    # Single source of truth — referenced by the cert dnsNames, IngressRoute
-    # Host() match and the nsupdate A record in hermes.yml. Keep the agent and
-    # webui subdomains distinct (a rename that touched only some of those
-    # places is exactly how the cookie-domain drift happened).
-    subdomain: "hermes-webui"
   # Native dashboard (`hermes dashboard`) + its Caddy auth sidecar.
   agent:
     proxy_port: 9118
@@ -283,10 +266,10 @@ hermes:
   caddy:
     image: "ghcr.io/authcrunch/authcrunch"
     image_tag: "latest"
-  # Default for the per-user email gateway. When true, the webui pod gets the
-  # hermes-gateway sidecar running `hermes gateway run` against EMAIL_* vars in
-  # /opt/data/.env. Needs IMAP/SMTP credentials per user; enabling it without
-  # those just idles ("no platforms configured"). Implies webui enabled.
+  # Default for the per-user email gateway. When true, the agent pod's hermes-gateway
+  # sidecar runs `hermes gateway run` against EMAIL_* vars in /opt/data/.env.
+  # Needs IMAP/SMTP credentials per user; enabling it without those just idles
+  # ("no platforms configured"). Needs dashboard_enabled (asserted in hermes.yml).
   email:
     enabled_default: true
     # platforms.email.extra.require_authenticated_sender for every user
@@ -302,7 +285,7 @@ hermes:
     # the first successful reply to it, classic "> " quote style.
     quote_original_default: true
   # Matrix gateway. When true (per-user via hermes_users[*].matrix.enabled), the
-  # SAME hermes-gateway sidecar in the webui pod also serves Matrix — no extra
+  # SAME hermes-gateway sidecar in the agent pod also serves Matrix — no extra
   # pod/process: `hermes gateway run` auto-starts every platform with creds in
   # /opt/data/.env. Pure-env (MATRIX_*), no source patch. E2EE deps (mautrix
   # [encryption], olm) ship in the agent image; the crypto store persists under
@@ -343,17 +326,16 @@ hermes:
 # The real user list lives in vault (group_vars/all/vault/hermes.sops.yml). If it were
 # `hermes.users`, that vault file would define `hermes:` with only the `users`
 # key — and being higher precedence, it would REPLACE the entire `hermes:` config
-# dict above, silently wiping namespace/image_tag/webui/seafile/… (every key).
+# dict above, silently wiping namespace/image_tag/seafile/… (every key).
 # That is exactly the trap documented for the `seafile:`/`forgejo:` dicts, which
 # "solve" it by duplicating ALL keys across all three files. Keeping the user
 # list as its own flat top-level var sidesteps it: `hermes_users` in vault simply
 # overrides `hermes_users: []` here, and the `hermes:` config dict (single file)
 # is never touched. DO NOT fold this into the hermes dict.
 # Schema: { username, uid, gid, litellm_token,
-#           litellm_model?, basicauth_password?, webui_password?,
+#           litellm_model?, basicauth_password?,
 #           dashboard_enabled? (default true),
-#           webui_enabled?     (default false),
-#           tenant?            (key of tenants → extra <username>.hermes[-webui].<tenants[tenant].domain>),
+#           tenant?            (key of tenants → extra <username>.hermes.<tenants[tenant].domain>),
 #           hermes_debug?      (default false),
 #           email?: {           (omit block to skip; resolved by filter_plugins/hermes_mail.py, see hermes_mail_*)
 #               enabled,        (default hermes.email.enabled_default)
@@ -381,7 +363,7 @@ hermes:
 #               cpu_limit?,     (default '500m')
 #               memory_limit?   (default '512Mi')
 #           },
-#           replicas?           (default hermes_agent_replicas, both Deployments),
+#           replicas?           (default hermes_agent_replicas),
 #           enabled }
-# Hostnames: <username>.hermes.<dns> (dashboard) + <username>.hermes-webui.<dns> (webui), plus the same labels under tenants[tenant].domain
+# Hostnames: <username>.hermes.<dns> (dashboard), plus the same label under tenants[tenant].domain
 hermes_users: []
