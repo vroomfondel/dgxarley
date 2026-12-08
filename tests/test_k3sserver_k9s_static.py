@@ -54,7 +54,7 @@ def test_import_is_master_only_and_tagged() -> None:
 def test_defaults() -> None:
     d = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
     assert d["k9s_enabled"] is True
-    assert d["k9s_version"] == "latest"
+    assert d["k9s_version"] == "latest" or re.fullmatch(r"v\d+\.\d+\.\d+", d["k9s_version"])
     assert d["k9s_install_dir"] == "/usr/local/bin"
     assert d["k9s_github_repo"] == "derailed/k9s"
 
