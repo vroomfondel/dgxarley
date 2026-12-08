@@ -81,7 +81,7 @@
         annotations:
           keel.sh/policy: force
           keel.sh/match-tag: "true"
-          keel.sh/pollSchedule: "@every 24h"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['gpu-alloc-annotator'] }}"
           keel.sh/trigger: poll
       spec:
         replicas: 1

@@ -369,7 +369,7 @@
             annotations:
               keel.sh/policy: force
               keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
+              keel.sh/pollSchedule: "{{ keel_poll_schedule[crawl4ai_namespace] }}"
               keel.sh/trigger: poll
           spec:
             replicas: 1

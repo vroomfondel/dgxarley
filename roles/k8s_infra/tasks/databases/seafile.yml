@@ -248,7 +248,7 @@
         annotations:
           keel.sh/policy: force
           keel.sh/match-tag: "true"
-          keel.sh/pollSchedule: "@every 30m"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule[seafile.namespace] }}"
           keel.sh/trigger: poll
       spec:
         replicas: 1

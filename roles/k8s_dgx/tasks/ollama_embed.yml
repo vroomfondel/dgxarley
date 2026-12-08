@@ -117,7 +117,7 @@
         annotations:
           keel.sh/policy: force
           keel.sh/match-tag: "true"
-          keel.sh/pollSchedule: "@every 24h"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['ollama'] }}"
           keel.sh/trigger: poll
       spec:
         replicas: "{{ ollama_embed_replicas | default(1) | int }}"
