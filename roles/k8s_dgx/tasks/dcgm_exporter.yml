@@ -33,6 +33,11 @@
         namespace: monitoring
         labels:
           app.kubernetes.io/name: dcgm-exporter
+        annotations:
+          keel.sh/policy: patch
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         selector:
           matchLabels:
@@ -43,11 +48,6 @@
           metadata:
             labels:
               app.kubernetes.io/name: dcgm-exporter
-            annotations:
-              keel.sh/policy: patch
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               nvidia.com/gpu.present: "true"

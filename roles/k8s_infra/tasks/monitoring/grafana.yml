@@ -48,6 +48,11 @@
           metadata:
             name: grafana-image-renderer
             namespace: monitoring
+            annotations:
+              keel.sh/policy: force
+              keel.sh/match-tag: "true"
+              keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+              keel.sh/trigger: poll
           spec:
             replicas: 1
             selector:
@@ -59,10 +64,6 @@
                   app: grafana-image-renderer
                 annotations:
                   checksum/config: "{{ grafana_renderer_secrets.result.data | to_json | hash('sha256') }}"
-                  keel.sh/policy: force
-                  keel.sh/match-tag: "true"
-                  keel.sh/pollSchedule: "@every 24h"
-                  keel.sh/trigger: poll
               spec:
                 nodeSelector:
                   kubernetes.io/arch: amd64
@@ -274,6 +275,11 @@
       metadata:
         name: grafana
         namespace: monitoring
+        annotations:
+          keel.sh/policy: force
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         selector:
@@ -286,10 +292,6 @@
             annotations:
               checksum/config: "{{ (grafana_secrets.result.data | to_json + grafana_provisioning.result.data | to_json + grafana_dashboards_script.result.data | to_json) | hash('sha256') }}"
               kubectl.kubernetes.io/default-container: "grafana"
-              keel.sh/policy: force
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64

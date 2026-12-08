@@ -250,6 +250,11 @@
       metadata:
         name: keel-gotify-bridge
         namespace: keel
+        annotations:
+          keel.sh/policy: force
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['keel'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         selector:
@@ -259,11 +264,6 @@
           metadata:
             labels:
               app: keel-gotify-bridge
-            annotations:
-              keel.sh/policy: force
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64

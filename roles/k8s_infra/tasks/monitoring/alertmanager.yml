@@ -60,6 +60,11 @@
       metadata:
         name: alertmanager-gotify-bridge
         namespace: monitoring
+        annotations:
+          keel.sh/policy: force
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         selector:
@@ -72,10 +77,6 @@
             annotations:
               # bridge.py is read only at container start, so a script-only change needs this to roll the pod.
               checksum/config: "{{ gotify_bridge_script.result.data | to_json | hash('sha256') }}"
-              keel.sh/policy: force
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64
@@ -154,6 +155,11 @@
       metadata:
         name: alertmanager
         namespace: monitoring
+        annotations:
+          keel.sh/policy: patch
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         strategy:
@@ -172,10 +178,6 @@
               # needs a manual `kubectl rollout restart deploy/alertmanager`.
               checksum/config: "{{ alertmanager_config.result.data | to_json | hash('sha256') }}"
               kubectl.kubernetes.io/default-container: "alertmanager"
-              keel.sh/policy: patch
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64

@@ -74,6 +74,11 @@
       metadata:
         name: prometheus
         namespace: monitoring
+        annotations:
+          keel.sh/policy: patch
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         strategy:
@@ -87,10 +92,6 @@
               app: prometheus
             annotations:
               checksum/config: "{{ prometheus_config.result.data | to_json | hash('sha256') }}"
-              keel.sh/policy: patch
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64

@@ -101,6 +101,11 @@
             namespace: loki
             labels:
               app: grafanalogs
+            annotations:
+              keel.sh/policy: force
+              keel.sh/match-tag: "true"
+              keel.sh/pollSchedule: "{{ keel_poll_schedule['loki'] }}"
+              keel.sh/trigger: poll
           spec:
             replicas: 1
             # hostPath storage — never two pods on the same grafana.db.
@@ -116,10 +121,6 @@
                 annotations:
                   checksum/config: "{{ (grafanalogs_secrets.result.data | to_json + grafanalogs_provisioning.result.data | to_json) | hash('sha256') }}"
                   kubectl.kubernetes.io/default-container: "grafanalogs"
-                  keel.sh/policy: force
-                  keel.sh/match-tag: "true"
-                  keel.sh/pollSchedule: "@every 24h"
-                  keel.sh/trigger: poll
               spec:
                 # hostPath lives on k3smaster; Loki itself is pinned the same way.
                 nodeSelector:

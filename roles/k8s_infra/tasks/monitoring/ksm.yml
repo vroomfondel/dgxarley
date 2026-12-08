@@ -85,6 +85,11 @@
       metadata:
         name: kube-state-metrics
         namespace: kube-system
+        annotations:
+          keel.sh/policy: patch
+          keel.sh/match-tag: "true"
+          keel.sh/pollSchedule: "{{ keel_poll_schedule['monitoring'] }}"
+          keel.sh/trigger: poll
       spec:
         replicas: 1
         selector:
@@ -94,11 +99,6 @@
           metadata:
             labels:
               app.kubernetes.io/name: kube-state-metrics
-            annotations:
-              keel.sh/policy: patch
-              keel.sh/match-tag: "true"
-              keel.sh/pollSchedule: "@every 24h"
-              keel.sh/trigger: poll
           spec:
             nodeSelector:
               kubernetes.io/arch: amd64
