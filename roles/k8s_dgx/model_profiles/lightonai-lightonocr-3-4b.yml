@@ -1,0 +1,69 @@
+---
+# Model profile: lightonai/LightOnOCR-3-4B
+# Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
+#
+# 4B end-to-end OCR model on the Qwen3.5 hybrid arch (Qwen3_5ForConditionalGeneration,
+# model_type qwen3_5): 32 text layers, hidden 2560, every 4th layer full attention
+# (8 layers, 16 attn / 4 KV heads, head_dim 256), the other 24 Gated DeltaNet
+# (linear attention → sglang mamba scheduler path). Vision tower 24 layers, patch 16,
+# spatial merge 2 (one image token per 32×32 px). Tied embeddings, vocab 248320.
+# BF16, single model.safetensors (~9.1 GB). License Apache-2.0. No MTP head
+# (mtp_num_hidden_layers 0).
+#
+# Alternative OCR backend for the `ocr` instance (_sglang_ocr_instance): swap its
+# `model` and litellm_ocr_model to this id. tp_size 1 → do NOT select it as the main
+# sglang_model on the 4-node layout.
+#
+# ── PROMPT / INPUT CONTRACT (from the model card) ───────────────────────────
+# Image-only user message, empty prompt → plain transcription as Markdown. The only
+# other trained instruction is "grounding" (adds bounding boxes). Render PDFs at
+# 400 DPI and downscale to 2048 px on the LONGEST edge (≈ 64×45 = ~2900 image tokens
+# for A4). Thinking must be off (enable_thinking: false, set server-side below).
+# Card request: max_tokens 4096, temperature 0.2, top_p 0.9.
+#
+# ── SAMPLING ────────────────────────────────────────────────────────────────
+# recommended_sampling only feeds the main-model LiteLLM entry, not the ocr
+# companion entry: clients must send temperature/top_p themselves. sglang rejects
+# top_k 0 (HTTP 400 "top_k must be -1 or at least 1"); clients that send top_k
+# must use -1.
+#
+# ── VALIDATION STATUS: BOOTED, QUALITY TEST PENDING (2026-12-08) ────────────
+# Runs as the ocr instance on spark3 (co-tenant of default + vision) with exactly
+# these values (applied by hand, 0 restarts). OCR quality vs. LightOnOCR-2-1B
+# not yet evaluated.
+_model_profile:
+  "lightonai/LightOnOCR-3-4B":
+    knowledge_cutoff: null       # not disclosed
+    release_date: "2026-10-06"   # HF repo creation date
+    info_url: "https://huggingface.co/lightonai/LightOnOCR-3-4B"
+    litellm_input_cost_per_token: 0.00000005   # $0.05 per 1M, PROXY: own estimate for a ~4B OCR model, no list price found, 2026-12-08
+    litellm_output_cost_per_token: 0.00000005  # $0.05 per 1M, PROXY: same estimate, 2026-12-08
+    trust_remote_code: true
+    # One 2048px page ≈ 2900 image tokens + up to 4096 output tokens.
+    context_length: 16384
+    kv_cache_dtype: "auto"
+    # KV bytes/token (bf16, only the 8 full-attention layers):
+    #   2 × 8 layers × 4 kv_heads × 256 × 2 B = 32,768 B = 32 KiB → 64K tokens = 2 GiB
+    # Mamba state per slot (24 DeltaNet layers, bf16 SSM): ~25 MiB → 16 slots ≈ 400 MiB
+    mem_fraction_static: "0.9"
+    max_total_tokens: 65536
+    max_running_requests: 8
+    max_mamba_cache_size: 16
+    # Checkpoint says float32; bfloat16 halves the SSM state, same as the Qwen3.5/3.6 profiles.
+    mamba_ssm_dtype: "bfloat16"
+    tp_size: 1
+    attention_backend: "flashinfer"
+    mm_attention_backend: "triton_attn"
+    chunked_prefill_size: 8192
+    disable_cuda_graph: false
+    cuda_graph_max_bs: 8
+    disable_deep_gemm: true
+    reasoning_parser: ""
+    tool_call_parser: ""
+    chat_template_kwargs:
+      enable_thinking: false
+    recommended_sampling:
+      temperature: 0.2
+      top_p: 0.9
+    sampling_overrides: {}
+    speculative_enabled: false

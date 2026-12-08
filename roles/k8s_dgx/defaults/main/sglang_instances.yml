@@ -182,7 +182,7 @@ _sglang_guard_instance:
 # single-node tp=1, full sglang_launch.sh (chat endpoint), no QSFP/SR-IOV entry.
 # Reached via the LiteLLM alias `ocr-default` (litellm_ocr_alias_model). Keep
 # litellm_ocr_model (group_vars/all) == this model id. Alternative backend:
-# "lightonai/LightOnOCR-2-1B" (swap both).
+# "lightonai/LightOnOCR-2-1B" or "lightonai/LightOnOCR-3-4B" (swap both).
 # Placed on spark3 (co-tenant of default + the vision head): spark2 already carries
 # default + embed + guard. Placement is set HERE, not in the profile: an instance
 # `nodes` wins over a profile `nodes`, so the profile stays placement-free.
