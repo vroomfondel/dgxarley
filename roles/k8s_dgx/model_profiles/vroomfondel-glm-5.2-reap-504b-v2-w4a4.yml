@@ -104,8 +104,9 @@ _model_profile:
     dsa_indexer_triton: true     # p35 Triton-fused logits on the torch fallback (61x, bit-exact).
                                  # false = kill-switch to the pure-torch reference path (one-variable
                                  # A/B if indexer output is ever suspected). Env: SGLANG_DSA_INDEXER_TRITON.
-    dsa_decode_backend: "trtllm"    # 2026-07-16 switched flashinfer_gather -> trtllm: with p34, SM12x
-    dsa_prefill_backend: "trtllm"   # routes to the NATIVE sparse kernels (decode AND prefill). This
+    dsa_decode_backend: "flashinfer_sparse_mla"   # SGLang >= 1.0 rejects trtllm for GLM-DSA + SM12x + fp8 KV
+    dsa_prefill_backend: "flashinfer_sparse_mla"  # was trtllm + p34 (p34 is gated off on SGLang >= 1.0). That
+                                    # trtllm combo, kept as history below, routed to the NATIVE sparse kernels and
                                     # REPLACES the gather workaround (p31/p32/p33) which stays available:
                                     # decode-only fallback combo = dsa_decode_backend: flashinfer_gather.
                                     # HISTORY: dsa_prefill_backend=flashinfer_gather was a design error
@@ -124,6 +125,7 @@ _model_profile:
     #                                             (also needs SM12x + fp8 KV cache ->
     #                                             656-byte packed pool, else the call
     #                                             stays upstream trtllm-gen)
+    #   dsa_decode/prefill_backend: flashinfer_sparse_mla -> upstream native SM120/121 sparse MLA (no patch)
     #   dsa_decode/prefill_backend: flashinfer_gather -> p31/p32 gather+dense-fa2,
     #                                             p33 cuda-graph plan/run-split
     # Other models/profiles that keep upstream defaults are never affected.
@@ -136,10 +138,14 @@ _model_profile:
     #   (B) DSA-SPARSE via gather (dsa_decode_backend: flashinfer_gather), cuda-graph:
     #       decode PROVEN live at 8.4 tok/s; its PREFILL variant is UNSAFE (see
     #       HISTORY above) -- decode-fallback only, pair with prefill: trtllm.
-    #   (C) DSA-SPARSE NATIVE (this combo, dsa_*_backend: trtllm + p34): decode AND
+    #   (C) DSA-SPARSE NATIVE (dsa_*_backend: trtllm + p34, SGLang < 1.0): decode AND
     #       prefill on flashinfer's SM120/121 sparse kernels. LIVE-PROVEN 2026-07-16:
     #       decode 8.4 tok/s cuda-graph, prefill 873 tok/s input on the gather-killer
     #       shape, GSM8K 2-shot n=20 conc8 = 85% with 0 errors / 0 restarts.
+    #   (D) DSA-SPARSE NATIVE UPSTREAM (this combo, dsa_*_backend: flashinfer_sparse_mla):
+    #       the same flashinfer SM120/121 kernels without p34. On SGLang >= 1.0 with fp8 KV
+    #       it is the only accepted choice besides triton_sparse_mla (prefill); (B) and (C)
+    #       fail _validate_flashinfer_sparse_mla_backend. Not yet run on this checkpoint.
     fp4_gemm_backend: "flashinfer_cutlass"
     jit_max_jobs: 4
     disable_piecewise_cuda_graph: true

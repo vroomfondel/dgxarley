@@ -19,6 +19,10 @@
 #      not been ported to the KPool tail-token topk_indices. p30 only has its import
 #      anchors adapted to the v0.5.20 kpool rework, no functional KPool support.
 #      Expect the boot to die in TllmGenFmhaRunner or KPool's NotImplementedError.
+#      2026-12-08: switched to the W4A4 sibling's booted combo (tilelang prefill +
+#      decode via p68, bf16 KV). SGLang >= 1.0 leaves no fp8-KV option here: KPool
+#      takes only fa3/tilelang/trtllm, the GLM-DSA SM12x fp8 check only
+#      flashinfer_sparse_mla/triton_sparse_mla. Not yet booted with this checkpoint.
 #
 # ── ARCHITECTURE (verified against config.json 2026-10-08) ─────────────────────
 # Glm5NextForConditionalGeneration, model_type glm5_next. 320B total / 18B active.
@@ -60,12 +64,11 @@ _model_profile:
     page_size: 64  # KPool DSA asserts page_size == 64
     moe_runner_backend: "flashinfer_cutlass"  # cookbook flashinfer_trtllm is trtllm-gen, SM100-only
     fp4_gemm_backend: "flashinfer_cutlass"
-    kv_cache_dtype: "fp8_e4m3"  # checkpoint kv_cache_quant_algo=FP8; also required by p34
+    kv_cache_dtype: "bfloat16"  # checkpoint ships kv_cache_quant_algo=FP8; bf16 is required for tilelang (see STATUS 2)
     mem_fraction_static: "0.80"
     attention_backend: "dsa"
-    # trtllm is the only KPool-accepted impl that p34 can reroute on SM12x (blocker 2).
-    dsa_decode_backend: "trtllm"
-    dsa_prefill_backend: "trtllm"
+    dsa_decode_backend: "tilelang"   # p68 SM121 tile; was trtllm + p34 (gated off on SGLang >= 1.0)
+    dsa_prefill_backend: "tilelang"
     dsa_paged_mqa_logits_backend: "torch"  # p30 (live-proven); DeepGEMM runs on 0.5.21 but is unvalidated end-to-end
     dsa_indexer_triton: true  # p35
     jit_max_jobs: 4
