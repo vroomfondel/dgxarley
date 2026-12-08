@@ -2,8 +2,8 @@
 receives, SMTP sends. Configured via EMAIL_* env vars or ``platforms.email`` in config.yaml (see website docs).
 
 ------------------------------------------------------------------------------
-LOCAL PATCH (dgxarley) — synced to upstream tag v0.23.6
-(plugins/platforms/email/adapter.py, 63089 bytes, blob 141c903a3c). Must move in
+LOCAL PATCH (dgxarley) — synced to upstream tag v1.0.0
+(plugins/platforms/email/adapter.py, 63204 bytes, blob b8f26ae456). Must move in
 lockstep with hermes.image_tag: the baseline calls base-class methods that only
 exist from its own tag on. Re-sync procedure: HERMES_EMAIL_UPSTREAM.md.
 
@@ -275,7 +275,9 @@ def _tls_context(verify: bool, host: str) -> ssl.SSLContext:
         return ssl.create_default_context()
     if host not in ("127.0.0.1", "::1", "localhost"):
         logger.warning("TLS verification disabled for non-loopback host %s", host)
-    return ssl._create_unverified_context()
+    return (
+        ssl._create_unverified_context()
+    )  # noqa: S323 -- explicit per-account verify opt-out (self-signed local bridges); non-loopback use is warned above
 
 
 def _close_imap(imap: imaplib.IMAP4) -> None:

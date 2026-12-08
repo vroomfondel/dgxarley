@@ -86,6 +86,7 @@ terminal:
 dashboard:
   theme: "{{ item.dashboard_theme | default(hermes.dashboard_theme) }}"
   font: "{{ item.dashboard_font | default(hermes.dashboard_font) }}"
+  sessions: "{{ item.dashboard_sessions | default(hermes.dashboard_sessions) }}"
   trusted_proxies: {{ hermes_dashboard_trusted_proxies | to_json }}
 
 # Hide built-in provider catalogs from the model picker; see
