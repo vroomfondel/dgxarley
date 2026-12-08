@@ -53,7 +53,6 @@ _model_profile:
     info_url: "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4"
     litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
     litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
-    sglang_image: "xomoxcc/dgx-spark-sglang:1.0.0-sm121"
     nccl_transport: "roce"
     nodes: [1]
     tp_size: 1
