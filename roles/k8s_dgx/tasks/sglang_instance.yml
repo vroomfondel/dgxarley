@@ -877,6 +877,9 @@
                     mountPath: /root/.cache/flashinfer_persistent
                   - name: triton-cache
                     mountPath: /root/.triton/cache
+                  # SGLANG_CACHE_DIR: sglang >= 1.0 redirects triton/tilelang/inductor/nv JIT caches here
+                  - name: sglang-cache
+                    mountPath: /root/.cache/sglang
                   - name: fa4-cute-dsl-cache
                     mountPath: /root/.cache/fa4_cute_dsl_persistent
                   - name: ple-cache
@@ -905,6 +908,10 @@
               - name: triton-cache
                 hostPath:
                   path: "{{ hf_cache_path }}/triton_cache"
+                  type: DirectoryOrCreate
+              - name: sglang-cache
+                hostPath:
+                  path: "{{ hf_cache_path }}/sglang_cache"
                   type: DirectoryOrCreate
               # fa4-cute-dsl-cache — node-local JIT cache, NOT migrated to JuiceFS
               # (see FLASH_ATTENTION_CUTE_DSL_CACHE_DIR in the ConfigMap above).
@@ -1232,6 +1239,9 @@
                     mountPath: /root/.cache/flashinfer_persistent
                   - name: triton-cache
                     mountPath: /root/.triton/cache
+                  # SGLANG_CACHE_DIR: sglang >= 1.0 redirects triton/tilelang/inductor/nv JIT caches here
+                  - name: sglang-cache
+                    mountPath: /root/.cache/sglang
                   - name: fa4-cute-dsl-cache
                     mountPath: /root/.cache/fa4_cute_dsl_persistent
                   - name: ple-cache
@@ -1270,6 +1280,10 @@
               - name: triton-cache
                 hostPath:
                   path: "{{ hf_cache_path }}/triton_cache"
+                  type: DirectoryOrCreate
+              - name: sglang-cache
+                hostPath:
+                  path: "{{ hf_cache_path }}/sglang_cache"
                   type: DirectoryOrCreate
               # fa4-cute-dsl-cache — node-local JIT cache, NOT migrated to JuiceFS
               # (see FLASH_ATTENTION_CUTE_DSL_CACHE_DIR in the ConfigMap above).
