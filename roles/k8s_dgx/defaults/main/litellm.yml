@@ -205,13 +205,14 @@ _litellm_model_list_base:
 #   coder-default   → litellm_coder_model         (the sglang-coder companion)
 #   embed-default   → litellm_embed_model          (the sglang-embed instance;
 #                     stable EMBEDDING alias — routes /v1/embeddings across swaps)
+#   ocr-default     → litellm_ocr_model            (the sglang-ocr companion)
 # Each alias is gated independently: set its *_alias_model var to "" to omit it.
 # The coder alias additionally needs its *_model var (the target group, the real
 # served name registered via litellm_model_list_append in group_vars); the vision
 # alias resolves its target via litellm_vision_alias_target (VL or base fallback).
 # Per-client aliases on top of the standard ones, each with an optional router fallback chain:
 #   - name: paperless-default    alias name clients (and their virtual keys) use
-#     target: hermes             hermes | vision | coder | embed, i.e. the group behind that standard alias
+#     target: hermes             hermes | vision | coder | embed | ocr, i.e. the group behind that standard alias
 #     fallbacks: [paperless-default-fallback]   model_names from litellm_model_list (optional)
 #     params: {reasoning_effort: none}   optional; the alias then is its own deployment (target's litellm_params + params)
 # LiteLLM resolves fallbacks by the requested name too, so the chain is keyed on the alias itself.
@@ -223,6 +224,7 @@ _litellm_alias_targets:
   vision: "{{ (litellm_vision_alias_target | default('')) if (litellm_vision_alias_model | default('')) else '' }}"
   coder: "{{ (litellm_coder_model | default('')) if (litellm_coder_alias_model | default('')) else '' }}"
   embed: "{{ (litellm_embed_model | default('')) if (litellm_embed_alias_model | default('')) else '' }}"
+  ocr: "{{ (litellm_ocr_model | default('')) if (litellm_ocr_alias_model | default('')) else '' }}"
 
 _litellm_client_aliases_active: >-
   {{ litellm_client_aliases
@@ -248,7 +250,9 @@ _litellm_model_group_alias: >-
       | combine({litellm_coder_alias_model: litellm_coder_model}
                 if ((litellm_coder_alias_model | default('')) and (litellm_coder_model | default(''))) else {})
       | combine({litellm_embed_alias_model: litellm_embed_model}
-                if ((litellm_embed_alias_model | default('')) and (litellm_embed_model | default(''))) else {}))
+                if ((litellm_embed_alias_model | default('')) and (litellm_embed_model | default(''))) else {})
+      | combine({litellm_ocr_alias_model: litellm_ocr_model}
+                if ((litellm_ocr_alias_model | default('')) and (litellm_ocr_model | default(''))) else {}))
      | combine(dict(_litellm_client_aliases_active | rejectattr('params', 'defined') | map(attribute='name')
                     | zip(_litellm_client_aliases_active | rejectattr('params', 'defined') | map(attribute='target') | map('extract', _litellm_alias_targets)))) }}
 

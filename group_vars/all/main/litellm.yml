@@ -111,6 +111,10 @@ litellm_coder_model: "RedHatAI/Qwen3-Coder-Next-NVFP4"   # == served_model_name 
 # resolving embeddings across an embed-model swap (same benefit as hermes-default).
 litellm_embed_alias_model: "{{ 'embed-default' if (enable_embedding_model | default(false) | bool) else '' }}"
 litellm_embed_model: "chroma-core/Qwen3-Embedding-4B-FP8-Dynamic"   # == served_model_name of the sglang-embed instance (FP8 quant)
+# OCR companion (sglang-ocr instance), wired the same way, gated on enable_ocr_model.
+# litellm_ocr_model == its served_model_name (the model id).
+litellm_ocr_alias_model: "{{ 'ocr-default' if (enable_ocr_model | default(false) | bool) else '' }}"
+litellm_ocr_model: "zai-org/GLM-OCR"   # == served_model_name of the sglang-ocr instance
 # litellm_model_list_append / _exclude below are PUBLIC DUMMY values. The REAL
 # ones live in group_vars/all/vault/litellm.sops.yml (its cloud entry carries a secret
 # api_key); the vault copy loads AFTER main/ so it OVERRIDES these — the standard
@@ -164,12 +168,25 @@ _litellm_embed_model_list:
       input_cost_per_token: "{{ (sglang_model_profiles[litellm_embed_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
       output_cost_per_token: "{{ (sglang_model_profiles[litellm_embed_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
 
-# Dummy: vision + coder + embed (the non-secret subset). Real vault value = cloud +
-# the same three gated fragments.
+# OCR fragment — same shape, points at the in-cluster sglang-ocr Service.
+_litellm_ocr_model_list:
+  - model_name: "{{ litellm_ocr_model }}"
+    litellm_params:
+      model: "openai/{{ litellm_ocr_model }}"
+      api_base: "http://sglang-ocr.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
+      api_key: "none"
+      input_cost_per_token: "{{ (sglang_model_profiles[litellm_ocr_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
+      output_cost_per_token: "{{ (sglang_model_profiles[litellm_ocr_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
+    model_info:
+      max_input_tokens: "{{ (sglang_instances['ocr'] | default({})).context_length | default((sglang_model_profiles[litellm_ocr_model] | default({})).context_length) | default(omit) }}"
+
+# Dummy: vision + coder + embed + ocr (the non-secret subset). Real vault value =
+# cloud + the same four gated fragments.
 litellm_model_list_append: >-
   {{ (_litellm_vision_model_list if (enable_vision_model | default(true) | bool) else [])
      + (_litellm_coder_model_list if (enable_coder_model | default(false) | bool) else [])
-     + (_litellm_embed_model_list if (enable_embedding_model | default(false) | bool) else []) }}
+     + (_litellm_embed_model_list if (enable_embedding_model | default(false) | bool) else [])
+     + (_litellm_ocr_model_list if (enable_ocr_model | default(false) | bool) else []) }}
 # Dummy: exclude nothing. Real vault value drops the local ollama chat model.
 litellm_model_list_exclude: []
 _litellm_cloud_model_list: []

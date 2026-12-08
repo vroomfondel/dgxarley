@@ -209,3 +209,15 @@ enable_embedding_model: false
 #           any running sglang-guard resources.
 # HOWTO: set the flag, then  ansible-playbook k8s_dgx.yml --tags sglang
 enable_guard_model: false
+
+# === OCR model — MASTER SWITCH (default OFF) =============================
+# enable_ocr_model is the analogue of enable_guard_model for the OCR companion
+# (sglang-ocr instance, single-node tp=1 on spark3; see _sglang_ocr_instance in
+# roles/k8s_dgx/defaults/main/sglang_instances.yml). Serves zai-org/GLM-OCR
+# (UNVALIDATED on GB10, see the profile header for the prompt contract).
+#   true  → sglang-ocr is deployed (ClusterIP only) AND LiteLLM exposes the
+#           `ocr-default` alias for it.
+#   false → dropped from the deploy loop, alias removed, and a `--tags sglang`
+#           run TEARS DOWN any running sglang-ocr resources.
+# HOWTO: set the flag, then  ansible-playbook k8s_dgx.yml --tags sglang,litellm
+enable_ocr_model: false

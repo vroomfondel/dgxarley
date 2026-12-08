@@ -1,0 +1,57 @@
+---
+# Model profile: lightonai/LightOnOCR-2-1B
+# Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
+#
+# 1B end-to-end OCR model (LightOnOCRForConditionalGeneration, model_type
+# mistral3): Pixtral vision encoder (24 layers, hidden 1024, patch 14, image_size
+# 1540) + Qwen3 decoder (28 layers, hidden 1024, 16 attn / 8 KV heads, head_dim
+# 128, qk-norm, tied embeddings, vocab 151936). BF16, single model.safetensors
+# (~2 GB). License Apache-2.0. No MTP head.
+#
+# Alternative OCR backend for the `ocr` instance (_sglang_ocr_instance): swap
+# its `model` and litellm_ocr_model to this id. tp_size 1 → do NOT select it as
+# the main sglang_model on the 4-node layout (resolves to pp=4).
+#
+# ── PROMPT / INPUT CONTRACT (from the model card) ───────────────────────────
+# Image-only user message (no text instruction needed), output is the whole page
+# as Markdown. Render PDFs at 200 DPI with the LONGEST edge at 1540px, keep the
+# aspect ratio. Card request: max_tokens 4096, temperature 0.2, top_p 0.9.
+# One image per request (card's vLLM serve: --limit-mm-per-prompt '{"image": 1}').
+#
+# ── SGLANG SUPPORT ──────────────────────────────────────────────────────────
+# Native since sglang PR #17806 (2026-01-29): models/lightonocr.py +
+# multimodal/processors/lightonocr.py.
+#
+# ── VALIDATION STATUS: UNVALIDATED on this cluster ──────────────────────────
+# First-contact config from the card. No GB10/SM121 run yet.
+_model_profile:
+  "lightonai/LightOnOCR-2-1B":
+    knowledge_cutoff: null       # not disclosed
+    release_date: "2026-01-16"   # HF repo creation date
+    info_url: "https://huggingface.co/lightonai/LightOnOCR-2-1B"
+    litellm_input_cost_per_token: 0.00000003   # $0.03 per 1M, PROXY: own estimate for a ~1B OCR model, no list price found, 2026-12-08
+    litellm_output_cost_per_token: 0.00000003  # $0.03 per 1M, PROXY: same estimate, 2026-12-08
+    trust_remote_code: true
+    # max_position_embeddings is 16384: a 1540px page is ≤ (1540/14/2)^2 = 3025
+    # image tokens + up to 4096 output tokens.
+    context_length: 16384
+    kv_cache_dtype: "auto"
+    # KV bytes/token (bf16): 2 × 28 layers × 8 kv_heads × 128 × 2 B = 114,688 B = 0.109 MiB
+    #   64K → 7 GiB   128K → 14 GiB
+    mem_fraction_static: "0.9"
+    max_total_tokens: 131072
+    max_running_requests: 32
+    tp_size: 1
+    attention_backend: "flashinfer"
+    mm_attention_backend: ""
+    chunked_prefill_size: 8192
+    disable_cuda_graph: false
+    cuda_graph_max_bs: 32
+    disable_deep_gemm: true
+    reasoning_parser: ""
+    tool_call_parser: ""
+    recommended_sampling:
+      temperature: 0.2
+      top_p: 0.9
+    sampling_overrides: {}
+    speculative_enabled: false

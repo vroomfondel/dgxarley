@@ -177,11 +177,28 @@ _sglang_guard_instance:
   hostname: "sglang-guard"
   external_enabled: false  # in-cluster only (ClusterIP for litellm / app-side moderation)
 
+# enable_ocr_model (group_vars/all/main/sglang.yml) is the MASTER SWITCH for the OCR
+# companion, default OFF. Same machinery as guard: key `ocr` → prefix "sglang-ocr",
+# single-node tp=1, full sglang_launch.sh (chat endpoint), no QSFP/SR-IOV entry.
+# Reached via the LiteLLM alias `ocr-default` (litellm_ocr_alias_model). Keep
+# litellm_ocr_model (group_vars/all) == this model id. Alternative backend:
+# "lightonai/LightOnOCR-2-1B" (swap both).
+# Placed on spark3 (co-tenant of default + the vision head): spark2 already carries
+# default + embed + guard. Placement is set HERE, not in the profile: an instance
+# `nodes` wins over a profile `nodes`, so the profile stays placement-free.
+_sglang_ocr_instance:
+  model: "zai-org/GLM-OCR"
+  nodes: [3]
+  tp_size: 1
+  pp_size: 1
+  hostname: "sglang-ocr"
+  external_enabled: false  # in-cluster only (ClusterIP for litellm)
+
 # Per-instance overrides for the main `default` instance (same keys as above); empty = profile values.
 _sglang_default_instance: {}
 
 # `default` is ALWAYS present (whole cluster, active sglang_model); `vision`,
-# `coder`, `embed` and `guard` join only when their enable_*_model flag is true. To add
+# `coder`, `embed`, `guard` and `ocr` join only when their enable_*_model flag is true. To add
 # MORE instances define them like _sglang_vision_instance above and combine()
 # them in here.
 # NAMING: the instance KEY ("coder") → prefix/hostname "sglang-<key>", so it MUST
@@ -197,7 +214,9 @@ sglang_instances: >-
      | combine({'embed': _sglang_embed_instance}
                if (enable_embedding_model | default(false) | bool) else {})
      | combine({'guard': _sglang_guard_instance}
-               if (enable_guard_model | default(false) | bool) else {}) }}
+               if (enable_guard_model | default(false) | bool) else {})
+     | combine({'ocr': _sglang_ocr_instance}
+               if (enable_ocr_model | default(false) | bool) else {}) }}
 
 # Merged UNDER each sglang_instances entry (entry wins). _inst_key is the dict
 # key of the current instance, set by the loop in sglang.yml. Defaults that

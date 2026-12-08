@@ -60,4 +60,6 @@
          + ([{'prefix': 'sglang-embed', 'workers': (_sglang_embed_instance.nodes | default((sglang_model_profiles[_sglang_embed_instance.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}]
             if not (enable_embedding_model | default(false) | bool) else [])
          + ([{'prefix': 'sglang-guard', 'workers': (_sglang_guard_instance.nodes | default((sglang_model_profiles[_sglang_guard_instance.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}]
-            if not (enable_guard_model | default(false) | bool) else []) }}
+            if not (enable_guard_model | default(false) | bool) else [])
+         + ([{'prefix': 'sglang-ocr', 'workers': (_sglang_ocr_instance.nodes | default((sglang_model_profiles[_sglang_ocr_instance.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}]
+            if not (enable_ocr_model | default(false) | bool) else []) }}
