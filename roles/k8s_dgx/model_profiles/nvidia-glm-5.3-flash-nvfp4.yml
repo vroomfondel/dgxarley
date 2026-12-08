@@ -20,9 +20,9 @@
 #      anchors adapted to the v0.5.20 kpool rework, no functional KPool support.
 #      Expect the boot to die in TllmGenFmhaRunner or KPool's NotImplementedError.
 #      2026-12-08: switched to the W4A4 sibling's booted combo (tilelang prefill +
-#      decode via p68, bf16 KV). SGLang >= 1.0 leaves no fp8-KV option here: KPool
-#      takes only fa3/tilelang/trtllm, the GLM-DSA SM12x fp8 check only
-#      flashinfer_sparse_mla/triton_sparse_mla. Not yet booted with this checkpoint.
+#      decode via p68, bf16 KV). No fp8-KV option on SM121 with index_kpool=4: KPool
+#      takes only fa3 (SM90) / tilelang (bf16 KV only) / trtllm (trtllm-gen, dead on
+#      SM121 without p34). Not yet booted with this checkpoint.
 #
 # ── ARCHITECTURE (verified against config.json 2026-10-08) ─────────────────────
 # Glm5NextForConditionalGeneration, model_type glm5_next. 320B total / 18B active.
