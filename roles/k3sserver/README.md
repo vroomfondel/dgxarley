@@ -53,7 +53,7 @@ Installs [k9s](https://github.com/derailed/k9s) (Kubernetes TUI) on the K3s mast
 | Variable          | Default          | Description                                      |
 |-------------------|------------------|--------------------------------------------------|
 | `k9s_enabled`     | `true`           | Install k9s on the master                        |
-| `k9s_version`     | `latest`         | `latest` or a pinned release tag, e.g. `v0.51.0` |
+| `k9s_version`     | `v0.60.0`        | `latest` or a pinned release tag, e.g. `v0.60.0` |
 | `k9s_install_dir` | `/usr/local/bin` | Target directory of the binary                   |
 | `k9s_github_repo` | `derailed/k9s`   | GitHub `owner/repo` of the releases              |
 

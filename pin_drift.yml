@@ -189,6 +189,10 @@ pins:
     github: ClementTsang/bottom
     file: roles/common/defaults/main.yml
     var: bottom_version
+  - name: k9s
+    github: derailed/k9s
+    file: roles/k3sserver/defaults/main.yml
+    var: k9s_version
   - name: yq
     github: mikefarah/yq
     file: roles/common/defaults/main.yml

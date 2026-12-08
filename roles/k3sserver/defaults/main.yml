@@ -79,6 +79,6 @@ rustfs_rc_version_fallback: "v0.1.25"
 # lookup keeps an already installed k9s and warns; github_api_token lifts the
 # anonymous rate limit). Pin a vX.Y.Z to make runs reproducible.
 k9s_enabled: true
-k9s_version: "latest"
+k9s_version: "v0.60.0"
 k9s_install_dir: /usr/local/bin
 k9s_github_repo: derailed/k9s
