@@ -43,6 +43,19 @@
   loop_control:
     label: "{{ item.metadata.name }}"
 
+- name: Assert users with a messaging gateway have the dashboard enabled
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.dashboard_enabled | default(hermes.agent.dashboard_enabled_default) | bool
+        or not ((item.email | default({})).get('enabled', hermes.email.enabled_default) | bool
+                or (item.matrix | default({})).get('enabled', hermes.matrix.enabled_default) | bool)
+    fail_msg: "hermes user '{{ item.username }}' has email or matrix enabled but dashboard_enabled is false: the hermes-gateway sidecar only runs in the hermes-agent pod, so set dashboard_enabled: true or disable email and matrix"
+    quiet: true
+  loop: "{{ _hermes_active_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
 - name: Assert the cluster mail backend is installed
   when:
     - hermes_mail_backend == 'cluster'
