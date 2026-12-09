@@ -2,11 +2,11 @@
 # Model profile: nvidia/MiMo-V2.6-Flash-RL-NVFP4
 # Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
 #
-# STATUS 2026-12-09: VALIDATED on spark1-4 (image 1.0.0-sm121), TP4/EP4, MTP EAGLE 3/1/4 on,
-#   max_running_requests 32. GSM8K sweep n32 251/256, engine max 483 tok/s (n1 73, accept
-#   len ~3.45). Needs runtime patch p73 (MTP layer prefix for modelopt_mixed); attention
-#   must be triton (flashinfer rejects the SWA attention sinks). TESTLOG:
-#   TESTLOGS/sglang_nn4_tp4_ep4/mimo-v2.6-flash-rl-nvfp4/.
+# STATUS 2026-12-09: VALIDATED on spark1-4 (image 1.0.0-sm121), TP4/EP4, DFLASH (dflash/
+#   drafter, BF16, block 8) on, max_running_requests 32. GSM8K sweep n32 251/256, engine
+#   max 636 tok/s (n1 99, accept len ~5.3 of 8). MTP EAGLE 3/1/4 also validated (483 tok/s
+#   at n32, needs runtime patch p73). Attention must be triton (flashinfer rejects the SWA
+#   attention sinks). TESTLOG: TESTLOGS/sglang_nn4_tp4_ep4/mimo-v2.6-flash-rl-nvfp4/.
 #
 # Family: Xiaomi MiMo (XiaomiMiMo org). V2 12/2025, V2.5 04/2026, V2.6 09/2026 (Flash/Pro,
 #   each as -RL and -MOPD). This is NVIDIA's ModelOpt 0.48 NVFP4 export (2026-11-20) of
@@ -51,12 +51,10 @@
 #     NVFP4 MoE profiles.
 #   - page_size 64 (as in the V2.5 profile) instead of 1; not measured against 1.
 #   - Context 131072 and 32 running requests instead of 1M / 64.
-#   - Speculative: built-in 3-layer MTP via EAGLE 3/1/4 (Xiaomi's recommendation, no
-#     extra download), validated 2026-12-09. Untested alternative: the DFlash drafter
-#     from the repo's dflash/ subfolder via speculative_draft_model_subfolder (block
-#     below). Source check 2026-12-09: MiMo sink bias / value scale handled in
-#     dflash_utils.py, triton allowed as draft backend; no upstream test of a triton
-#     draft (cookbook uses fa4), draft weights BF16 without quant config.
+#   - Speculative: DFLASH with the dflash/ drafter via speculative_draft_model_subfolder,
+#     triton as draft backend (cookbook uses fa4), draft weights BF16 without quant
+#     config; validated 2026-12-09. Alternative: built-in 3-layer MTP via EAGLE 3/1/4
+#     (Xiaomi's recommendation), also validated, about 25 % slower at n32.
 #   - TP must divide the 4 full-attention kv heads: TP in {1, 2, 4}. TP4 = one rank
 #     per spark, about 47 GB of weights per rank.
 # Reasoning: the mimo reasoning parser only splits when chat_template_kwargs
