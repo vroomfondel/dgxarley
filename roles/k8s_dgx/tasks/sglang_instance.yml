@@ -110,6 +110,16 @@
     - sglang_speculative_enabled | bool
     - (sglang_speculative_algo | upper) == 'DFLASH'
 
+- name: Validate draft path / subfolder exclusivity ({{ inst.prefix }})
+  ansible.builtin.assert:
+    that:
+      - (sglang_speculative_draft_model_path | length == 0) or
+        (sglang_speculative_draft_model_subfolder | length == 0)
+    fail_msg: >-
+      Instance '{{ inst.prefix }}': set either speculative_draft_model_path or
+      speculative_draft_model_subfolder, not both.
+  when: sglang_speculative_enabled | bool
+
 # Does this instance need the QSFP fabric at all? NO when it is single-node:
 # nodes[0] is the only rank, there are no peers, so there is no NCCL traffic to
 # carry — and its sriov_key typically has no qsfp_sriov_assignments entry, so
@@ -226,6 +236,7 @@
       SGLANG_SPECULATIVE_EAGLE_TOPK: "{{ sglang_speculative_eagle_topk | string }}"
       SGLANG_SPECULATIVE_NUM_DRAFT_TOKENS: "{{ sglang_speculative_num_draft_tokens | string }}"
       SGLANG_SPECULATIVE_DRAFT_MODEL_PATH: "{{ sglang_speculative_draft_model_path }}"
+      SGLANG_SPECULATIVE_DRAFT_MODEL_SUBFOLDER: "{{ sglang_speculative_draft_model_subfolder }}"
       SGLANG_SPECULATIVE_DRAFT_MODEL_QUANTIZATION: "{{ sglang_speculative_draft_model_quantization }}"
       SGLANG_SPECULATIVE_MOE_RUNNER_BACKEND: "{{ sglang_speculative_moe_runner_backend }}"
       # DSPARK-only; empty for every other algo (launch.sh omits the flags).

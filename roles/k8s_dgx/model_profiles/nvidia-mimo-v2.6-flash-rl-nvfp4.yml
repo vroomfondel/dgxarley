@@ -53,8 +53,10 @@
 #   - Context 131072 and 32 running requests instead of 1M / 64.
 #   - Speculative: built-in 3-layer MTP via EAGLE 3/1/4 (Xiaomi's recommendation, no
 #     extra download), validated 2026-12-09. Untested alternative: the DFlash drafter
-#     (needs a container path to the snapshot's dflash/ subfolder; the draft-path knob
-#     takes a repo id or a path, not a repo subfolder).
+#     from the repo's dflash/ subfolder via speculative_draft_model_subfolder (block
+#     below). Source check 2026-12-09: MiMo sink bias / value scale handled in
+#     dflash_utils.py, triton allowed as draft backend; no upstream test of a triton
+#     draft (cookbook uses fa4), draft weights BF16 without quant config.
 #   - TP must divide the 4 full-attention kv heads: TP in {1, 2, 4}. TP4 = one rank
 #     per spark, about 47 GB of weights per rank.
 # Reasoning: the mimo reasoning parser only splits when chat_template_kwargs
@@ -99,12 +101,15 @@ _model_profile:
       temperature: 1.0
       top_p: 0.95
     speculative_enabled: true
-    speculative_algo: EAGLE  # built-in MTP, Xiaomi card: 3/1/4 + multi-layer EAGLE (auto)
-    speculative_num_steps: 3
+    speculative_algo: DFLASH  # dflash/ drafter, cookbook recipe
+    speculative_draft_model_subfolder: "dflash"  # resolved by launch.sh against the cached target snapshot
+    speculative_draft_model_quantization: "unquant"  # BF16 draft, else it may inherit modelopt_mixed
+    speculative_num_steps: 1  # DFLASH raises on anything else
     speculative_eagle_topk: 1
-    speculative_num_draft_tokens: 4
-    # DFlash alternative (cookbook recipe):
-    # speculative_algo: DFLASH
-    # speculative_draft_model_path: "<container path to the snapshot's dflash/ dir>"
-    # speculative_dflash_block_size: 8
-    # speculative_num_draft_tokens: 8  # DFLASH: MUST equal block size (asserted in sglang_instance.yml)
+    speculative_dflash_block_size: 8
+    speculative_num_draft_tokens: 8  # DFLASH: MUST equal block size (asserted in sglang_instance.yml)
+    # MTP alternative (validated 2026-12-09, accept len ~3.45), replaces the six DFLASH keys above:
+    # speculative_algo: EAGLE  # built-in MTP, Xiaomi card: 3/1/4 + multi-layer EAGLE (auto)
+    # speculative_num_steps: 3
+    # speculative_eagle_topk: 1
+    # speculative_num_draft_tokens: 4

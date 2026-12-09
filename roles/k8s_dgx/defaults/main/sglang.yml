@@ -139,6 +139,9 @@ sglang_speculative_draft_attention_backend: "{{ sglang_model_profiles[_sglang_ac
 # Draft model path for EAGLE/EAGLE3. Empty = use model's own MTP heads (NEXTN).
 # For external draft models: set to the HF model ID (e.g. "togethercomputer/Aurora-Spec-Minimax-M2.5").
 sglang_speculative_draft_model_path: "{{ sglang_model_profiles[_sglang_active_model].speculative_draft_model_path | default('') }}"
+# Draft shipped as a subfolder of the TARGET repo (e.g. MiMo "dflash"): launch.sh resolves
+# <cached target snapshot>/<subfolder>; mutually exclusive with speculative_draft_model_path.
+sglang_speculative_draft_model_subfolder: "{{ sglang_model_profiles[_sglang_active_model].speculative_draft_model_subfolder | default('') }}"
 # Quantization method for the draft model. By default SGLang inherits the
 # target model's quantization — which breaks when the target is modelopt-
 # quantized (e.g. NVFP4) but the draft ships as plain BF16 (the usual case

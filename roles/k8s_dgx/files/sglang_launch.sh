@@ -457,6 +457,23 @@ if [ "$SGLANG_SPECULATIVE_ENABLED" = "true" ]; then
   # External draft model (EAGLE/EAGLE3): use speculative_draft_model_path from profile.
   if [ -n "$SGLANG_SPECULATIVE_DRAFT_MODEL_PATH" ]; then
     args+=(--speculative-draft-model-path "$SGLANG_SPECULATIVE_DRAFT_MODEL_PATH")
+  elif [ -n "$SGLANG_SPECULATIVE_DRAFT_MODEL_SUBFOLDER" ]; then
+    # SGLang auto-detects a draft subfolder for DSPARK only, not for DFLASH.
+    _draft_dir="$(python3 - <<'DRAFT_SUBFOLDER_EOF'
+import os
+from huggingface_hub import snapshot_download
+model = os.environ["SGLANG_MODEL"]
+root = model if os.path.isdir(model) else snapshot_download(model, local_files_only=True)
+print(os.path.join(root, os.environ["SGLANG_SPECULATIVE_DRAFT_MODEL_SUBFOLDER"]), end="")
+DRAFT_SUBFOLDER_EOF
+)"
+    if [ -f "$_draft_dir/config.json" ]; then
+      echo "Draft model subfolder resolved: $_draft_dir"
+      args+=(--speculative-draft-model-path "$_draft_dir")
+    else
+      echo "ERROR: draft subfolder '$SGLANG_SPECULATIVE_DRAFT_MODEL_SUBFOLDER' not found in the cached snapshot of $SGLANG_MODEL (got '$_draft_dir')" >&2
+      exit 1
+    fi
   fi
   # Draft model quantization override. By default SGLang inherits the target's
   # quantization for the draft, which breaks when the target is modelopt-
@@ -525,7 +542,7 @@ if [ "$SGLANG_SPECULATIVE_ENABLED" = "true" ]; then
   if [ "$SGLANG_LOAD_FORMAT" = "sharded_state" ]; then
     args+=(--speculative-draft-load-format auto)
     # Only override draft model path if not already set by profile
-    if [ -z "$SGLANG_SPECULATIVE_DRAFT_MODEL_PATH" ]; then
+    if [ -z "$SGLANG_SPECULATIVE_DRAFT_MODEL_PATH" ] && [ -z "$SGLANG_SPECULATIVE_DRAFT_MODEL_SUBFOLDER" ]; then
       args+=(--speculative-draft-model-path "$SGLANG_MODEL")
     fi
   fi
