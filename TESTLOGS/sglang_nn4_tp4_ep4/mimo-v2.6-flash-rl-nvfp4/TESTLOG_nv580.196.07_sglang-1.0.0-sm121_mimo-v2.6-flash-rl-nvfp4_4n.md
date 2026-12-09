@@ -11,7 +11,7 @@ Engine max from the head log `Decode batch` lines; details in the sections below
 | 3                   | DFLASH block 8, cap 32  | greedy     |     98.9 |     432.8 |                636.4 | 251/256   |
 | 4 (current profile) | DFLASH block 8, cap 32  | model card |     81.5 |     397.4 |                574.4 | 250/256   |
 
-MATH-500 (current profile, concurrency 32, `max_tokens` 32768): 492/500 (98.4 %) with model card sampling, 461/500 (92.2 %) greedy, see the MATH-500 section.
+MATH-500 (current profile, concurrency 32, `max_tokens` 32768): 492/500 (98.4 %) with model card sampling, 461/500 (92.2 %) greedy, see the MATH-500 section. Head-to-head against Qwen3.8-Flash-Next-NVFP4 (same harness, sampling and image): `../qwen-3.8-flash-next-nvfp4/TESTLOG_nv580.196.07_sglang-1.0.0-sm121_qwen-3.8-flash-next-nvfp4_4n.md` (MATH-500 494/500, GSM8K n32 252/256).
 
 The current profile is the configuration of sweeps 3 and 4 (DFLASH; MTP EAGLE 3/1/4 kept commented out as the alternative); sweep 4 uses the sampling LiteLLM applies in production. It needs `attention_backend: triton` (flashinfer rejects the SWA attention sinks). Runtime patch p73 is only needed for the MTP draft load; with DFLASH the target skips the MTP weights.
 
