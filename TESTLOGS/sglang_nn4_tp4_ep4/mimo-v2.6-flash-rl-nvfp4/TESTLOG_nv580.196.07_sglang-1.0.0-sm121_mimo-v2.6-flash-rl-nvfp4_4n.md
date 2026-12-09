@@ -1,4 +1,4 @@
-# SGLang Test Log: MiMo-V2.6-Flash-RL-NVFP4 (NVIDIA export), 4 Nodes, TP=4 EP=4, v1.0.0-sm121, first contact and MTP, engine-log sweeps
+# SGLang Test Log: MiMo-V2.6-Flash-RL-NVFP4 (NVIDIA export), 4 Nodes, TP=4 EP=4, v1.0.0-sm121, first contact, MTP and DFLASH, engine-log sweeps
 
 ## Summary
 
@@ -7,9 +7,10 @@ Engine max from the head log `Decode batch` lines; details in the sections below
 | sweep               | config                  | n1 tok/s | n16 tok/s |            n32 tok/s | n32 GSM8K |
 |---------------------|-------------------------|---------:|----------:|---------------------:|-----------|
 | 1                   | MTP off, cap 16         |     59.1 |     202.5 | 206.1 (capped at 16) | 249/256   |
-| 2 (current profile) | MTP EAGLE 3/1/4, cap 32 |     73.2 |     361.9 |                482.8 | 251/256   |
+| 2                   | MTP EAGLE 3/1/4, cap 32 |     73.2 |     361.9 |                482.8 | 251/256   |
+| 3 (current profile) | DFLASH block 8, cap 32  |     98.9 |     432.8 |                636.4 | 251/256   |
 
-The current profile is the sweep 2 configuration. It needs `attention_backend: triton` (flashinfer rejects the SWA attention sinks) and runtime patch p73 (MTP draft load).
+The current profile is the sweep 3 configuration (DFLASH; MTP EAGLE 3/1/4 kept commented out as the alternative). It needs `attention_backend: triton` (flashinfer rejects the SWA attention sinks). Runtime patch p73 is only needed for the MTP draft load; with DFLASH the target skips the MTP weights.
 
 ## Environment
 
@@ -21,16 +22,16 @@ The current profile is the sweep 2 configuration. It needs `attention_backend: t
 | Versions  | sglang 1.0.0, torch 2.14.1, triton 3.8.0, flashinfer 0.7.4, transformers 5.19.0, tokenizers 0.23.3 (imported in the head container)                        |
 | Model     | `nvidia/MiMo-V2.6-Flash-RL-NVFP4` (quant `modelopt_mixed`, 309B total / 15B active, 186 GB)                                                                |
 | Engine    | `attention_backend: triton`, `mm_attention_backend: triton_attn`, `moe_runner_backend: flashinfer_cutlass`, `page_size: 64`, `swa_full_tokens_ratio: 0.03` |
-| KV        | `kv_cache_dtype: fp8_e4m3` (no scaling factors, defaults 1.0), `max_total_num_tokens` 5636864 (sweep 1)                                                    |
-| Spec      | sweep 1: off; sweep 2: EAGLE 3/1/4 on the built-in MTP layers (multi-layer EAGLE)                                                                          |
+| KV        | `kv_cache_dtype: fp8_e4m3` (no scaling factors, defaults 1.0), `max_total_num_tokens` 5636864 (sweep 1), 2852096 (sweep 3)                                 |
+| Spec      | sweep 1: off; sweep 2: EAGLE 3/1/4 on the built-in MTP layers (multi-layer EAGLE); sweep 3: DFLASH, `dflash/` drafter (BF16), block 8, 8 draft tokens      |
 | Memory    | `mem_fraction_static: 0.68` (overlay instance default, profile seed 0.60), `context_length: 131072`                                                        |
-| Batch     | sweep 1: `max_running_requests: 16`, `cuda_graph_max_bs: 16`; sweep 2: 32 / 32                                                                             |
-| Patches   | sweep 2 needs runtime patch `p73_mimo_v2_nextn_mtp_prefix.py` (MTP layer prefix, see below)                                                                |
+| Batch     | sweep 1: `max_running_requests: 16`, `cuda_graph_max_bs: 16`; sweeps 2 and 3: 32 / 32                                                                      |
+| Patches   | sweeps 2 and 3 run with runtime patch `p73_mimo_v2_nextn_mtp_prefix.py` (MTP layer prefix, see sweep 2; required for MTP only)                             |
 | Parsers   | `reasoning_parser: mimo`, `tool_call_parser: mimo`, `enable_thinking: true` as server default                                                              |
 | Logging   | `decode_log_interval: 40`                                                                                                                                  |
-| Date      | 2026-12-09, sweep 1 12:31:54-12:53:11 UTC, sweep 2 13:19:10-13:30:15 UTC                                                                                   |
+| Date      | 2026-12-09, sweep 1 12:31:54-12:53:11 UTC, sweep 2 13:19:10-13:30:15 UTC, sweep 3 14:27:45-14:37:01 UTC                                                    |
 
-Verified from the head log `server_args` and the running pods; library versions by import inside `sglang-head`. Sweep 1: head and workers started 11:57 UTC; sweep 2: 13:10 UTC; 0 restarts during either sweep. `sglang-embed-head` (spark2) was running during both sweeps, co-located with worker 1.
+Verified from the head log `server_args` and the running pods; library versions by import inside `sglang-head`. Sweep 1: head and workers started 11:57 UTC; sweep 2: 13:10 UTC; sweep 3: 14:19 UTC; 0 restarts during any sweep. `sglang-embed-head` (spark2) was running during all sweeps, co-located with worker 1.
 
 ## Boot (first contact)
 
@@ -130,4 +131,53 @@ n32: 252 scored correct, 251 exact.
 - MTP roughly doubles throughput: n1 engine max 73 tok/s (client 66 vs 29), n8 +61 %, n16 +79 %. Accept len 3.42-3.49 of a possible 4 on GSM8K; free text in the smoke test reached only about 2.5.
 - n32 with the cap at 32: 483 tok/s engine max, 552 tok/s client sustained, against 206 when capped at 16 without MTP. Qwen3.8-Flash-Next on 0.5.23 (MTP on): 737 at n32, 554 at n16, so MiMo is at about 65 % of it.
 - Quality unchanged or slightly better (n32 251/256 vs 249/256); 119 truncates and 12 fails again.
+- No eager decode batches, no char_runs, no failed requests.
+
+## Sweep 3: DFLASH, `max_running_requests` 32
+
+### What changed
+
+Profile (dgxarley 185b61b): `speculative_algo: DFLASH` with the drafter from the checkpoint's `dflash/` subfolder (`speculative_draft_model_subfolder: dflash`, `speculative_draft_model_quantization: unquant`), `speculative_num_steps: 1`, `speculative_eagle_topk: 1`, `speculative_dflash_block_size: 8`, `speculative_num_draft_tokens: 8`. Everything else as in sweep 2 (image, `attention_backend: triton`, `mem_fraction_static: 0.68`, cap 32, `cuda_graph_max_bs: 32`).
+
+### Verification
+
+- `Draft model subfolder resolved` to the cached target snapshot `.../dflash`; `DFlashDraftModel` loaded in 3.9 s (0.51 GB/rank), trained mask embedding merged into the target (`mask_token_id` 151675), draft runner on `triton`, `block_size=8`.
+- Target load 80.9 s (46.3 GB/rank); the target skips the draft-only MTP weights (`Skipping draft-only MiMo-V2 MTP weights`). p73 is still applied (gated on the model) but has nothing to load here.
+- Target verify and draft verify CUDA graphs captured for bs 1-32 (8.2 s / 15.1 s); `max_total_num_tokens` 2852096.
+- Head and workers started 14:19 UTC, `fired up and ready to roll` at 14:23:02, 0 restarts through the end of the sweep.
+- Idle check: no batches or POSTs between 14:23:02 and 14:27:41 UTC apart from one manual smoke request at 14:27:41 (`17*23` answered 391).
+
+### Results
+
+Same method and harness as above. Values from sweep 2 (MTP EAGLE 3/1/4, cap 32) in parentheses.
+
+| level | questions | window (UTC)      | engine max tok/s | top-5 median | max `#running-req` | max `#queue-req` | accept len mean | POSTs | eager batches | client sustained 10 s tok/s |
+|-------|----------:|-------------------|-----------------:|-------------:|-------------------:|-----------------:|----------------:|------:|--------------:|----------------------------:|
+| n1    |         8 | 14:27:45-14:28:05 |      98.9 (73.2) |         80.6 |                  1 |                0 |            5.06 |     8 |             0 |                 82.0 (66.2) |
+| n4    |        32 | 14:28:25-14:29:05 |    189.8 (155.5) |        176.9 |                  4 |                0 |            5.32 |    32 |             0 |               183.9 (147.7) |
+| n8    |        64 | 14:29:25-14:30:19 |    287.5 (227.4) |        254.6 |                  8 |                0 |            5.25 |    64 |             0 |               273.9 (226.1) |
+| n16   |       128 | 14:30:39-14:33:33 |    432.8 (361.9) |        406.8 |                 16 |                0 |            5.09 |   128 |             0 |               426.9 (346.8) |
+| n32   |       256 | 14:33:54-14:37:00 |    636.4 (482.8) |        599.1 |                 32 |                3 |            5.41 |   256 |             0 |               697.9 (551.7) |
+
+POSTs equal the question counts and `#running-req` equals n at every level. With `decode_log_interval` 40 and longer accepted runs, n1 to n8 have only 6-9 `Decode batch` lines each.
+
+### GSM8K / quality
+
+| level | exact/n | wrong | truncated (8192) | avg completion tokens | char_runs | failed requests | failing ids                        |
+|-------|--------:|------:|-----------------:|----------------------:|-----------|----------------:|------------------------------------|
+| n1    |     8/8 |     0 |                0 |                   191 | none      |               0 | -                                  |
+| n4    |   31/32 |     1 |                0 |                   207 | none      |               0 | 12                                 |
+| n8    |   63/64 |     1 |                0 |                   199 | none      |               0 | 12                                 |
+| n16   | 125/128 |     2 |                1 |                   277 | none      |               0 | 12, 85 wrong; 119 truncated        |
+| n32   | 251/256 |     3 |                1 |                   248 | none      |               0 | 163, 234, 255 wrong; 119 truncated |
+
+n32: 252 scored correct, 251 exact.
+
+### Observations
+
+- DFLASH beats MTP at every level on engine max: n1 +35 %, n4 +22 %, n8 +26 %, n16 +20 %, n32 +32 % (636 vs 483 tok/s). Client sustained at n32 698 vs 552 tok/s; the whole sweep took 9:16 min vs 11:05 with MTP.
+- Accept len 5.06-5.41 of a possible 8 on GSM8K (MTP: 3.42-3.49 of 4).
+- Against Qwen3.8-Flash-Next on 0.5.23 (MTP on: 554 at n16, 737 at n32), MiMo with DFLASH reaches about 78 % at n16 and 86 % at n32.
+- n32: `#queue-req` reached 3 on one `Decode batch` line although the cap is 32 and `#running-req` stayed at 32; most likely finished requests being replaced in the same interval, not verified.
+- Quality the same as sweep 2 (n32 251/256 exact). 12 and 119 fail again; 85 (n16) and 255 (n32) wrong this time, 182 correct.
 - No eager decode batches, no char_runs, no failed requests.
