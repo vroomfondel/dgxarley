@@ -72,7 +72,7 @@ _model_profile:
     quantization: "modelopt_mixed"
     trust_remote_code: true
     kv_cache_dtype: "fp8_e4m3"
-    attention_backend: "flashinfer"
+    attention_backend: "triton"  # flashinfer forward_decode rejects sinks (SWA attention-sink bias) in 1.0.0-sm121
     mm_attention_backend: "triton_attn"
     fp4_gemm_backend: "flashinfer_cutlass"
     moe_runner_backend: "flashinfer_cutlass"
