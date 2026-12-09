@@ -83,8 +83,8 @@ _model_profile:
     disable_cuda_graph: false
     disable_piecewise_cuda_graph: true
     chunked_prefill_size: 8192
-    max_running_requests: 16
-    cuda_graph_max_bs: 16
+    max_running_requests: 32
+    cuda_graph_max_bs: 32
     jit_max_jobs: 4
     reasoning_parser: "mimo"
     tool_call_parser: "mimo"
@@ -93,11 +93,11 @@ _model_profile:
     recommended_sampling:  # from generation_config.json
       temperature: 1.0
       top_p: 0.95
-    speculative_enabled: false
-    # speculative_algo: EAGLE  # built-in MTP, Xiaomi card: 3/1/4 + multi-layer EAGLE (auto)
-    # speculative_num_steps: 3
-    # speculative_eagle_topk: 1
-    # speculative_num_draft_tokens: 4
+    speculative_enabled: true
+    speculative_algo: EAGLE  # built-in MTP, Xiaomi card: 3/1/4 + multi-layer EAGLE (auto)
+    speculative_num_steps: 3
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 4
     # DFlash alternative (cookbook recipe):
     # speculative_algo: DFLASH
     # speculative_draft_model_path: "<container path to the snapshot's dflash/ dir>"
