@@ -79,6 +79,8 @@ def chat_call(
     timeout: int,
     t0: float = 0.0,
     stream: bool = True,
+    top_p: float | None = None,
+    top_k: int | None = None,
 ) -> tuple[dict[str, Any], list[list[float]]]:
     body: dict[str, Any] = {
         "model": model,
@@ -86,6 +88,10 @@ def chat_call(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
+    if top_p is not None:
+        body["top_p"] = top_p
+    if top_k is not None:
+        body["top_k"] = top_k
     if stream:
         body.update(stream=True, stream_options={"include_usage": True, "continuous_usage_stats": True})
     req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -171,6 +177,8 @@ async def run(args: argparse.Namespace) -> None:
                     args.timeout,
                     t0,
                     not args.no_stream,
+                    args.top_p,
+                    args.top_k,
                 )
                 if timeline:
                     rec["tl"] = timeline
@@ -348,6 +356,8 @@ def cli(argv: list[str]) -> int:
     p_run.add_argument("--concurrency", type=int, default=8)
     p_run.add_argument("--max-tokens", type=int, default=8192)
     p_run.add_argument("--temperature", type=float, default=0.0)
+    p_run.add_argument("--top-p", type=float, default=None, help="omitted from the request when unset")
+    p_run.add_argument("--top-k", type=int, default=None, help="omitted from the request when unset")
     p_run.add_argument("--timeout", type=int, default=600, help="per-request HTTP timeout in seconds")
     p_run.add_argument("--limit", type=int, default=0, help="only the first N questions (0 = all)")
     p_run.add_argument("--no-stream", action="store_true", help="plain responses, no windowed throughput")
