@@ -1,4 +1,4 @@
-"""[dgxarley] kda_kernels/qwen38_qsa_sm121/__init__.py: admit the Qwen4 QSA head topology.
+"""[dgxarley] kda_kernels/qwen38_qsa_sm121/__init__.py: admit the Qwen4 QSA head topologies (TP1/TP2/TP4).
 
 Qwen4-35B-A3B (16 q heads, 2 kv heads, 8:1 GQA, D=256) runs its QSA full-attention
 layers through the same packed-varlen call as Qwen3.8-Flash-Next. On SM121 that call
@@ -12,7 +12,7 @@ seen at the first warmup forward on 1.0.0-sm121 (spark5, 2026-12-07). The Triton
 kernel itself is generic in the topology: `queries_per_kv = NUM_Q_HEADS //
 NUM_KV_HEADS` rows of a BLOCK_M=16 tile, masked, at most 2 kv heads. 8 q per kv
 fits the same tile with the same masking that p66's TP4 (6, 1) widening already
-relies on. This patch adds (16, 2) for TP1 and (8, 1) for TP2.
+relies on. This patch adds (16, 2) for TP1, (8, 1) for TP2 and (4, 1) for TP4.
 
 Upstream (#55182, open) solves it differently: a dispatcher that keeps the KDA
 kernel for the Qwen3.8 contract and falls back to the default flash_attn varlen
@@ -37,7 +37,7 @@ ANCHOR = "\n# Largest batch qualified by the extended GB10 baseline sweep.\n"
 MARKER = "# [dgxarley] p72 Qwen4"
 
 patch = Patch(
-    name="admit the Qwen4 QSA head topology (16, 2) / (8, 1)",
+    name="admit the Qwen4 QSA head topology (16, 2) / (8, 1) / (4, 1)",
     target=TARGET,
     when=gate_model("Qwen4") and target_contains(TARGET, "_SUPPORTED_HEAD_TOPOLOGIES"),
 )
@@ -47,7 +47,7 @@ patch = Patch(
 def apply(p: Patch) -> None:
     p.replace(
         ANCHOR,
-        "\n_SUPPORTED_HEAD_TOPOLOGIES = _SUPPORTED_HEAD_TOPOLOGIES | {(16, 2), (8, 1)}  " + MARKER + ANCHOR,
+        "\n_SUPPORTED_HEAD_TOPOLOGIES = _SUPPORTED_HEAD_TOPOLOGIES | {(16, 2), (8, 1), (4, 1)}  " + MARKER + ANCHOR,
         marker=MARKER,
         what="Qwen4 topology widening",
     )

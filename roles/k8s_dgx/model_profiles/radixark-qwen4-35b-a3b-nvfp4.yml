@@ -2,7 +2,8 @@
 # Model profile: RadixArk/Qwen4-35B-A3B-NVFP4
 # Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
 #
-# STATUS 2026-12-07: STANDALONE-VERIFIED ON spark5 (TP=1), NOT YET DEPLOYED TO THE CLUSTER.
+# STATUS 2026-12-09: TP=4/EP=4 on spark1-4 is the deployed layout (first contact 2026-12-09).
+#   TP=1 standalone-verified on spark5 (2026-12-07) is the alternative, nodes [1], tp_size 1, ep_size 1.
 #   Results: TESTLOGS/standalone_nn1_tp1/qwen-4-35b-a3b-nvfp4/.
 #
 # Checkpoint: Qwen4MoeForConditionalGeneration (model_type qwen4_moe), 40 layers
@@ -36,8 +37,8 @@
 #     87c7111d), gated on the model name: qwen4 tool/reasoning parsers, native FP4
 #     KV cache, Qwen4VLProcessor, chat/responses API changes. "auto" KV resolves to
 #     fp4_e4m3_block16 on Blackwell incl. SM121 (1.74M tokens vs 527k at bf16).
-#   - p72_qsa_sm121_qwen4_topology: admits Qwen4's 16Q/2KV in the SM121 QSA KDA
-#     kernel, which otherwise only takes Qwen3.8's 24Q/2KV.
+#   - p72_qsa_sm121_qwen4_topology: admits Qwen4's 16Q/2KV (TP1), 8Q/1KV (TP2) and
+#     4Q/1KV (TP4) in the SM121 QSA KDA kernel, which otherwise only takes Qwen3.8's.
 #   - The KDA kernel takes <= 128 query rows; with MTP 3/1/4 that is 32 requests,
 #     hence max_running_requests / cuda_graph_max_bs 32 (140 rows crashed warmup).
 # Deviations from the cookbook cell:
@@ -54,9 +55,9 @@ _model_profile:
     litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
     litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
     nccl_transport: "roce"
-    nodes: [1]
-    tp_size: 1
-    ep_size: 1
+    nodes: [1, 2, 3, 4]
+    tp_size: 4
+    ep_size: 4  # moe_intermediate 512 / 4 = 128 aligned; EP matches the Qwen3.8 TP4 layout
     num_experts: 256
     enable_eplb: false
     enable_expert_distribution_metrics: false
@@ -69,7 +70,10 @@ _model_profile:
     moe_runner_backend: "flashinfer_cutlass"
     disable_deep_gemm: true
     ple_offload_embedding: false
-    mem_fraction_static: "0.65"
+    mem_fraction_static: "0.82"  # TP4 shards the 19 GiB PLE table, weights ~11 GiB per rank
+    weight_loader_drop_cache_after_load: true  # GB10 unified memory: page cache blocks other CUDA contexts
+    chunked_prefill_size: 4096  # QSA indexer fp32 workspace scales with chunk x history
+    jit_max_jobs: 2  # cold-cache cicc jobs OOM-killed spark2 with 4
     max_running_requests: 32  # SM121 QSA kernel: <= 128 query rows = 32 x 4 verify tokens
     cuda_graph_max_bs: 32
     mamba_ssm_dtype: "bfloat16"
