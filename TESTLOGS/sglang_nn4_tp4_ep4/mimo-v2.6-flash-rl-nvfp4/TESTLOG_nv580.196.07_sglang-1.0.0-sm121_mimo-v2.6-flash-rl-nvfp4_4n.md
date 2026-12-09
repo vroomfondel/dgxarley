@@ -1,16 +1,19 @@
-# SGLang Test Log: MiMo-V2.6-Flash-RL-NVFP4 (NVIDIA export), 4 Nodes, TP=4 EP=4, v1.0.0-sm121, first contact, MTP and DFLASH, engine-log sweeps
+# SGLang Test Log: MiMo-V2.6-Flash-RL-NVFP4 (NVIDIA export), 4 Nodes, TP=4 EP=4, v1.0.0-sm121, first contact, MTP and DFLASH, engine-log sweeps, MATH-500
 
 ## Summary
 
 Engine max from the head log `Decode batch` lines; details in the sections below.
 
-| sweep               | config                  | n1 tok/s | n16 tok/s |            n32 tok/s | n32 GSM8K |
-|---------------------|-------------------------|---------:|----------:|---------------------:|-----------|
-| 1                   | MTP off, cap 16         |     59.1 |     202.5 | 206.1 (capped at 16) | 249/256   |
-| 2                   | MTP EAGLE 3/1/4, cap 32 |     73.2 |     361.9 |                482.8 | 251/256   |
-| 3 (current profile) | DFLASH block 8, cap 32  |     98.9 |     432.8 |                636.4 | 251/256   |
+| sweep               | config                  | sampling   | n1 tok/s | n16 tok/s |            n32 tok/s | n32 GSM8K |
+|---------------------|-------------------------|------------|---------:|----------:|---------------------:|-----------|
+| 1                   | MTP off, cap 16         | greedy     |     59.1 |     202.5 | 206.1 (capped at 16) | 249/256   |
+| 2                   | MTP EAGLE 3/1/4, cap 32 | greedy     |     73.2 |     361.9 |                482.8 | 251/256   |
+| 3                   | DFLASH block 8, cap 32  | greedy     |     98.9 |     432.8 |                636.4 | 251/256   |
+| 4 (current profile) | DFLASH block 8, cap 32  | model card |     81.5 |     397.4 |                574.4 | 250/256   |
 
-The current profile is the sweep 3 configuration (DFLASH; MTP EAGLE 3/1/4 kept commented out as the alternative). It needs `attention_backend: triton` (flashinfer rejects the SWA attention sinks). Runtime patch p73 is only needed for the MTP draft load; with DFLASH the target skips the MTP weights.
+MATH-500 (current profile, concurrency 32, `max_tokens` 32768): 492/500 (98.4 %) with model card sampling, 461/500 (92.2 %) greedy, see the MATH-500 section.
+
+The current profile is the configuration of sweeps 3 and 4 (DFLASH; MTP EAGLE 3/1/4 kept commented out as the alternative); sweep 4 uses the sampling LiteLLM applies in production. It needs `attention_backend: triton` (flashinfer rejects the SWA attention sinks). Runtime patch p73 is only needed for the MTP draft load; with DFLASH the target skips the MTP weights.
 
 ## Environment
 
@@ -181,3 +184,91 @@ n32: 252 scored correct, 251 exact.
 - n32: `#queue-req` reached 3 on one `Decode batch` line although the cap is 32 and `#running-req` stayed at 32; most likely finished requests being replaced in the same interval, not verified.
 - Quality the same as sweep 2 (n32 251/256 exact). 12 and 119 fail again; 85 (n16) and 255 (n32) wrong this time, 182 correct.
 - No eager decode batches, no char_runs, no failed requests.
+
+## MATH-500 (sweep 3 configuration)
+
+### Method
+
+Harness `math500_chat.py` (thin layer on `gsm8k_chat.py`: same streaming transport and throughput windows) on the k3smaster in tmux session `math500`, directly against the `svc/sglang` ClusterIP. Dataset `HuggingFaceH4/MATH-500` (500 problems, levels 1-5). Prompt: problem plus `Please reason step by step, and put your final answer within \boxed{}.` Concurrency 32, `max_tokens` 32768, thinking per server default (on). Scoring: last `\boxed{...}` of the content against `answer`, first Hendrycks `strip_string` normalization plus numeric comparison, then `math_verify` (Hugging Face, in a venv on the k3smaster) for symbolic equivalence. Truncation (empty content or `finish_reason` length) is counted separately.
+
+The first scorer version (normalization only) marked 28 answers wrong; 24 of those were format differences (`\dfrac` vs `\frac`, `1/3` vs `\frac{1}{3}` inside `pmatrix`, `East` vs `\text{east}`, reordered sums, `55°`, units in the box, `1 \pm \sqrt{19}` written as two roots). The run was rescored offline with `math_verify` (`math500_chat.py rescore`); the numbers below are the rescored ones.
+
+### Run 1: greedy (`temperature 0`)
+
+15:50:05-17:13:55 UTC (83.8 min), same pods as sweep 3, 0 restarts.
+
+| level | items |      correct | wrong | truncated (32768) |
+|-------|------:|-------------:|------:|------------------:|
+| 1     |    43 |           42 |     0 |                 1 |
+| 2     |    90 |           90 |     0 |                 0 |
+| 3     |   105 |           99 |     0 |                 6 |
+| 4     |   128 |          119 |     1 |                 8 |
+| 5     |   134 |          111 |     3 |                20 |
+| all   |   500 | 461 (92.2 %) |     4 |                35 |
+
+- The 4 remaining wrong: 385 (23 vs 22) and 284 (four roots instead of `3 \pm 2\sqrt{2}`) are real errors; 103 (`3 < \lambda \le 4` vs `(3,4]`) and 419 (`(-7,16,5)` vs a column vector) are equivalent notations that `math_verify` does not match.
+- 35 truncations (7 %), all inside the reasoning with no content, including one level 1 problem (18). Average completion of the non-truncated answers: 2507 tokens.
+- Characters per completion token on the truncated answers: 1.14-5.28 (median of the non-truncated answers: 2.44). The low end and an accept len of 7.2 of 8 on the last six requests (all near 32768 tokens) point to greedy repetition loops on part of the truncations; the reasoning text was not stored in this run, so not verified.
+- Engine: 484 `Decode batch` lines, accept len mean 5.17 (4.91 with 30 or more running, 5.48 with 8 or fewer), engine max 630 tok/s, median 506 tok/s with 30 or more running, 0 eager batches. Client: 2.31 M completion tokens, aggregate 460 tok/s, sustained 10 s 643 tok/s.
+- Greedy decoding is not how the model runs in production: LiteLLM injects the profile's `recommended_sampling` (MiMo: `temperature 1.0`, `top_p 0.95`). Run 2 uses those values.
+
+### Run 2: model card sampling (`temperature 1.0`, `top_p 0.95`)
+
+17:14:26-18:43:42 UTC (89.3 min), same pods, 0 restarts. Values from `recommended_sampling` in the profile (MiMo `generation_config.json`), the same values LiteLLM injects in production. Rescored with `math_verify` like run 1 (31 format flips from the first scorer version, all to correct).
+
+| level | items |      correct | wrong | truncated (32768) |
+|-------|------:|-------------:|------:|------------------:|
+| 1     |    43 |           43 |     0 |                 0 |
+| 2     |    90 |           90 |     0 |                 0 |
+| 3     |   105 |          105 |     0 |                 0 |
+| 4     |   128 |          127 |     0 |                 1 |
+| 5     |   134 |          127 |     2 |                 5 |
+| all   |   500 | 492 (98.4 %) |     2 |                 6 |
+
+- Wrong: 103 and 284, the same two as in run 1 (equivalent interval notation and four roots instead of two).
+- 6 truncations (1.2 %), all level 4-5. This run stores the last 3000 characters of the reasoning: no character runs, unique-word ratio 0.34-0.49 in the tail, the text is still working on the problem (coordinate setups, polynomial reductions); 400 already has the right `\boxed{14/3}` in the reasoning and keeps re-checking. Characters per token 1.9-3.7.
+
+### Greedy vs model card
+
+| metric                                | run 1 greedy | run 2 model card |
+|---------------------------------------|-------------:|-----------------:|
+| correct                               | 461 (92.2 %) |     492 (98.4 %) |
+| wrong                                 |            4 |                2 |
+| truncated                             |           35 |                6 |
+| level 5                               |      111/134 |          127/134 |
+| avg completion tokens (not truncated) |         2507 |             3189 |
+| wall                                  |     83.8 min |         89.3 min |
+| accept len mean (30+ running)         |         4.91 |             3.55 |
+| engine median tok/s (30+ running)     |          506 |              376 |
+| engine max tok/s                      |          630 |              514 |
+| client sustained 10 s tok/s           |          643 |              539 |
+
+- Model card sampling is the better setting for quality: +6.2 points, mostly from 29 fewer truncations; the greedy truncations look like repetition loops (see run 1), the sampled ones like long but real reasoning.
+- It costs speed: DFLASH accept len drops from about 5 to 3.5 at `temperature 1.0`, engine median under full load from 506 to 376 tok/s (-26 %). The GSM8K sweeps in this log ran greedy, so their tok/s overstate production throughput; a GSM8K sweep with model card sampling follows below.
+
+## Sweep 4: GSM8K with model card sampling (sweep 3 configuration)
+
+Same pods, profile and harness as sweep 3; only the request sampling changed to `temperature 1.0`, `top_p 0.95` (`run_suite.sh` with `SAMPLING`). Values from sweep 3 (greedy) in parentheses.
+
+| level | questions | window (UTC)      | engine max tok/s | top-5 median | max `#running-req` | max `#queue-req` | accept len mean | POSTs | eager batches | client sustained 10 s tok/s |
+|-------|----------:|-------------------|-----------------:|-------------:|-------------------:|-----------------:|----------------:|------:|--------------:|----------------------------:|
+| n1    |         8 | 18:44:16-18:44:47 |      81.5 (98.9) |         77.8 |                  1 |                0 |     4.54 (5.06) |     8 |             0 |                 75.5 (82.0) |
+| n4    |        32 | 18:45:08-18:45:49 |    183.2 (189.8) |        163.7 |                  4 |                0 |     4.99 (5.32) |    32 |             0 |               174.9 (183.9) |
+| n8    |        64 | 18:46:09-18:47:14 |    262.9 (287.5) |        248.4 |                  8 |                0 |     4.64 (5.25) |    64 |             0 |               262.0 (273.9) |
+| n16   |       128 | 18:47:34-18:51:03 |    397.4 (432.8) |        380.4 |                 16 |                0 |     4.11 (5.09) |   128 |             0 |               404.0 (426.9) |
+| n32   |       256 | 18:51:23-18:55:17 |    574.4 (636.4) |        560.5 |                 31 |                3 |     4.09 (5.41) |   256 |             0 |               626.9 (697.9) |
+
+| level | exact/n | wrong | truncated (8192) | avg completion tokens | char_runs | failed requests | failing ids                           |
+|-------|--------:|------:|-----------------:|----------------------:|-----------|----------------:|---------------------------------------|
+| n1    |     8/8 |     0 |                0 |                   268 | none      |               0 | -                                     |
+| n4    |   31/32 |     1 |                0 |                   209 | none      |               0 | 12                                    |
+| n8    |   63/64 |     1 |                0 |                   205 | none      |               0 | 12                                    |
+| n16   | 126/128 |     1 |                1 |                   271 | none      |               0 | 12 wrong; 119 truncated               |
+| n32   | 250/256 |     4 |                1 |                   252 | none      |               0 | 12, 93, 163, 255 wrong; 119 truncated |
+
+n32: 251 scored correct, 250 exact.
+
+- Throughput 5-10 % below greedy at every level (n32 engine max 574 vs 636, client sustained 627 vs 698); accept len 4.1-5.0 instead of 5.1-5.4. The drop is smaller than on MATH-500 (-26 % median under full load), where the sampled reasoning is longer and less predictable.
+- Quality on GSM8K unchanged (250/256 vs 251/256), within sampling noise. 12 and 119 fail as in every sweep.
+- n32: `#running-req` peaked at 31 with up to 3 queued on single lines, as in sweep 3.
+- Sweep 4 is the reference for production-like throughput; sweeps 1-3 measure greedy decoding.
