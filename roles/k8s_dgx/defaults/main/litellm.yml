@@ -29,6 +29,8 @@ litellm_enabled: true
 # HEAD of main and is NOT recommended for production. For pinned deploys
 # use a specific version tag, e.g. `v1.83.7-stable`.
 litellm_image: "ghcr.io/berriai/litellm:main-stable"
+# Replaces orjson (CVE-2026-111182 et al., no upstream fix) via PYTHONPATH, fetched from PyPI on every pod start.
+litellm_meteorjson_packages: "meteorjson==3.13.0 meteorjson-orjson==0.1.0"
 # litellm_port lifted to group_vars/all/main/litellm.yml (shared w/ k8s_infra)
 
 # Model list: each entry maps a model_name to a backend endpoint.

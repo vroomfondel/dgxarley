@@ -305,7 +305,7 @@
             labels:
               app: litellm
             annotations:
-              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string)) | hash('sha256') }}"
+              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string) ~ litellm_meteorjson_packages) | hash('sha256') }}"
               # LiteLLM Prometheus annotation scrape — only when metrics are ON and
               # /metrics is OPEN (auth off). With auth on, the annotation job can't
               # send a bearer, so a dedicated scrape_config in prometheus.yml takes
@@ -320,10 +320,26 @@
               options:
                 - name: ndots
                   value: "1"
+            initContainers:
+              - name: install-meteorjson
+                image: "{{ litellm_image }}"
+                imagePullPolicy: Always
+                command: ["/bin/sh", "-c", "{{ lookup('ansible.builtin.file', role_path ~ '/files/litellm-install-meteorjson.sh') }}"]
+                env:
+                  - name: MJ_PACKAGES
+                    value: "{{ litellm_meteorjson_packages }}"
+                  - name: MJ_TARGET
+                    value: /opt/meteorjson
+                volumeMounts:
+                  - name: meteorjson
+                    mountPath: /opt/meteorjson
             containers:
               - name: litellm
                 image: "{{ litellm_image }}"
                 imagePullPolicy: Always
+                env:
+                  - name: PYTHONPATH
+                    value: /opt/meteorjson
                 args:
                   - "--config"
                   - "/app/config.yaml"
@@ -363,6 +379,9 @@
                   - name: callbacks
                     mountPath: /app/callbacks
                     readOnly: true
+                  - name: meteorjson
+                    mountPath: /opt/meteorjson
+                    readOnly: true
             restartPolicy: Always
             volumes:
               - name: config
@@ -371,6 +390,8 @@
               - name: callbacks
                 configMap:
                   name: litellm-callbacks
+              - name: meteorjson
+                emptyDir: {}
 
 
 - name: Create litellm ip-allowlist middleware

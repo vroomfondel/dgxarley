@@ -219,6 +219,19 @@ ecosystem is only slowly shipping kernels for.
   dgxarley launch scripts and profiles are adapted. Admin routes need
   `--admin-api-key`. The image reports `sglang 1.0.0` (v1.0 derives the version from
   git via setuptools_scm, which a tarball build cannot see; pinned statically).
+- **orjson replaced by meteorjson** (`1.0.0-sm121` builds from 2026-12-11 on): orjson
+  up to 3.13.0 has five unpatched memory-safety flaws, among them code execution and
+  key-substitution cache poisoning in `loads()`
+  ([Trail of Bits](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/),
+  CERT/CC VU#691395, CVE-2026-111182 / -111186 / -111189 / -120505 / -120506), and
+  SGLang parses request bodies with it. The image installs Trail of Bits' drop-in fork
+  [`meteorjson`](https://github.com/trailofbits/meteorjson) (orjson 3.13.0 API) plus
+  `meteorjson-orjson`, whose `.pth` import hook makes every `import orjson` resolve to
+  meteorjson, and uninstalls orjson. Check with
+  `python3 -c "import orjson; print(orjson.__name__)"` (prints `meteorjson`); `pip check`
+  reporting sglang's missing `orjson` requirement is expected. Earlier tags still ship
+  the vulnerable orjson. Trail of Bits maintains meteorjson only until **2027-05-31**,
+  so this is a stopgap until upstream orjson is fixed or SGLang drops it.
 - **SGLang v0.5.22 / v0.5.23 items relevant to GB10** (`0.5.23-sm121`):
   [#32779](https://github.com/sgl-project/sglang/pull/32779) SM120 Triton
   sparse-MLA prefill backend for DSA,
