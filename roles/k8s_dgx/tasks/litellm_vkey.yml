@@ -42,6 +42,7 @@
       budget_duration: "{{ _vkey.budget_duration | default(none, true) }}"
       tpm_limit: "{{ (_vkey.tpm_limit | default(0, true) | int) or none }}"
       rpm_limit: "{{ (_vkey.rpm_limit | default(0, true) | int) or none }}"
+      max_parallel_requests: "{{ (_vkey.max_parallel_requests | default(0, true) | int) or none }}"
     _k_have:
       team_id: "{{ _k_ex.team_id | default(none, true) }}"
       user_id: "{{ (_k_ex.user_id | default(none, true)) if (_vkey.user_id | default('', true)) != '' else none }}"
@@ -50,6 +51,7 @@
       budget_duration: "{{ _k_ex.budget_duration | default(none, true) }}"
       tpm_limit: "{{ (_k_ex.tpm_limit | default(0, true) | int) or none }}"
       rpm_limit: "{{ (_k_ex.rpm_limit | default(0, true) | int) or none }}"
+      max_parallel_requests: "{{ (_k_ex.max_parallel_requests | default(0, true) | int) or none }}"
   no_log: true
 
 - name: Decide litellm key action for {{ _vkey.key_alias }}
@@ -90,6 +92,7 @@
           'budget_duration': _k_want.budget_duration,
           'tpm_limit': _k_want.tpm_limit,
           'rpm_limit': _k_want.rpm_limit,
+          'max_parallel_requests': _k_want.max_parallel_requests,
           'metadata': _k_ex.metadata | default({}, true) | combine(_vkey.metadata | default({}, true))}
          | combine({'user_id': _k_want.user_id} if _k_want.user_id else {}) }}
     status_code: 200
@@ -119,6 +122,7 @@
               'budget_duration': _k_want.budget_duration,
               'tpm_limit': _k_want.tpm_limit,
               'rpm_limit': _k_want.rpm_limit,
+              'max_parallel_requests': _k_want.max_parallel_requests,
               'metadata': _vkey.metadata | default({}, true)}
              | combine({'key': _vkey.key} if (_vkey.key | default('', true)) != '' else {})
              | dict2items | rejectattr('value', 'none') | items2dict }}

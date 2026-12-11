@@ -1,0 +1,95 @@
+---
+# Per-user provisioning, included from litellm.yml with loop_var _user (normalised to a dict with `user`).
+- name: Read litellm user {{ _user.user }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/user/info?user_id={{ _user.user | urlencode }}"
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    status_code: [200, 404]
+  register: _litellm_user_info
+  check_mode: false
+  changed_when: false
+  no_log: true
+
+- name: Derive litellm user spec for {{ _user.user }}
+  ansible.builtin.set_fact:
+    _u_ex: "{{ _litellm_user_info.json.user_info | default({}, true) if _litellm_user_info.status == 200 else {} }}"
+    _u_want:
+      user_role: "{{ _user.user_role | default('internal_user', true) }}"
+      max_budget: "{{ (_user.max_budget | default(0, true) | float) or none }}"
+      budget_duration: "{{ _user.budget_duration | default(none, true) }}"
+      tpm_limit: "{{ (_user.tpm_limit | default(0, true) | int) or none }}"
+      rpm_limit: "{{ (_user.rpm_limit | default(0, true) | int) or none }}"
+    # /user/update drops max_parallel_requests: null, so unlimited is sent as 0 (littlessollm >= 0.0.10).
+    _u_parallel_want: "{{ _user.max_parallel_requests | default(0, true) | int }}"
+    _u_parallel_have: "{{ (_litellm_user_info.json.user_info.max_parallel_requests | default(0, true) | int) if _litellm_user_info.status == 200 else 0 }}"
+
+- name: Decide litellm user action for {{ _user.user }}
+  ansible.builtin.set_fact:
+    _u_action: >-
+      {{ 'create' if _u_ex | length == 0
+         else 'update' if _u_want != {
+           'user_role': _u_ex.user_role | default(none, true),
+           'max_budget': (_u_ex.max_budget | default(0, true) | float) or none,
+           'budget_duration': _u_ex.budget_duration | default(none, true),
+           'tpm_limit': (_u_ex.tpm_limit | default(0, true) | int) or none,
+           'rpm_limit': (_u_ex.rpm_limit | default(0, true) | int) or none }
+         else 'noop' }}
+
+- name: Show litellm user plan for {{ _user.user }}
+  ansible.builtin.debug:
+    msg: "user {{ _user.user }}: {{ _u_action }}, max_parallel_requests {{ _u_parallel_have }} -> {{ _u_parallel_want }}"
+
+- name: Create litellm user {{ _user.user }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/user/new"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body: >-
+      {{ (_u_want | combine({'user_id': _user.user,
+                             'user_email': _user.user_email | default(_user.user if '@' in _user.user else none, true),
+                             'auto_create_key': false,
+                             'max_parallel_requests': _u_parallel_want or none}))
+         | dict2items | rejectattr('value', 'none') | items2dict }}
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _u_action == 'create'
+  no_log: true
+
+# null clears a limit again, so none values are sent here.
+- name: Update litellm user {{ _user.user }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/user/update"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body: "{{ _u_want | combine({'user_id': _user.user}) }}"
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _u_action == 'update'
+  no_log: true
+
+- name: Set litellm user parallel limit for {{ _user.user }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/user/update"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      user_id: "{{ _user.user }}"
+      max_parallel_requests: "{{ _u_parallel_want }}"
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _u_action != 'create'
+    - _u_parallel_want != _u_parallel_have
+  no_log: true

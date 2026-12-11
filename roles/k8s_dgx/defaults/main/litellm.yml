@@ -33,6 +33,39 @@ litellm_image: "ghcr.io/berriai/litellm:main-stable"
 litellm_meteorjson_packages: "meteorjson==3.13.0 meteorjson-orjson==0.1.0"
 # litellm_port lifted to group_vars/all/main/litellm.yml (shared w/ k8s_infra)
 
+# uvicorn trusts X-Forwarded-For/-Proto only from these sources (Traefik pods); read from the env by both start paths. "" = uvicorn default 127.0.0.1.
+litellm_forwarded_allow_ips: "{{ cluster_cidr }}"
+
+# Per-user cap on parallel inference requests, summed over all keys of a user (LiteLLM itself enforces
+# max_parallel_requests per key only). Enforced by littlessollm's ParallelLimitMiddleware: an initContainer pip-installs
+# litellm_parallel_limit_package from PyPI at every pod start and the proxy runs `uvicorn littlessollm.asgi:app`, plus a
+# `migrate` initContainer. The limit is litellm_users[].max_parallel_requests. Over the limit: 429 at once, no queue.
+# Keys without a user row and the master key stay unlimited. If the package cannot be installed or imported the pod
+# starts plain litellm WITHOUT the limit (WARN in the container log).
+# Turning it off again leaves the two extra initContainers behind (strategic merge): delete the Deployment, then re-run.
+litellm_parallel_limit_enabled: false
+# true = 503 when the limit lookup fails; false = request passes with a warning.
+litellm_parallel_limit_fail_closed: false
+litellm_parallel_limit_cache_seconds: 60
+litellm_parallel_limit_package: "littlessollm>=0.0.11"
+_litellm_start_script: |
+  #!/bin/sh
+  if [ -f /opt/lsso/littlessollm/asgi.py ] \
+     && PYTHONPATH="$PYTHONPATH:/opt/lsso" python3 -c 'import littlessollm.config, littlessollm.sso, littlessollm.auth, littlessollm.parallel_limit'; then
+    export PYTHONPATH="$PYTHONPATH:/opt/lsso"
+    exec python3 -m uvicorn littlessollm.asgi:app --host 0.0.0.0 --port {{ litellm_port }}
+  fi
+  echo "WARN: littlessollm not loadable, starting without the per-user parallel limit" >&2
+  exec litellm --config /app/config.yaml --port {{ litellm_port }}
+# api_auth defaults to on in littlessollm and needs an OIDC IdP.
+_litellm_idp_mapping:
+  api_auth:
+    enabled: false
+  parallel_limit:
+    enabled: "{{ litellm_parallel_limit_enabled | bool }}"
+    cache_seconds: "{{ litellm_parallel_limit_cache_seconds | int }}"
+    fail_closed: "{{ litellm_parallel_limit_fail_closed | bool }}"
+
 # Model list: each entry maps a model_name to a backend endpoint.
 # In-cluster SGLang entries use api_key _litellm_sglang_api_key ("none", or os.environ/SGLANG_API_KEY once sglang_api_key is set).
 # Sampling defaults are set per model here — LiteLLM passes them as request
@@ -432,10 +465,14 @@ litellm_callback_modules: []
 # Hermes / Honcho / Hindsight config moved to roles/k8s_infra/defaults/main/{hermes,honcho,hindsight}.yml
 # (those services moved to the k8s_infra role).
 
-# Admin API base for team/key provisioning (tasks/litellm.yml, tasks/litellm_vkey.yml).
+# Admin API base for user/team/key provisioning (tasks/litellm.yml, tasks/litellm_{user,team,vkey}.yml).
 # The external URL is used because the playbook runs on the control node, where
 # cluster-internal service DNS does not resolve.
 litellm_admin_url: "https://litellm.{{ dns_external_domain_suffix }}"
+
+_litellm_users_norm: >-
+  {{ litellm_users | default([], true) | select('string') | map('community.general.dict_kv', 'user') | list
+     + litellm_users | default([], true) | select('mapping') | list }}
 
 # Extra hostnames for the same LiteLLM service, e.g. a tenant alias such as
 # litellm.<tenant>.clients.example.com. Per entry the role creates a Certificate

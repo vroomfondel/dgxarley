@@ -279,7 +279,116 @@
             protocol: TCP
 
 
+- name: Create littlessollm mapping config and start script
+  when: litellm_parallel_limit_enabled | bool
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: "{{ item.name }}"
+        namespace: "{{ litellm_namespace }}"
+      data: "{{ item.data }}"
+  loop:
+    - name: litellm-idp-mapping
+      data:
+        idp-mapping.yaml: "{{ _litellm_idp_mapping | to_nice_yaml }}"
+    - name: litellm-start
+      data:
+        start.sh: "{{ _litellm_start_script }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Create litellm deployment
+  vars:
+    _litellm_pl: "{{ litellm_parallel_limit_enabled | bool }}"
+    _litellm_init_meteorjson:
+      name: install-meteorjson
+      image: "{{ litellm_image }}"
+      imagePullPolicy: Always
+      command: ["/bin/sh", "-c", "{{ lookup('ansible.builtin.file', role_path ~ '/files/litellm-install-meteorjson.sh') }}"]
+      env:
+        - name: MJ_PACKAGES
+          value: "{{ litellm_meteorjson_packages }}"
+        - name: MJ_TARGET
+          value: /opt/meteorjson
+      volumeMounts:
+        - name: meteorjson
+          mountPath: /opt/meteorjson
+    _litellm_init_littlessollm:
+      name: install-littlessollm
+      image: "{{ litellm_image }}"
+      imagePullPolicy: Always
+      command: ["/bin/sh", "-c", "{{ lookup('ansible.builtin.file', role_path ~ '/files/litellm-install-littlessollm.sh') }}"]
+      env:
+        - name: LSSO_PACKAGE
+          value: "{{ litellm_parallel_limit_package }}"
+        - name: LSSO_TARGET
+          value: /opt/lsso
+      volumeMounts:
+        - name: lsso
+          mountPath: /opt/lsso
+    # uvicorn littlessollm.asgi:app does not run the Prisma migrations.
+    _litellm_init_migrate:
+      name: migrate
+      image: "{{ litellm_image }}"
+      imagePullPolicy: Always
+      command: ["litellm", "--config", "/app/config.yaml", "--skip_server_startup"]
+      envFrom:
+        - secretRef:
+            name: litellm-env
+      volumeMounts:
+        - name: config
+          mountPath: /app/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: callbacks
+          mountPath: /app/callbacks
+          readOnly: true
+    _litellm_main_container:
+      name: litellm
+      image: "{{ litellm_image }}"
+      imagePullPolicy: Always
+      env: >-
+        {{ [{'name': 'PYTHONPATH', 'value': '/opt/meteorjson'}]
+           + ([{'name': 'FORWARDED_ALLOW_IPS', 'value': litellm_forwarded_allow_ips}] if litellm_forwarded_allow_ips | default('', true) | length > 0 else [])
+           + ([{'name': 'CONFIG_FILE_PATH', 'value': '/app/config.yaml'},
+               {'name': 'IDP_MAPPING_CONFIG', 'value': '/etc/litellm/idp-mapping.yaml'}] if _litellm_pl else []) }}
+      args: ["--config", "/app/config.yaml", "--port", "{{ litellm_port | string }}"]
+      ports:
+        - containerPort: "{{ litellm_port }}"
+          protocol: TCP
+      envFrom:
+        - secretRef:
+            name: litellm-env
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 2048Mi
+      readinessProbe:
+        httpGet:
+          path: /health/readiness
+          port: "{{ litellm_port }}"
+        initialDelaySeconds: 10
+        periodSeconds: 15
+      livenessProbe:
+        httpGet:
+          path: /health/liveliness
+          port: "{{ litellm_port }}"
+        initialDelaySeconds: 15
+        periodSeconds: 30
+      # LiteLLM resolves callbacks.<name> relative to the config.yaml directory
+      volumeMounts: >-
+        {{ [{'name': 'config', 'mountPath': '/app/config.yaml', 'subPath': 'config.yaml', 'readOnly': true},
+            {'name': 'callbacks', 'mountPath': '/app/callbacks', 'readOnly': true},
+            {'name': 'meteorjson', 'mountPath': '/opt/meteorjson', 'readOnly': true}]
+           + ([{'name': 'idp-mapping', 'mountPath': '/etc/litellm', 'readOnly': true},
+               {'name': 'lsso', 'mountPath': '/opt/lsso', 'readOnly': true},
+               {'name': 'start', 'mountPath': '/opt/start', 'readOnly': true}] if _litellm_pl else []) }}
   kubernetes.core.k8s:
     state: present
     definition:
@@ -307,7 +416,7 @@
             labels:
               app: litellm
             annotations:
-              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string) ~ litellm_meteorjson_packages ~ ((sglang_api_key | hash('sha256')) if (sglang_api_key | default('') | length) > 0 else '')) | hash('sha256') }}"
+              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string) ~ litellm_meteorjson_packages ~ ((litellm_parallel_limit_package ~ (_litellm_idp_mapping | string) ~ _litellm_start_script) if _litellm_pl else '') ~ ((sglang_api_key | hash('sha256')) if (sglang_api_key | default('') | length) > 0 else '')) | hash('sha256') }}"
               # LiteLLM Prometheus annotation scrape — only when metrics are ON and
               # /metrics is OPEN (auth off). With auth on, the annotation job can't
               # send a bearer, so a dedicated scrape_config in prometheus.yml takes
@@ -322,78 +431,17 @@
               options:
                 - name: ndots
                   value: "1"
-            initContainers:
-              - name: install-meteorjson
-                image: "{{ litellm_image }}"
-                imagePullPolicy: Always
-                command: ["/bin/sh", "-c", "{{ lookup('ansible.builtin.file', role_path ~ '/files/litellm-install-meteorjson.sh') }}"]
-                env:
-                  - name: MJ_PACKAGES
-                    value: "{{ litellm_meteorjson_packages }}"
-                  - name: MJ_TARGET
-                    value: /opt/meteorjson
-                volumeMounts:
-                  - name: meteorjson
-                    mountPath: /opt/meteorjson
+            initContainers: "{{ [_litellm_init_meteorjson] + ([_litellm_init_littlessollm, _litellm_init_migrate] if _litellm_pl else []) }}"
             containers:
-              - name: litellm
-                image: "{{ litellm_image }}"
-                imagePullPolicy: Always
-                env:
-                  - name: PYTHONPATH
-                    value: /opt/meteorjson
-                args:
-                  - "--config"
-                  - "/app/config.yaml"
-                  - "--port"
-                  - "{{ litellm_port | string }}"
-                ports:
-                  - containerPort: "{{ litellm_port }}"
-                    protocol: TCP
-                envFrom:
-                  - secretRef:
-                      name: litellm-env
-                resources:
-                  requests:
-                    cpu: 100m
-                    memory: 512Mi
-                  limits:
-                    cpu: "1"
-                    memory: 2048Mi
-                readinessProbe:
-                  httpGet:
-                    path: /health/readiness
-                    port: "{{ litellm_port }}"
-                  initialDelaySeconds: 10
-                  periodSeconds: 15
-                livenessProbe:
-                  httpGet:
-                    path: /health/liveliness
-                    port: "{{ litellm_port }}"
-                  initialDelaySeconds: 15
-                  periodSeconds: 30
-                volumeMounts:
-                  - name: config
-                    mountPath: /app/config.yaml
-                    subPath: config.yaml
-                    readOnly: true
-                  # LiteLLM resolves callbacks.<name> relative to the config.yaml directory
-                  - name: callbacks
-                    mountPath: /app/callbacks
-                    readOnly: true
-                  - name: meteorjson
-                    mountPath: /opt/meteorjson
-                    readOnly: true
+              - "{{ _litellm_main_container | combine({'command': ['/bin/sh', '/opt/start/start.sh'], 'args': []} if _litellm_pl else {}) }}"
             restartPolicy: Always
-            volumes:
-              - name: config
-                configMap:
-                  name: litellm-config
-              - name: callbacks
-                configMap:
-                  name: litellm-callbacks
-              - name: meteorjson
-                emptyDir: {}
+            volumes: >-
+              {{ [{'name': 'config', 'configMap': {'name': 'litellm-config'}},
+                  {'name': 'callbacks', 'configMap': {'name': 'litellm-callbacks'}},
+                  {'name': 'meteorjson', 'emptyDir': {}}]
+                 + ([{'name': 'idp-mapping', 'configMap': {'name': 'litellm-idp-mapping'}},
+                     {'name': 'lsso', 'emptyDir': {}},
+                     {'name': 'start', 'configMap': {'name': 'litellm-start'}}] if _litellm_pl else []) }}
 
 
 - name: Create litellm ip-allowlist middleware
@@ -701,31 +749,45 @@
 
 
 # ============================================================================
-# Teams and virtual keys (declarative, idempotent, no proxy restart)
+# Users, teams and virtual keys (declarative, idempotent, no proxy restart)
 # ============================================================================
-# Teams and keys live in the LiteLLM DB, not in config.yaml, so nothing here
-# touches the ConfigMap or the Deployment. Teams come from litellm_teams, keys
-# from litellm_virtual_keys (group_vars/all/main/litellm.yml). Keys are looked up
-# by key_alias via GET /key/list (GET /key/info?key_alias= ignores the alias and
-# always returns 404). A new key's sk-... token is stored once in the Secret
-# litellm-vkey-<alias>; existing keys are never rotated.
+# Users, teams and keys live in the LiteLLM DB, not in config.yaml, so nothing
+# here touches the ConfigMap or the Deployment. Schemas: group_vars/all/main/litellm.yml.
 # 0 or null for tpm_limit/rpm_limit/max_budget means unlimited (the value 0 is
 # never sent, LiteLLM would block all requests).
-- name: Provision LiteLLM teams and virtual keys
+- name: Provision LiteLLM users and teams
   when:
     - litellm_enabled | bool
-    - (litellm_teams | default([]) | length > 0) or (litellm_virtual_keys | default([]) | length > 0)
-  tags: [litellm, litellm_keys]
+    - (litellm_users | default([]) | length > 0) or (litellm_teams | default([]) | length > 0)
+  tags: [litellm, litellm_keys, litellm_teams]
   block:
-    - name: Wait for litellm readiness before provisioning teams and keys
+    - name: Wait for litellm readiness before provisioning users and teams
       ansible.builtin.uri:
         url: "{{ litellm_admin_url }}/health/readiness"
         status_code: 200
-      register: _litellm_ready_keys
-      until: _litellm_ready_keys.status == 200
+      register: _litellm_ready_teams
+      until: _litellm_ready_teams.status == 200
       retries: 60
       delay: 10
       check_mode: false
+
+    - name: Check litellm team and user declarations
+      ansible.builtin.assert:
+        that:
+          - litellm_teams | default([]) | map(attribute='team_alias') | list | unique | length == litellm_teams | default([]) | length
+          - _litellm_users_norm | map(attribute='user') | list | unique | length == _litellm_users_norm | length
+        fail_msg: "litellm_teams needs a unique team_alias per entry, litellm_users a unique user per entry"
+        quiet: true
+
+    - name: Provision litellm user
+      ansible.builtin.include_tasks:
+        file: litellm_user.yml
+        apply:
+          tags: [litellm, litellm_keys, litellm_teams]
+      loop: "{{ _litellm_users_norm }}"
+      loop_control:
+        loop_var: _user
+        label: "{{ _user.user }}"
 
     - name: Read existing litellm teams
       ansible.builtin.uri:
@@ -745,72 +807,34 @@
                   | zip(_litellm_team_list.json | selectattr('team_alias', 'string'))) }}
       no_log: true
 
-    - name: Create missing litellm teams
-      ansible.builtin.uri:
-        url: "{{ litellm_admin_url }}/team/new"
-        method: POST
-        headers:
-          Authorization: "Bearer {{ litellm_master_key }}"
-        body_format: json
-        body: >-
-          {{ {'team_alias': item.team_alias,
-              'models': item.models | default([], true),
-              'max_budget': (item.max_budget | default(0, true) | float) or none,
-              'budget_duration': item.budget_duration | default(none, true),
-              'tpm_limit': (item.tpm_limit | default(0, true) | int) or none,
-              'rpm_limit': (item.rpm_limit | default(0, true) | int) or none,
-              'metadata': item.metadata | default({}, true)}
-             | dict2items | rejectattr('value', 'none') | items2dict }}
-        status_code: 200
+    - name: Provision litellm team
+      ansible.builtin.include_tasks:
+        file: litellm_team.yml
+        apply:
+          tags: [litellm, litellm_keys, litellm_teams]
       loop: "{{ litellm_teams | default([]) }}"
       loop_control:
-        label: "{{ item.team_alias }}"
-      when:
-        - not ansible_check_mode
-        - item.team_alias not in _litellm_teams_by_alias
-      register: _litellm_team_created
-      no_log: true
+        loop_var: _team
+        label: "{{ _team.team_alias }}"
 
-    - name: Update litellm teams whose models, limits or metadata differ
+# Keys are looked up by key_alias via GET /key/list (GET /key/info?key_alias= ignores the alias and always returns 404).
+- name: Provision LiteLLM virtual keys
+  when:
+    - litellm_enabled | bool
+    - litellm_virtual_keys | default([]) | length > 0
+  tags: [litellm, litellm_keys]
+  block:
+    - name: Wait for litellm readiness before provisioning keys
       ansible.builtin.uri:
-        url: "{{ litellm_admin_url }}/team/update"
-        method: POST
-        headers:
-          Authorization: "Bearer {{ litellm_master_key }}"
-        body_format: json
-        body:
-          team_id: "{{ _t_ex.team_id }}"
-          models: "{{ item.models | default([], true) }}"
-          max_budget: "{{ _t_want.max_budget }}"
-          budget_duration: "{{ _t_want.budget_duration }}"
-          tpm_limit: "{{ _t_want.tpm_limit }}"
-          rpm_limit: "{{ _t_want.rpm_limit }}"
-          metadata: "{{ _t_ex.metadata | default({}, true) | combine(item.metadata | default({}, true)) }}"
+        url: "{{ litellm_admin_url }}/health/readiness"
         status_code: 200
-      vars:
-        _t_ex: "{{ _litellm_teams_by_alias[item.team_alias] | default({}) }}"
-        _t_want:
-          models: "{{ item.models | default([], true) | reject('equalto', 'all-proxy-models') | sort | list }}"
-          max_budget: "{{ (item.max_budget | default(0, true) | float) or none }}"
-          budget_duration: "{{ item.budget_duration | default(none, true) }}"
-          tpm_limit: "{{ (item.tpm_limit | default(0, true) | int) or none }}"
-          rpm_limit: "{{ (item.rpm_limit | default(0, true) | int) or none }}"
-        _t_have:
-          models: "{{ _t_ex.models | default([], true) | reject('equalto', 'all-proxy-models') | sort | list }}"
-          max_budget: "{{ (_t_ex.max_budget | default(0, true) | float) or none }}"
-          budget_duration: "{{ _t_ex.budget_duration | default(none, true) }}"
-          tpm_limit: "{{ (_t_ex.tpm_limit | default(0, true) | int) or none }}"
-          rpm_limit: "{{ (_t_ex.rpm_limit | default(0, true) | int) or none }}"
-      loop: "{{ litellm_teams | default([]) }}"
-      loop_control:
-        label: "{{ item.team_alias }}"
-      when:
-        - not ansible_check_mode
-        - item.team_alias in _litellm_teams_by_alias
-        - (_t_want != _t_have) or ((_t_ex.metadata | default({}, true) | combine(item.metadata | default({}, true))) != (_t_ex.metadata | default({}, true)))
-      no_log: true
+      register: _litellm_ready_keys
+      until: _litellm_ready_keys.status == 200
+      retries: 60
+      delay: 10
+      check_mode: false
 
-    - name: Read litellm teams again to resolve team_id
+    - name: Read litellm teams to resolve team_id
       ansible.builtin.uri:
         url: "{{ litellm_admin_url }}/team/list"
         headers:
@@ -828,23 +852,15 @@
                   | zip(_litellm_team_list_final.json | selectattr('team_alias', 'string') | map(attribute='team_id'))) }}
       no_log: true
 
-    - name: Show litellm team plan
-      ansible.builtin.debug:
-        msg: >-
-          team {{ item.team_alias }}:
-          {{ 'create' if item.team_alias not in _litellm_teams_by_alias else 'exists (updated only if models/limits/metadata differ)' }}
-      loop: "{{ litellm_teams | default([]) }}"
-      loop_control:
-        label: "{{ item.team_alias }}"
-
     - name: Check that every key references a known team
       ansible.builtin.assert:
         that:
           - >-
             item.team_alias | default('', true) == ''
             or item.team_alias in _litellm_team_ids
-            or item.team_alias in (litellm_teams | default([]) | map(attribute='team_alias') | list)
-        fail_msg: "litellm key {{ item.key_alias }}: team_alias {{ item.team_alias | default('') }} is neither in litellm_teams nor in LiteLLM"
+            or item.team_alias in (litellm_teams | default([]) | rejectattr('state', 'defined') | map(attribute='team_alias') | list)
+            or item.team_alias in (litellm_teams | default([]) | selectattr('state', 'defined') | rejectattr('state', 'equalto', 'absent') | map(attribute='team_alias') | list)
+        fail_msg: "litellm key {{ item.key_alias }}: team_alias {{ item.team_alias | default('') }} is neither a present team in litellm_teams nor in LiteLLM"
         quiet: true
       loop: "{{ litellm_virtual_keys | default([]) }}"
       loop_control:

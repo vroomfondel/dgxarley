@@ -1,0 +1,199 @@
+---
+# Per-team provisioning, included from litellm.yml with loop_var _team; the team is matched by team_alias.
+# Members always get role `user`: team admins are LiteLLM Enterprise-only.
+- name: Derive wanted litellm team spec for {{ _team.team_alias }}
+  ansible.builtin.set_fact:
+    _t_ex: "{{ _litellm_teams_by_alias[_team.team_alias] | default({}) }}"
+    _t_absent: "{{ (_team.state | default('present', true)) == 'absent' }}"
+    _t_manage_members: "{{ _team.members is defined and _team.members is not none }}"
+    _t_want:
+      models: "{{ _team.models | default([], true) | reject('equalto', 'all-proxy-models') | sort | list }}"
+      max_budget: "{{ (_team.max_budget | default(0, true) | float) or none }}"
+      budget_duration: "{{ _team.budget_duration | default(none, true) }}"
+      tpm_limit: "{{ (_team.tpm_limit | default(0, true) | int) or none }}"
+      rpm_limit: "{{ (_team.rpm_limit | default(0, true) | int) or none }}"
+    _t_member_specs: >-
+      {{ _team.members | default([], true) | select('string') | map('community.general.dict_kv', 'user') | list
+         + _team.members | default([], true) | select('mapping') | list }}
+
+- name: Read litellm team memberships of {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/info?team_id={{ _t_ex.team_id | urlencode }}"
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    status_code: 200
+  register: _litellm_team_info
+  check_mode: false
+  changed_when: false
+  when:
+    - _t_ex | length > 0
+    - _t_manage_members | bool
+    - not _t_absent | bool
+  no_log: true
+
+- name: Derive current litellm team spec for {{ _team.team_alias }}
+  ansible.builtin.set_fact:
+    _t_have:
+      models: "{{ _t_ex.models | default([], true) | reject('equalto', 'all-proxy-models') | sort | list }}"
+      max_budget: "{{ (_t_ex.max_budget | default(0, true) | float) or none }}"
+      budget_duration: "{{ _t_ex.budget_duration | default(none, true) }}"
+      tpm_limit: "{{ (_t_ex.tpm_limit | default(0, true) | int) or none }}"
+      rpm_limit: "{{ (_t_ex.rpm_limit | default(0, true) | int) or none }}"
+    _t_meta: "{{ _t_ex.metadata | default({}, true) | combine(_team.metadata | default({}, true)) }}"
+    _t_members_want: "{{ _t_member_specs | map(attribute='user') | unique | list }}"
+    # /team/new registers the caller (master key = `default_user_id`) as team admin.
+    _t_members_have: >-
+      {{ _t_ex.members_with_roles | default([], true) | selectattr('user_id', 'truthy') | map(attribute='user_id')
+         | reject('equalto', 'default_user_id') | list }}
+    _t_member_budgets: >-
+      {{ dict(_litellm_team_info.json.team_memberships | default([], true) | map(attribute='user_id')
+              | zip(_litellm_team_info.json.team_memberships | default([], true) | map(attribute='litellm_budget_table')))
+         if _litellm_team_info.json is defined else {} }}
+
+- name: Decide litellm team actions for {{ _team.team_alias }}
+  ansible.builtin.set_fact:
+    _t_action: >-
+      {{ ('delete' if _t_ex | length > 0 else 'noop') if _t_absent | bool
+         else 'create' if _t_ex | length == 0
+         else 'update' if (_t_want != _t_have) or (_t_meta != (_t_ex.metadata | default({}, true)))
+         else 'noop' }}
+    _t_sync_members: "{{ _t_manage_members | bool and not _t_absent | bool }}"
+    _t_add: "{{ _t_members_want | difference(_t_members_have) | sort if _t_manage_members | bool and not _t_absent | bool else [] }}"
+    _t_del: "{{ _t_members_have | difference(_t_members_want) | sort if _t_manage_members | bool and not _t_absent | bool else [] }}"
+
+- name: Show litellm team plan for {{ _team.team_alias }}
+  ansible.builtin.debug:
+    msg: >-
+      team {{ _team.team_alias }}: {{ _t_action }},
+      {{ 'add ' ~ _t_add ~ ', remove ' ~ _t_del if _t_sync_members | bool else 'members not managed' }}
+
+- name: Create litellm team {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/new"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body: >-
+      {{ (_t_want | combine({'team_alias': _team.team_alias,
+                             'team_id': _team.team_id | default(none, true),
+                             'models': _team.models | default([], true),
+                             'metadata': _team.metadata | default({}, true)}))
+         | dict2items | rejectattr('value', 'none') | items2dict }}
+    status_code: 200
+  register: _litellm_team_new
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _t_action == 'create'
+  no_log: true
+
+# null resets a limit to unlimited, so none values are sent here.
+- name: Update litellm team {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/update"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body: "{{ _t_want | combine({'team_id': _t_ex.team_id, 'models': _team.models | default([], true), 'metadata': _t_meta}) }}"
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _t_action == 'update'
+  no_log: true
+
+- name: Resolve team_id of litellm team {{ _team.team_alias }}
+  ansible.builtin.set_fact:
+    _t_id: "{{ _t_ex.team_id | default(_litellm_team_new.json.team_id | default('')) }}"
+
+# member_add creates a user_id that does not exist yet.
+- name: Add litellm team members to {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/member_add"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      team_id: "{{ _t_id }}"
+      member: "{{ _t_add | map('community.general.dict_kv', 'user_id') | map('combine', {'role': 'user'}) | list }}"
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _t_id | length > 0
+    - _t_add | length > 0
+  no_log: true
+
+# null clears a member limit again.
+- name: Set litellm team member limits in {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/member_update"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      team_id: "{{ _t_id }}"
+      user_id: "{{ _m.user }}"
+      max_budget_in_team: "{{ _mw.max_budget }}"
+      budget_duration: "{{ _mw.budget_duration }}"
+      tpm_limit: "{{ _mw.tpm_limit }}"
+      rpm_limit: "{{ _mw.rpm_limit }}"
+    status_code: 200
+  changed_when: true
+  loop: "{{ _t_member_specs if _t_sync_members | bool else [] }}"
+  loop_control:
+    loop_var: _m
+    label: "{{ _m.user }}"
+  vars:
+    _mh: "{{ _t_member_budgets[_m.user] | default({}, true) }}"
+    _mw:
+      max_budget: "{{ (_m.max_budget | default(0, true) | float) or none }}"
+      budget_duration: "{{ _m.budget_duration | default(none, true) }}"
+      tpm_limit: "{{ (_m.tpm_limit | default(0, true) | int) or none }}"
+      rpm_limit: "{{ (_m.rpm_limit | default(0, true) | int) or none }}"
+  when:
+    - not ansible_check_mode
+    - _t_id | length > 0
+    - >-
+      _mw != {'max_budget': (_mh.max_budget | default(0, true) | float) or none,
+              'budget_duration': _mh.budget_duration | default(none, true),
+              'tpm_limit': (_mh.tpm_limit | default(0, true) | int) or none,
+              'rpm_limit': (_mh.rpm_limit | default(0, true) | int) or none}
+
+- name: Remove litellm team members from {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/member_delete"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      team_id: "{{ _t_id }}"
+      user_id: "{{ _m }}"
+    status_code: 200
+  changed_when: true
+  loop: "{{ _t_del }}"
+  loop_control:
+    loop_var: _m
+  when: not ansible_check_mode
+  no_log: true
+
+- name: Delete litellm team {{ _team.team_alias }}
+  ansible.builtin.uri:
+    url: "{{ litellm_admin_url }}/team/delete"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ litellm_master_key }}"
+    body_format: json
+    body:
+      team_ids: ["{{ _t_ex.team_id }}"]
+    status_code: 200
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - _t_action == 'delete'
+  no_log: true

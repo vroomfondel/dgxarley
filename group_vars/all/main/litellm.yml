@@ -25,17 +25,35 @@ litellm_salt_key: "changeme-salt-key"
 litellm_ui_username: "admin"
 litellm_ui_password: "changeme"
 
-# LiteLLM teams and virtual keys, provisioned declaratively by
-# roles/k8s_dgx/tasks/litellm.yml (run with --tags litellm_keys; the proxy is not
-# restarted, teams and keys live in the LiteLLM DB).
+# LiteLLM users, teams and virtual keys, provisioned declaratively by
+# roles/k8s_dgx/tasks/litellm.yml (--tags litellm_teams = users + teams, --tags litellm_keys = all three; the proxy is
+# not restarted, everything lives in the LiteLLM DB). Undeclared users, teams and keys are never deleted.
 #
+# litellm_users: a user_id string or a dict, matched by `user` (taken verbatim, normally the login email). Created via
+# /user/new when missing (no key is generated); role and limits are updated via /user/update when they differ.
+#   user            user_id (required)
+#   user_email      only on create; defaults to `user` when that contains an @
+#   user_role       default internal_user
+#   max_budget, budget_duration, tpm_limit, rpm_limit
+#                   null or 0 = unlimited
+#   max_parallel_requests
+#                   parallel inference requests over all keys of the user, null or 0 = unlimited; stored always,
+#                   enforced only with litellm_parallel_limit_enabled (roles/k8s_dgx/defaults/main/litellm.yml)
+# Example: [alice@example.com, {user: bob@example.com, max_budget: 20, budget_duration: "30d"}]
+litellm_users: []
+
 # litellm_teams: one entry per team, matched by team_alias (required). Created via
 # /team/new when missing; an existing team is updated via /team/update only when
 # models, limits or metadata differ.
+#   team_id         optional fixed id, only used on create (LiteLLM generates one otherwise)
 #   models          list of model names the team may use; [] = all models
 #   max_budget, budget_duration, tpm_limit, rpm_limit
 #                   null or 0 = unlimited (0 is never sent to LiteLLM)
 #   metadata        free-form dict, merged into the existing metadata
+#   members         list of user_id strings or {user, max_budget, budget_duration, tpm_limit, rpm_limit} (limits of that
+#                   member inside this team). Key absent or null = membership is not managed. Once set, membership is
+#                   exact: members missing from the list are removed, including ones added in the UI; [] removes all.
+#   state           absent deletes the team; default present
 litellm_teams:
   - team_alias: "example-team"
     models: []
@@ -52,7 +70,7 @@ litellm_teams:
 # play only warns. Consumers read the Secret directly; nothing sensitive leaks into git.
 # Optional fields: team_alias (resolved to team_id; the key inherits the team's
 # models when models is []), user_id, models, max_budget, budget_duration,
-# tpm_limit, rpm_limit (null or 0 = unlimited), metadata (dict).
+# tpm_limit, rpm_limit, max_parallel_requests (null or 0 = unlimited), metadata (dict).
 # Optional `key:` (sk-..., vault only) creates the key with exactly that value instead of a generated one; used by entries that
 # other roles resolve by key_alias (crawl4ai_users[].litellm_key_alias). Ignored for an existing key (never rotated).
 # An existing key is updated via /key/update when team, models, limits or metadata differ.
