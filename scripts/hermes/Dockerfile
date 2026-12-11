@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
 # xomoxcc/hermes-agent-tools:<tag> — nousresearch/hermes-agent:<tag> plus the CLI tools the agent's terminal /
-# execute_code reach for (OCR, PDF, images, documents), and rootless package paths (micromamba, pip) for the rest.
+# execute_code reach for (OCR, PDF, images, documents, himalaya mail CLI), and rootless package paths (micromamba, pip) for the rest.
 #
 # The agent runs as the unprivileged `hermes` user (s6-setuidgid), so it can never apt-get at runtime; whatever it
 # needs routinely has to be in the image; micromamba and pip install into the persistent /opt/data.
@@ -16,6 +16,10 @@ ARG TARGETARCH
 ARG MICROMAMBA_VERSION=2.10.0-0
 ARG MICROMAMBA_SHA256_AMD64=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
 ARG MICROMAMBA_SHA256_ARM64=3bb56786e21b9b24024f599fe9185b4a59dc3f9f59937a42311ee583adbbb23c
+# Bundled hermes skill email/himalaya targets the 1.x CLI and config schema; v2+/v3 reject both.
+ARG HIMALAYA_VERSION=v1.2.0
+ARG HIMALAYA_SHA256_AMD64=e04e6382e3e664ef34b01afa1a2216113194a2975d2859727647b22d9b36d4e4
+ARG HIMALAYA_SHA256_ARM64=643020b220991fac67726f3be11310fcf806e757feadbbab3efbddd713597872
 
 USER root
 
@@ -41,6 +45,20 @@ RUN set -eu; \
     echo "${sha}  /usr/local/libexec/micromamba" | sha256sum -c -; \
     chmod 0755 /usr/local/libexec/micromamba
 
+RUN set -eu; \
+    case "${TARGETARCH:-amd64}" in \
+      amd64) arch=x86_64;  sha="${HIMALAYA_SHA256_AMD64}" ;; \
+      arm64) arch=aarch64; sha="${HIMALAYA_SHA256_ARM64}" ;; \
+      *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL --retry 3 -o "$tmp/himalaya.tgz" \
+      "https://github.com/pimalaya/himalaya/releases/download/${HIMALAYA_VERSION}/himalaya.${arch}-linux.tgz"; \
+    echo "${sha}  $tmp/himalaya.tgz" | sha256sum -c -; \
+    tar -xzf "$tmp/himalaya.tgz" -C "$tmp" himalaya; \
+    install -m 0755 "$tmp/himalaya" /usr/local/bin/himalaya; \
+    rm -rf "$tmp"
+
 COPY --chmod=0755 micromamba-wrapper.sh /usr/local/bin/micromamba
 COPY --chmod=0755 no-root-hint.sh /usr/local/sbin/apt-get
 COPY --chmod=0755 no-root-hint.sh /usr/local/sbin/apt
@@ -61,7 +79,8 @@ RUN set -eu; \
       | grep -v -E '^(-e |#)|@ file:' > /usr/local/share/hermes-pip/constraints.txt
 
 ENV MAMBA_ROOT_PREFIX=/opt/data/.micromamba
-ENV PATH="${PATH}:/opt/data/.micromamba/bin"
+# /opt/data/.local/bin holds the console scripts the pip shim links (pip-wrapper.sh relink_bins).
+ENV PATH="${PATH}:/opt/data/.local/bin:/opt/data/.micromamba/bin"
 
-RUN tesseract --list-langs && ocrmypdf --version && pdftoppm -v && micromamba --version && \
+RUN tesseract --list-langs && ocrmypdf --version && pdftoppm -v && micromamba --version && himalaya --version && \
     /opt/hermes/.venv/bin/python -c 'import hermes_user_site' && test -s /usr/local/share/hermes-pip/constraints.txt
