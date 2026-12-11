@@ -306,7 +306,7 @@ fi
 # sglang's `except ImportError`). sglang imports tilelang itself LATER (after
 # flashinfer), so the indexer fallback is not ours to bootstrap. Guarded: a
 # broken kernel just falls through to stock flash_mla. Idempotent (also written
-# by dockerfile-dsv4-flashmla.patch on rebuilt images). See UPSTREAM_DSV4_BUGS.md §7.
+# by the DSV4 flashmla step of scripts/container-build/Dockerfile.sglang-nightly on rebuilt images). See UPSTREAM_DSV4_BUGS.md §7.
 DSV4_DP="/usr/local/lib/python3.12/dist-packages"
 if [ -d "$DSV4_DP/deepseek_v4_kernel" ]; then
   cat > "$DSV4_DP/dsv4_autopatch.py" <<'DSV4_AUTOPATCH_EOF'
