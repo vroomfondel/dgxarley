@@ -9,21 +9,29 @@ display-name = {{ a.display_name | to_json }}
 {% endif %}
 default = {{ a.default | string | lower }}
 
+{% if a.backend == 'imap' %}
 backend.type = "imap"
-backend.host = {{ a.imap_host | to_json }}
-backend.port = {{ a.imap_port }}
-backend.encryption.type = "{{ a.imap_encryption }}"
-backend.login = {{ a.login | to_json }}
+backend.host = {{ a.imap.host | to_json }}
+backend.port = {{ a.imap.port }}
+backend.encryption.type = "{{ a.imap.encryption }}"
+backend.login = {{ a.imap.login | to_json }}
 backend.auth.type = "password"
-backend.auth.raw = {{ a.password | to_json }}
+backend.auth.raw = {{ a.imap.password | to_json }}
 
+{% endif %}
+{% if a.send_backend == 'smtp' %}
 message.send.backend.type = "smtp"
-message.send.backend.host = {{ a.smtp_host | to_json }}
-message.send.backend.port = {{ a.smtp_port }}
-message.send.backend.encryption.type = "{{ a.smtp_encryption }}"
-message.send.backend.login = {{ a.login | to_json }}
+message.send.backend.host = {{ a.smtp.host | to_json }}
+message.send.backend.port = {{ a.smtp.port }}
+message.send.backend.encryption.type = "{{ a.smtp.encryption }}"
+message.send.backend.login = {{ a.smtp.login | to_json }}
 message.send.backend.auth.type = "password"
-message.send.backend.auth.raw = {{ a.password | to_json }}
+message.send.backend.auth.raw = {{ a.smtp.password | to_json }}
+{% else %}
+{# himalaya runs the command through a shell, so $NODE_IP / $<RELAY>_IP expand. #}
+message.send.backend.type = "sendmail"
+message.send.backend.cmd = {{ a.sendmail.cmd | to_json }}
+{% endif %}
 message.send.save-copy = {{ a.save_copy | string | lower }}
 
 {% for k, v in a.folder_aliases | dictsort %}

@@ -16,106 +16,205 @@ _spec.loader.exec_module(hermes_himalaya)
 
 from ansible.errors import AnsibleFilterError  # type: ignore[import-untyped]  # noqa: E402
 
+RELAYS = {"k3smaster": "10.87.2.10"}
 
-def account(**over: Any) -> dict[str, Any]:
+
+def imap_smtp(**over: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "name": "own",
         "email": "alice@own.example",
-        "password": "pw",
-        "imap_host": "imap.own.example",
-        "smtp_host": "smtp.own.example",
+        "backend": "imap",
+        "imap": {"host": "imap.own.example", "password": "pw"},
+        "send_backend": "smtp",
+        "smtp": {"host": "smtp.own.example", "password": "pw"},
     }
     base.update(over)
     return base
 
 
-def user(**over: Any) -> dict[str, Any]:
-    base: dict[str, Any] = {"username": "alice", "enabled": True, "email": {"password": "agent-pw"}}
+def send_only(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "name": "privat",
+        "email": "jst@example.org",
+        "backend": "none",
+        "send_backend": "sendmail",
+        "sendmail": {"host": "k3smaster"},
+    }
     base.update(over)
     return base
 
 
+def user(*accounts: Any, **over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {"username": "alice", "enabled": True, "email": {"password": "agent-pw"}}
+    if accounts:
+        base["himalaya"] = {"accounts": list(accounts)}
+    base.update(over)
+    return base
+
+
+def resolve(u: dict[str, Any], relays: dict[str, str] | None = None) -> dict[str, Any]:
+    result: dict[str, Any] = hermes_himalaya.resolve_himalaya(u, RELAYS if relays is None else relays)
+    return result
+
+
+def _without(d: dict[str, Any], key: str) -> dict[str, Any]:
+    return {k: v for k, v in d.items() if k != key}
+
+
 def test_no_block_is_off_and_email_untouched() -> None:
     u = user()
-    r = hermes_himalaya.resolve_himalaya(u)
+    r = resolve(u)
     assert r["himalaya"] == {"enabled": False, "accounts": []}
     assert r["email"] == u["email"]
     assert "himalaya" not in u, "input not mutated"
 
 
-def test_defaults_and_overrides() -> None:
-    r = hermes_himalaya.resolve_himalaya(
-        user(
-            himalaya={
-                "accounts": [
-                    account(),
-                    account(
-                        name="work",
-                        email="a@work.example",
-                        login="alice",
-                        display_name="Alice",
-                        imap_port=143,
-                        smtp_port=465,
-                        imap_encryption="none",
-                        default="true",
-                        save_copy=False,
-                        folder_aliases={"sent": "Gesendet"},
-                    ),
-                ]
-            }
-        )
-    )
-    assert r["himalaya"]["enabled"] is True
-    own, work = r["himalaya"]["accounts"]
-    assert own == {
+def test_imap_smtp_defaults() -> None:
+    (a,) = resolve(user(imap_smtp()))["himalaya"]["accounts"]
+    assert a == {
         "name": "own",
         "email": "alice@own.example",
-        "login": "alice@own.example",
-        "password": "pw",
         "display_name": "",
-        "imap_host": "imap.own.example",
-        "imap_port": 993,
-        "imap_encryption": "tls",
-        "smtp_host": "smtp.own.example",
-        "smtp_port": 587,
-        "smtp_encryption": "start-tls",
-        "default": False,
+        "default": True,
         "save_copy": True,
         "folder_aliases": {"inbox": "INBOX"},
+        "backend": "imap",
+        "imap": {
+            "host": "imap.own.example",
+            "port": 993,
+            "encryption": "tls",
+            "login": "alice@own.example",
+            "password": "pw",
+        },
+        "send_backend": "smtp",
+        "smtp": {
+            "host": "smtp.own.example",
+            "port": 587,
+            "encryption": "start-tls",
+            "login": "alice@own.example",
+            "password": "pw",
+        },
+        "sendmail": None,
     }
-    assert work["login"] == "alice"
-    assert (work["imap_port"], work["imap_encryption"]) == (143, "none")
-    assert (work["smtp_port"], work["smtp_encryption"]) == (465, "tls")
-    assert work["default"] is True
-    assert work["save_copy"] is False
-    assert work["folder_aliases"] == {"inbox": "INBOX", "sent": "Gesendet"}
+
+
+def test_imap_smtp_overrides() -> None:
+    a, b = resolve(
+        user(
+            imap_smtp(),
+            imap_smtp(
+                name="work",
+                email="a@work.example",
+                display_name="Alice",
+                default="true",
+                save_copy=False,
+                folder_aliases={"sent": "Gesendet"},
+                imap={"host": "imap.w", "port": 143, "encryption": "none", "login": "alice", "password": "x"},
+                smtp={"host": "smtp.w", "port": 465, "login": "alice", "password": "y"},
+            ),
+        )
+    )["himalaya"]["accounts"]
+    assert a["default"] is False and b["default"] is True
+    assert (b["imap"]["port"], b["imap"]["encryption"], b["imap"]["login"]) == (143, "none", "alice")
+    assert (b["smtp"]["port"], b["smtp"]["encryption"]) == (465, "tls")
+    assert b["save_copy"] is False
+    assert b["folder_aliases"] == {"inbox": "INBOX", "sent": "Gesendet"}
+
+
+def test_send_only_via_named_relay() -> None:
+    (a,) = resolve(user(send_only(display_name="J")))["himalaya"]["accounts"]
+    assert (a["backend"], a["imap"], a["smtp"], a["save_copy"]) == ("none", None, None, False)
+    assert a["sendmail"] == {
+        "host": "k3smaster",
+        "port": 25,
+        "encryption": "none",
+        "cmd": "msmtp --host=$K3SMASTER_IP --port=25 --tls=off --auth=off --from=jst@example.org --read-recipients",
+    }
+
+
+def test_send_only_via_node() -> None:
+    (a,) = resolve(user(send_only(sendmail={"host": "node"})))["himalaya"]["accounts"]
+    assert a["sendmail"]["cmd"].startswith("msmtp --host=$NODE_IP --port=25 --tls=off ")
+
+
+def test_sendmail_other_host_quoted_and_tls() -> None:
+    (a,) = resolve(
+        user(send_only(email="o'brien@x.example", sendmail={"host": "relay.example; rm -rf /", "port": 587}))
+    )["himalaya"]["accounts"]
+    assert a["sendmail"]["cmd"] == (
+        "msmtp --host='relay.example; rm -rf /' --port=587 --tls=on --tls-starttls=on --auth=off"
+        " --from='o'\"'\"'brien@x.example' --read-recipients"
+    )
+    (b,) = resolve(user(send_only(sendmail={"host": "node", "encryption": "tls", "port": 465})))["himalaya"]["accounts"]
+    assert "--port=465 --tls=on --tls-starttls=off" in b["sendmail"]["cmd"]
+
+
+def test_without_relay_map_a_name_is_a_plain_host() -> None:
+    (a,) = resolve(user(send_only()), {})["himalaya"]["accounts"]
+    assert a["sendmail"]["cmd"].startswith("msmtp --host=k3smaster --port=25 --tls=on --tls-starttls=on ")
+
+
+def test_imap_with_sendmail() -> None:
+    account = _without(imap_smtp(send_backend="sendmail", sendmail={"host": "node"}), "smtp")
+    (a,) = resolve(user(account))["himalaya"]["accounts"]
+    assert a["imap"]["host"] == "imap.own.example" and a["save_copy"] is True and a["smtp"] is None
 
 
 def test_first_account_becomes_default() -> None:
-    r = hermes_himalaya.resolve_himalaya(user(himalaya={"accounts": [account(), account(name="b")]}))
+    r = resolve(user(imap_smtp(), send_only()))
     assert [a["default"] for a in r["himalaya"]["accounts"]] == [True, False]
 
 
 def test_independent_of_email_gateway() -> None:
-    no_email = user(himalaya={"accounts": [account()]})
+    no_email = user(send_only())
     del no_email["email"]
-    assert hermes_himalaya.resolve_himalaya(no_email)["himalaya"]["enabled"] is True
-    gateway_off = user(email={"enabled": False}, himalaya={"accounts": [account()]})
-    assert hermes_himalaya.resolve_himalaya(gateway_off)["himalaya"]["enabled"] is True
+    assert resolve(no_email)["himalaya"]["enabled"] is True
+    assert resolve(user(send_only(), email={"enabled": False}))["himalaya"]["enabled"] is True
 
 
 @pytest.mark.parametrize(
     "u",
     [
-        user(himalaya={"enabled": False, "accounts": [account()]}),
-        user(himalaya={"enabled": "false", "accounts": [account()]}),
+        user(himalaya={"enabled": False, "accounts": [send_only()]}),
+        user(himalaya={"enabled": "false", "accounts": [send_only()]}),
         user(enabled=False, himalaya={"accounts": "not validated"}),
         user(himalaya={"accounts": []}),
     ],
 )
 def test_off(u: dict[str, Any]) -> None:
-    assert hermes_himalaya.resolve_himalaya(u)["himalaya"]["accounts"] == []
-    assert hermes_himalaya.resolve_himalaya(u)["himalaya"]["enabled"] is False
+    r = resolve(u)["himalaya"]
+    assert (r["enabled"], r["accounts"]) == (False, [])
+
+
+@pytest.mark.parametrize(
+    ("account", "message"),
+    [
+        (_without(send_only(), "backend"), "backend: must be one of"),
+        (send_only(backend="pop3"), "backend: must be one of"),
+        (_without(send_only(), "send_backend"), "send_backend: must be one of"),
+        (send_only(backend="imap"), "imap must be a mapping"),
+        (_without(imap_smtp(), "smtp"), "smtp must be a mapping"),
+        (_without(send_only(), "sendmail"), "sendmail must be a mapping"),
+        (send_only(imap={"host": "x", "password": "y"}), "block 'imap' given but not selected"),
+        (send_only(smtp={"host": "x", "password": "y"}), "block 'smtp' given but not selected"),
+        (imap_smtp(sendmail={"host": "node"}), "block 'sendmail' given but not selected"),
+        (imap_smtp(imap={"host": "x"}), "imap: password missing"),
+        (imap_smtp(smtp={"password": "x"}), "smtp: host missing"),
+        (imap_smtp(smtp={"host": "x", "password": "y", "typo": 1}), "smtp: unknown keys"),
+        (send_only(sendmail={"host": "node", "password": "x"}), "sendmail: unknown keys"),
+        (send_only(sendmail={"host": "node", "encryption": "ssl"}), "must be one of"),
+        (send_only(sendmail={"host": "node", "port": "x"}), "not a number"),
+        (send_only(save_copy=True), "save_copy needs backend: imap"),
+        (send_only(name="Bad Name"), "must match"),
+        (send_only(email=""), "email missing"),
+        (send_only(typo=1), "unknown keys"),
+        (send_only(folder_aliases=["x"]), "folder_aliases must be a mapping"),
+        ("privat", "must be a mapping"),
+    ],
+)
+def test_account_errors(account: Any, message: str) -> None:
+    with pytest.raises(AnsibleFilterError, match=message):
+        resolve(user(account))
 
 
 @pytest.mark.parametrize(
@@ -123,27 +222,41 @@ def test_off(u: dict[str, Any]) -> None:
     [
         ("x", "must be a mapping"),
         ({"accounts": "own"}, "must be a list"),
-        ({"accounts": ["own"]}, "must be a mapping"),
-        ({"accounts": [account(), account()]}, "used twice"),
-        ({"accounts": [account(name="Bad Name")]}, "must match"),
-        ({"accounts": [account(password="")]}, "password missing"),
-        ({"accounts": [account(imap_host=None)]}, "imap_host missing"),
-        ({"accounts": [account(smtp_encryption="ssl")]}, "must be one of"),
-        ({"accounts": [account(imap_port="x")]}, "not a number"),
-        ({"accounts": [account(typo=1)]}, "unknown keys"),
-        ({"accounts": [account(folder_aliases=["x"])]}, "folder_aliases must be a mapping"),
-        ({"accounts": [account(default=True), account(name="b", default=True)]}, "more than one default"),
+        ({"accounts": [send_only(), send_only()]}, "used twice"),
+        ({"accounts": [send_only(default=True), send_only(name="b", default=True)]}, "more than one default"),
     ],
 )
-def test_errors(himalaya: Any, message: str) -> None:
+def test_block_errors(himalaya: Any, message: str) -> None:
     with pytest.raises(AnsibleFilterError, match=message):
-        hermes_himalaya.resolve_himalaya(user(himalaya=himalaya))
+        resolve(user(himalaya=himalaya))
+
+
+@pytest.mark.parametrize(
+    ("relays", "message"),
+    [
+        ({"k3smaster": ""}, "has no address"),
+        ({"node": "1.2.3.4"}, "reserved"),
+        ({"k3s-master": "1.2.3.4"}, "must match"),
+        ({"1k": "1.2.3.4"}, "must match"),
+    ],
+)
+def test_relay_host_errors(relays: dict[str, str], message: str) -> None:
+    with pytest.raises(AnsibleFilterError, match=message):
+        resolve(user(), relays)
+    with pytest.raises(AnsibleFilterError, match=message):
+        hermes_himalaya.hermes_himalaya_relay_env(relays)
+
+
+def test_relay_env() -> None:
+    assert hermes_himalaya.hermes_himalaya_relay_env({"k3smaster": "10.87.2.10", "backup_mx": "10.0.0.9"}) == [
+        {"name": "BACKUP_MX_IP", "value": "10.0.0.9"},
+        {"name": "K3SMASTER_IP", "value": "10.87.2.10"},
+    ]
+    assert hermes_himalaya.hermes_himalaya_relay_env(None) == []
 
 
 def test_list_filter() -> None:
-    assert [
-        u["himalaya"]["enabled"]
-        for u in hermes_himalaya.hermes_resolve_himalaya([user(), user(himalaya={"accounts": [account()]})])
-    ] == [False, True]
+    users = [user(), user(send_only())]
+    assert [u["himalaya"]["enabled"] for u in hermes_himalaya.hermes_resolve_himalaya(users, RELAYS)] == [False, True]
     with pytest.raises(AnsibleFilterError):
         hermes_himalaya.hermes_resolve_himalaya("nope")

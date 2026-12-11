@@ -446,6 +446,15 @@ spec:
 {% if _himalaya %}
             - name: HIMALAYA_CONFIG
               value: "/opt/himalaya/config.toml"
+            # himalaya sendmail.host node / named relays (hermes_himalaya_relay_hosts): Postfix relaying by source address.
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+{% for e in hermes_himalaya_relay_hosts | default({}) | hermes_himalaya_relay_env %}
+            - name: {{ e.name }}
+              value: {{ e.value | to_json }}
+{% endfor %}
 {% endif %}
             # Unset, the dashboard Files page locks to /opt/data (web_server_files.py _managed_files_policy).
             - name: HERMES_DASHBOARD_FILES_ROOT
@@ -670,6 +679,15 @@ spec:
 {% if _himalaya %}
             - name: HIMALAYA_CONFIG
               value: "/opt/himalaya/config.toml"
+            # himalaya sendmail.host node / named relays (hermes_himalaya_relay_hosts): Postfix relaying by source address.
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+{% for e in hermes_himalaya_relay_hosts | default({}) | hermes_himalaya_relay_env %}
+            - name: {{ e.name }}
+              value: {{ e.value | to_json }}
+{% endfor %}
 {% endif %}
             # Image bakes HERMES_WRITE_SAFE_ROOT=/opt/data; agent/file_safety.py denies writes outside it (os.pathsep list).
             - name: HERMES_WRITE_SAFE_ROOT

@@ -15,7 +15,7 @@
 - name: Filter enabled hermes users
   tags: [hermes_tenant]
   ansible.builtin.set_fact:
-    _hermes_active_users: "{{ hermes_users | hermes_resolve_email(hermes_mail_settings) | hermes_resolve_himalaya | selectattr('enabled', 'true') | list }}"
+    _hermes_active_users: "{{ hermes_users | hermes_resolve_email(hermes_mail_settings) | hermes_resolve_himalaya(hermes_himalaya_relay_hosts) | selectattr('enabled', 'true') | list }}"
 
 # enabled: false only stops a user: existing Deployments go to 0 replicas, nothing is rendered, created or deleted.
 - name: Find Deployments of disabled hermes users

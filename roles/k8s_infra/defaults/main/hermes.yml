@@ -56,6 +56,13 @@ hermes_mail_settings:
   # Tolerates an overlay whose hermes: dict (hash_behaviour=replace) carries no email section.
   enabled_default: "{{ (hermes.email | default({})).enabled_default | default(true) }}"
 
+# Named SMTP relays for hermes_users[*].himalaya.accounts[*].sendmail.host: port 25, no TLS, no
+# login. The relay must accept the pod by source address; hermes pods run on k3smaster, so its Postfix does.
+# Each name becomes container env <NAME>_IP (k3smaster -> $K3SMASTER_IP), referenced by the msmtp command line.
+# Names match [a-z][a-z0-9_]*; `node` (the pod's own node, $NODE_IP) is built in and reserved.
+hermes_himalaya_relay_hosts:
+  k3smaster: "{{ k3smasterip }}"
+
 # === Hermes skills ===
 # Users with `skills_enabled: true` get skills installed at pod start by the init-skills initContainer into
 # $HERMES_HOME/skills/<name> and into the skills dir of every profile ($HERMES_HOME/profiles/<p>/skills/<name>).
@@ -364,13 +371,17 @@ hermes:
 #               enabled?,       (default true; false keeps the accounts but deploys no config)
 #               accounts?: [{
 #                   name,       ([a-z0-9][a-z0-9_-]*, himalaya account name)
-#                   email, password, imap_host, smtp_host,
-#                   login?,     (default email)
+#                   email,
 #                   display_name?,
-#                   imap_port?, smtp_port?,  (default 993 / 587)
-#                   imap_encryption?, smtp_encryption?,  (tls|start-tls|none; default tls on 993/465, else start-tls)
+#                   backend,    (reading: imap | none)
+#                   send_backend,  (smtp | sendmail; sendmail = msmtp without login, himalaya's SMTP client needs AUTH)
+#                   imap?: { host, password, port? (993), encryption? (tls on 993, else start-tls), login? (email) },
+#                   smtp?: { host, password, port? (587), encryption? (tls on 465, else start-tls), login? (email) },
+#                   sendmail?: { host, port? (25), encryption? (none for relay hosts, else start-tls) },
+#                               (host: node = Postfix of the pod's own node, or a name from hermes_himalaya_relay_hosts
+#                               such as k3smaster; only the block of the selected backend may be present)
 #                   default?,   (one account at most; default: the first)
-#                   save_copy?, (default true: sent mail is stored in the sent folder)
+#                   save_copy?, (default true with backend imap: sent mail is stored in the sent folder; needs imap)
 #                   folder_aliases?  (e.g. {sent: "Gesendet", drafts: "Entwürfe"}; inbox preset)
 #               }]
 #           },
