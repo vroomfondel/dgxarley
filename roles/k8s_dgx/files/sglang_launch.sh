@@ -848,6 +848,8 @@ if [ -n "$SGLANG_CHAT_TEMPLATE_KWARGS" ] && [ "$SGLANG_CHAT_TEMPLATE_KWARGS" != 
          "LiteLLM extra_body still carries it for proxied requests."
   fi
 fi
+# Liveness probe hits /health; a 1-token generation there would never answer inside the 1s probe timeout.
+export SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION="${SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION:-false}"
 # Enable custom logit processors (required for per-request thinking_budget via
 # Qwen3ThinkingBudgetLogitProcessor). Safe to always enable — no-op if unused.
 args+=(--enable-custom-logit-processor)

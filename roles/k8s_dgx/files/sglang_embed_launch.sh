@@ -130,6 +130,9 @@ if [ "${SGLANG_ENABLE_METRICS:-false}" = "true" ]; then
   args+=(--enable-metrics)
 fi
 
+# Liveness probe hits /health; a 1-token generation there would never answer inside the 1s probe timeout.
+export SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION="${SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION:-false}"
+
 # Echo the exact launch command to stdout (Loki-captured), same convention as
 # the generation launcher.
 printf '=== sglang EMBED launch command (%d args) ===\n' "${#args[@]}"

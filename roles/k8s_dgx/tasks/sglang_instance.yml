@@ -612,7 +612,7 @@
 # Startup ordering: Workers MUST be deployed before head.
 # At the NCCL/PyTorch level, the head (rank 0) hosts the TCP rendezvous server
 # and workers (rank 1..N) connect as clients with exponential backoff retries.
-# However, the head has a startupProbe on /v1/models which only passes after the
+# However, the head has a readinessProbe on /ready which only passes after the
 # model is fully loaded — and model loading requires ALL nodes to be connected
 # (tensor parallelism). If workers waited for the head to be Ready, it would
 # deadlock: head can't become Ready without workers, workers won't start without
@@ -1224,13 +1224,15 @@
                   privileged: true
                 readinessProbe:
                   httpGet:
-                    path: /v1/models
+                    # Exempt from --api-key; 503 while starting, shutting down, paused or UnHealthy.
+                    path: /ready
                     port: "{{ inst.port }}"
                   periodSeconds: 15
                   failureThreshold: 3
                 livenessProbe:
                   httpGet:
-                    path: /v1/models
+                    # Exempt from --api-key; no generation (launch.sh), 503 only while starting or shutting down.
+                    path: /health
                     port: "{{ inst.port }}"
                   # 1h startup grace (3600 + 3×30s ≈ 61 min): a COLD per-node JuiceFS
                   # blockcache pulls the big NVFP4 checkpoints (e.g. glm-5.2-reap-504B,
