@@ -31,6 +31,8 @@ import aiohttp
 # Read SGLang endpoint from environment (set via pipelines-config ConfigMap).
 # Fallback to a sensible cluster-internal default.
 _DEFAULT_SGLANG_URL: str = os.environ.get("SGLANG_API_BASE_URL", "http://localhost:8000/v1")
+# Bearer for SGLang --api-key (pipelines-sglang Secret); kept out of the valves so the UI never shows it.
+_SGLANG_API_KEY: str = os.environ.get("SGLANG_API_KEY", "")
 
 _DEFAULT_SELF_REFLECTION_ENABLED: bool = os.environ.get("SELF_REFLECTION_ENABLED", "false").lower() in (
     "true",
@@ -428,7 +430,10 @@ class Pipeline:
                         "temperature": self.valves.temperature,
                         "chat_template_kwargs": {"enable_thinking": False},
                     },
-                    headers={"Content-Type": "application/json"},
+                    headers={
+                        "Content-Type": "application/json",
+                        **({"Authorization": f"Bearer {_SGLANG_API_KEY}"} if _SGLANG_API_KEY else {}),
+                    },
                     timeout=aiohttp.ClientTimeout(total=300),
                 ) as resp:
                     if resp.status == 200:

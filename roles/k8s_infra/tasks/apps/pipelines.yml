@@ -18,6 +18,21 @@
         SELF_REFLECTION_ENABLED: "{{ openwebui_self_reflection_enabled | default(false) | string }}"
   when: pipelines_enabled
 
+- name: Create pipelines-sglang Secret
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: pipelines-sglang
+        namespace: "{{ openwebui_namespace }}"
+      type: Opaque
+      stringData:
+        SGLANG_API_KEY: "{{ sglang_api_key | default('') }}"
+  no_log: true
+  when: pipelines_enabled
+
 - name: Create pipelines-seed ConfigMap
   kubernetes.core.k8s:
     state: present
@@ -61,6 +76,8 @@
           metadata:
             labels:
               app: pipelines
+            annotations:
+              checksum/sglang-key: "{{ (sglang_api_key | default('')) | hash('sha256') }}"
           spec:
             restartPolicy: Always
             dnsConfig:
@@ -97,6 +114,8 @@
                 envFrom:
                   - configMapRef:
                       name: pipelines-config
+                  - secretRef:
+                      name: pipelines-sglang
                 env:
                   - name: NODE_IP
                     valueFrom:
@@ -204,5 +223,14 @@
     api_version: v1
     kind: ConfigMap
     name: pipelines-config
+    namespace: "{{ openwebui_namespace }}"
+  when: not pipelines_enabled
+
+- name: Remove pipelines-sglang Secret
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: Secret
+    name: pipelines-sglang
     namespace: "{{ openwebui_namespace }}"
   when: not pipelines_enabled

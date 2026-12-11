@@ -57,10 +57,21 @@
 # openwebui_connections_openai_keys (vault). Set each entry to a LiteLLM
 # virtual-key sk-... token (or the master_key for admin usage).
 
+- name: Reset OpenWebUI connection-key accumulator
+  set_fact:
+    _conn_keys: []
+
+# In-cluster SGLang URLs get sglang_api_key once it is set; every other URL keeps its positional vault key.
+- name: Resolve OpenWebUI connection keys
+  set_fact:
+    _conn_keys: "{{ _conn_keys + [sglang_api_key if ((sglang_api_key | default('') | length) > 0 and item.0 is search('^https?://sglang[a-z0-9-]*\\.' ~ sglang_namespace ~ '\\.svc')) else item.1] }}"
+  loop: "{{ openwebui_connections_openai | zip_longest(openwebui_connections_openai_keys, fillvalue='') | list }}"
+  no_log: true
+
 - name: Build OpenAI connection URLs and keys
   set_fact:
     _openai_urls: "{{ openwebui_connections_openai + (pipelines_enabled | ternary([_pipelines_url], [])) }}"
-    _openai_keys: "{{ openwebui_connections_openai_keys + (pipelines_enabled | ternary([openwebui_secret_key], [])) }}"
+    _openai_keys: "{{ _conn_keys + (pipelines_enabled | ternary([openwebui_secret_key], [])) }}"
   vars:
     _pipelines_url: "http://pipelines.{{ openwebui_namespace }}.svc.cluster.local:{{ pipelines_port }}"
   no_log: true
