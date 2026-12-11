@@ -27,6 +27,7 @@
     - {api_version: v1, kind: ConfigMap, name: "{{ _td.prefix }}-wait-script"}
     - {api_version: v1, kind: ConfigMap, name: "{{ _td.prefix }}-model-download-script"}
     - {api_version: v1, kind: ConfigMap, name: "{{ _td.prefix }}-haproxy-config"}
+    - {api_version: v1, kind: Secret, name: "{{ _td.prefix }}-api-key"}
   loop_control:
     label: "{{ item.kind }}/{{ item.name }}"
 

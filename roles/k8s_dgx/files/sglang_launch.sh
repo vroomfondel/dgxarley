@@ -850,6 +850,10 @@ if [ -n "$SGLANG_CHAT_TEMPLATE_KWARGS" ] && [ "$SGLANG_CHAT_TEMPLATE_KWARGS" != 
 fi
 # Liveness probe hits /health; a 1-token generation there would never answer inside the 1s probe timeout.
 export SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION="${SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION:-false}"
+# --api-key gates every route except /health*, /ready*, /metrics*.
+if [ -n "${SGLANG_API_KEY:-}" ]; then
+  args+=(--api-key "$SGLANG_API_KEY")
+fi
 # Enable custom logit processors (required for per-request thinking_budget via
 # Qwen3ThinkingBudgetLogitProcessor). Safe to always enable — no-op if unused.
 args+=(--enable-custom-logit-processor)
@@ -869,8 +873,12 @@ env | grep -E '^(SGLANG_|NCCL_|FLASHINFER_|TORCH(_|INDUCTOR_)|CUDA_|HF_|GLOO_|UC
   | LC_ALL=C sort
 printf '=== end sglang launch ENV ===\n'
 
+_args_shown=("${args[@]}")
+for _i in "${!_args_shown[@]}"; do
+  [ "${_args_shown[$_i]}" = "--api-key" ] && _args_shown[$((_i + 1))]='***REDACTED***'
+done
 printf '=== sglang launch command (%d args) ===\n' "${#args[@]}"
-printf '%q ' "${args[@]}"
+printf '%q ' "${_args_shown[@]}"
 printf '\n=== end sglang launch command ===\n'
 
 exec "${args[@]}"

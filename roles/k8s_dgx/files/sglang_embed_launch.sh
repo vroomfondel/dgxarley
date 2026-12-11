@@ -132,11 +132,19 @@ fi
 
 # Liveness probe hits /health; a 1-token generation there would never answer inside the 1s probe timeout.
 export SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION="${SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION:-false}"
+# --api-key gates every route except /health*, /ready*, /metrics*.
+if [ -n "${SGLANG_API_KEY:-}" ]; then
+  args+=(--api-key "$SGLANG_API_KEY")
+fi
 
 # Echo the exact launch command to stdout (Loki-captured), same convention as
 # the generation launcher.
+_args_shown=("${args[@]}")
+for _i in "${!_args_shown[@]}"; do
+  [ "${_args_shown[$_i]}" = "--api-key" ] && _args_shown[$((_i + 1))]='***REDACTED***'
+done
 printf '=== sglang EMBED launch command (%d args) ===\n' "${#args[@]}"
-printf '%q ' "${args[@]}"
+printf '%q ' "${_args_shown[@]}"
 printf '\n=== end sglang EMBED launch command ===\n'
 
 exec "${args[@]}"

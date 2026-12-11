@@ -133,6 +133,7 @@
 - name: Resolve QSFP requirement for this instance ({{ inst.prefix }})
   ansible.builtin.set_fact:
     _sglang_inst_no_qsfp: "{{ (inst.is_embedding | default(false)) or ((_sglang_active_nnodes | int) == 1) }}"
+    _sglang_api_key_on: "{{ (sglang_api_key | default('') | length) > 0 }}"
 
 # Guard: refuse to deploy if an external management layer has taken over management of SGLang.
 # The external management layer sets kikube.io/managed-by=kikube
@@ -406,6 +407,20 @@
         name: "{{ inst.prefix }}-config"
         namespace: "{{ sglang_namespace }}"
       data: "{{ _sglang_configmap_data | combine(sglang_nccl_env_extra) }}"
+
+- name: Manage SGLang API-key Secret ({{ inst.prefix }})
+  kubernetes.core.k8s:
+    state: "{{ 'present' if _sglang_api_key_on | bool else 'absent' }}"
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: "{{ inst.prefix }}-api-key"
+        namespace: "{{ sglang_namespace }}"
+      type: Opaque
+      stringData:
+        SGLANG_API_KEY: "{{ sglang_api_key | default('') }}"
+  no_log: true
 
 # SGLang runtime source-patches: one .py per patch under files/sglang_patches/,
 # shipped as a ConfigMap and run by launch.sh's patch runner (see the refactor
@@ -1015,7 +1030,7 @@
               # no-op without this). Covers the extracted preload/warmup scripts + the HF
               # downloader they wrap.
               checksum/preload-scripts: "{{ (lookup('file', role_path ~ '/files/sglang_preload.sh') ~ lookup('file', role_path ~ '/files/sglang_jfs_warmup.sh') ~ lookup('file', role_path ~ '/files/hf_preload_download.py')) | hash('sha256') }}"
-              checksum/config: "{{ _sglang_configmap.result.data | to_json(sort_keys=True) | hash('sha256') }}"  # hash of the WHOLE rendered sglang-config ConfigMap (omit-stripped by k8s, sort_keys-stable) → rolls pods on ANY config/knob change (cuda_graph_max_bs, moe_runner_backend, mamba_*, …), not a hand-picked field subset
+              checksum/config: "{{ (_sglang_configmap.result.data | to_json(sort_keys=True) ~ ((sglang_api_key | hash('sha256')) if _sglang_api_key_on | bool else '')) | hash('sha256') }}"  # hash of the WHOLE rendered sglang-config ConfigMap (omit-stripped by k8s, sort_keys-stable) → rolls pods on ANY config/knob change (cuda_graph_max_bs, moe_runner_backend, mamba_*, …), not a hand-picked field subset
           spec:
             serviceAccountName: "{{ inst.prefix }}-head"
             enableServiceLinks: false         # prevent K8s SGLANG_PORT=tcp://... injection
@@ -1137,9 +1152,7 @@
                 image: "{{ sglang_image }}"
                 imagePullPolicy: Always
                 command: ["/bin/bash", "/scripts/launch.sh"]
-                envFrom:
-                  - configMapRef:
-                      name: "{{ inst.prefix }}-config"
+                envFrom: "{{ [{'configMapRef': {'name': inst.prefix ~ '-config'}}] + ([{'secretRef': {'name': inst.prefix ~ '-api-key'}}] if _sglang_api_key_on | bool else []) }}"
                 env:
                   # Unbuffered stdout/stderr so logger/print lines reach kubectl
                   # logs immediately (esp. the per-shard weight-load progress).

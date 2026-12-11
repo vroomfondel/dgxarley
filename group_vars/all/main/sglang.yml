@@ -17,6 +17,8 @@
 # --- SGLang coordinates ---
 sglang_namespace: "sglang"
 sglang_port: 8000
+# Bearer key for every SGLang instance (--api-key); empty = no auth. Real value in vault/sglang.sops.yml.
+sglang_api_key: ""
 
 # Select the active model — parameters are pulled from sglang_model_profiles
 # Sorted by model family; exactly ONE line uncommented = the active model.
