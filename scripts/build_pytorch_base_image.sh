@@ -8,12 +8,9 @@
 # (see reference_sm121_build_base_regression memory for context on why the
 # fallback was forced and what ~45% perf regression it cost us).
 #
-# scitrera committed a recipe for this in their repo on 2026-04-08 but has
-# NOT published the resulting image to Docker Hub (their main-dir recipes
-# are built manually by the maintainer, no CI). The recipe also references
-# an experimental NCCL fork that may be why the manual build is pending.
-# We build it ourselves from the same recipe with a resolved NCCL version
-# and our own image tag.
+# The build files (Dockerfile.base, stages/) are vendored in scripts/container-build/
+# (derived from scitrera/cuda-containers@2a3b1b7, BSD-3-Clause); the recipe is read
+# from scripts/patches/<name>.recipe. Nothing is cloned or written into the repo.
 #
 # Workflow (runs on the x86 control host, same pattern as build_sm121_image.sh)
 # ------------------------------------------------------------------------------
@@ -22,9 +19,9 @@
 # 2. Ensure a registered podman connection to the arm64 build host (default
 #    spark5 — override via --remote-host / BUILD_PYTORCH_REMOTE_HOST).
 #    Reuses the same connection name as build_sm121_image.sh.
-# 3. Clone or update scitrera/cuda-containers locally on x86 (shared clone
-#    with build_sm121_image.sh). Switch to a local 'sm121' branch, hard-
-#    reset to origin/main (idempotent), drop our custom recipe file in.
+# 3. Read the recipe (scripts/patches/<name>.recipe); its Dockerfile gates
+#    (NCCL_TESTS_SKIP_MPICXX, TORCH_PEP517_BUILD, TORCHVISION_FORCE_CUDA) are
+#    passed as --build-arg.
 # 4. Invoke `podman --connection <name> build` — the build context is
 #    streamed from x86 to the build host over the podman socket. The
 #    pytorch_builder target stage compiles NCCL + PyTorch + torchvision +
@@ -63,7 +60,6 @@
 # - Unencrypted SSH key at ~/.ssh/id_podman (same as build_sm121_image.sh;
 #   override via BUILD_PYTORCH_SSH_IDENTITY). Podman's Go SSH client does
 #   not support ssh-agent or encrypted keys.
-# - git, rsync (for local cuda-containers clone management)
 #
 # Prerequisites on the remote build host (default spark5; --remote-host /
 # BUILD_PYTORCH_REMOTE_HOST selects a different one)
@@ -83,19 +79,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PATCHES_DIR="${SCRIPT_DIR}/patches"
 
-CUDA_CONTAINERS_REPO="https://github.com/scitrera/cuda-containers.git"
-# Shared clone with build_sm121_image.sh. Uses the same sm121 branch so
-# both scripts can operate on the same working tree without conflict.
-CUDA_CONTAINERS_DIR="${BUILD_PYTORCH_CC_DIR:-${HOME}/pythondev_workspace/cuda-containers}"
+CONTAINER_BUILD_DIR="${SCRIPT_DIR}/container-build"
+# BUILD_PYTORCH_CC_DIR (external cuda-containers clone) is no longer read; the build context is CONTAINER_BUILD_DIR.
 
-# Same scratch branch name as build_sm121_image.sh (intentionally shared).
-BRANCH_NAME="sm121"
-# The active recipe is OUR own (scripts/patches/), not an upstream file:
-# scitrera/cuda-containers main only carries pytorch-2.11.0 / 2.12.0 recipes,
-# so 2.13.0 / 2.14.1 have no upstream counterpart and install_recipe() simply drops ours
-# into the clone. When updating, re-check what upstream has:
-#   git -C ~/pythondev_workspace/cuda-containers fetch origin
-#   ls ~/pythondev_workspace/cuda-containers/container-recipes/*pytorch*
 # Previous generations (kept as breadcrumbs, recipes still in scripts/patches/):
 #RECIPE_NAME="pytorch-2.11.0-dev-v1"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.11.0-v1-cu132"
@@ -175,8 +161,6 @@ Environment overrides:
                                    Default: derived from REMOTE_HOST (${PODMAN_CONNECTION})
   BUILD_PYTORCH_SSH_IDENTITY       Unencrypted SSH private key for podman.
                                    Default: ${PODMAN_SSH_IDENTITY}
-  BUILD_PYTORCH_CC_DIR             Local cuda-containers clone path (on x86).
-                                   Default: ${CUDA_CONTAINERS_DIR}
   BUILD_PYTORCH_BUILD_JOBS         Parallel compile jobs. PyTorch is memory-
                                    hungry — reduce to 6 or 4 if OOM-killed.
                                    Default: ${BUILD_JOBS}
@@ -225,7 +209,7 @@ preflight() {
         die "Recipe not found: ${PATCHES_DIR}/${RECIPE_NAME}.recipe"
     fi
 
-    for tool in git podman; do
+    for tool in podman; do
         command -v "${tool}" >/dev/null || die "Required tool not found: ${tool}"
     done
 
@@ -240,6 +224,8 @@ Create it with:
 EOF
         exit 1
     fi
+
+    [[ -d "${CONTAINER_BUILD_DIR}" ]] || die "Build context not found: ${CONTAINER_BUILD_DIR}"
 
     echo "Recipe present, tools available, SSH identity found"
 }
@@ -289,85 +275,25 @@ ensure_podman_connection() {
 }
 
 # ============================================================================
-# cuda-containers clone + branch management
-# (same logic as build_sm121_image.sh)
-# ============================================================================
-
-prepare_cuda_containers() {
-    log "Preparing cuda-containers at ${CUDA_CONTAINERS_DIR}"
-
-    if [[ ! -d "${CUDA_CONTAINERS_DIR}/.git" ]]; then
-        echo "Cloning scitrera/cuda-containers..."
-        mkdir -p "$(dirname "${CUDA_CONTAINERS_DIR}")"
-        git clone "${CUDA_CONTAINERS_REPO}" "${CUDA_CONTAINERS_DIR}"
-    fi
-
-    cd "${CUDA_CONTAINERS_DIR}"
-    echo "Fetching upstream..."
-    git fetch origin
-
-    if git show-ref --verify --quiet "refs/heads/${BRANCH_NAME}"; then
-        git checkout "${BRANCH_NAME}"
-        git reset --hard origin/main
-        git clean -fd
-    else
-        git checkout -b "${BRANCH_NAME}" origin/main
-    fi
-
-    echo "Branch: $(git rev-parse --abbrev-ref HEAD)"
-    echo "HEAD:   $(git rev-parse --short HEAD) ($(git log -1 --format=%s))"
-}
-
-# ============================================================================
-# Install our custom recipe into the cuda-containers clone
-# ============================================================================
-
-install_recipe() {
-    log "Installing ${RECIPE_NAME}.recipe"
-
-    cd "${CUDA_CONTAINERS_DIR}"
-
-    # Drop our customized recipe into the clone's container-recipes/ directory.
-    # This overrides scitrera's upstream version of the same filename (which
-    # has the unresolved NCCL "2.29.XX" placeholder and the scitrera/ image tag).
-    install -m 0644 "${PATCHES_DIR}/${RECIPE_NAME}.recipe" \
-        "container-recipes/${RECIPE_NAME}.recipe"
-    echo "Installed container-recipes/${RECIPE_NAME}.recipe"
-
-    # Verify the recipe has our expected IMAGE_TAG (sanity check — catches
-    # the case where someone edits the recipe without updating the script).
-    grep -q "^IMAGE_TAG=${IMAGE_TAG}$" "container-recipes/${RECIPE_NAME}.recipe" \
-        || die "Recipe IMAGE_TAG doesn't match expected ${IMAGE_TAG}"
-
-    # Optional recipe knob DOCKERFILE_PATCHES: space-separated patch files from scripts/patches/, applied to the
-    # freshly reset clone (prepare_cuda_containers hard-resets it, so re-runs stay idempotent).
-    local patches
-    patches="$(set -a; source "container-recipes/${RECIPE_NAME}.recipe"; echo "${DOCKERFILE_PATCHES:-}")"
-    local p
-    for p in ${patches}; do
-        [[ -f "${PATCHES_DIR}/${p}" ]] || die "Dockerfile patch not found: ${PATCHES_DIR}/${p}"
-        git apply "${PATCHES_DIR}/${p}" || die "Dockerfile patch does not apply: ${p}"
-        echo "Applied ${p}"
-    done
-}
-
-# ============================================================================
 # Build via remote podman socket
 # ============================================================================
 
 run_build() {
     log "Running podman build for pytorch base on '${PODMAN_CONNECTION}' (3-5 hours expected)"
-    cd "${CUDA_CONTAINERS_DIR}"
 
-    local recipe_file="container-recipes/${RECIPE_NAME}.recipe"
+    local recipe_file="${PATCHES_DIR}/${RECIPE_NAME}.recipe"
     [[ -f "${recipe_file}" ]] || die "Recipe not found: ${recipe_file}"
+
+    grep -q "^IMAGE_TAG=${IMAGE_TAG}$" "${recipe_file}" \
+        || die "Recipe IMAGE_TAG doesn't match expected ${IMAGE_TAG}"
 
     local R_DOCKERFILE R_TARGET R_CUDA_VERSION R_CUDA_SHORT
     local R_NCCL_VERSION R_NCCL_REF R_NCCL_REPO
     local R_BUILD_JOBS R_TORCH_CUDA_ARCH_LIST R_NVCC_GENCODE
     local R_TORCH_VERSION R_TORCH_AUDIO_VERSION R_TORCH_VISION_VERSION
     local R_NCCL_TESTS_REF R_SQUASH_ALL
-    local R_IMAGE_TAG
+    local R_IMAGE_TAG R_DOCKERFILE_PATCHES
+    local R_NCCL_TESTS_SKIP_MPICXX R_TORCH_PEP517_BUILD R_TORCHVISION_FORCE_CUDA
     # shellcheck disable=SC1090
     source <(
         set -a
@@ -389,7 +315,18 @@ run_build() {
         echo "R_TORCH_AUDIO_VERSION='${TORCH_AUDIO_VERSION}'"
         echo "R_TORCH_VISION_VERSION='${TORCH_VISION_VERSION}'"
         echo "R_IMAGE_TAG='${IMAGE_TAG}'"
+        echo "R_DOCKERFILE_PATCHES='${DOCKERFILE_PATCHES:-}'"
+        echo "R_NCCL_TESTS_SKIP_MPICXX='${NCCL_TESTS_SKIP_MPICXX:-0}'"
+        echo "R_TORCH_PEP517_BUILD='${TORCH_PEP517_BUILD:-0}'"
+        echo "R_TORCHVISION_FORCE_CUDA='${TORCHVISION_FORCE_CUDA:-0}'"
     )
+
+    [[ -z "${R_DOCKERFILE_PATCHES}" ]] \
+        || die "${RECIPE_NAME}.recipe sets DOCKERFILE_PATCHES, which is no longer supported; use NCCL_TESTS_SKIP_MPICXX=1, TORCH_PEP517_BUILD=1, TORCHVISION_FORCE_CUDA=1"
+    local gate
+    for gate in "${R_NCCL_TESTS_SKIP_MPICXX}" "${R_TORCH_PEP517_BUILD}" "${R_TORCHVISION_FORCE_CUDA}"; do
+        [[ "${gate}" == "0" || "${gate}" == "1" ]] || die "Recipe gate values must be 0 or 1, got '${gate}'"
+    done
 
     if [[ "${R_IMAGE_TAG}" != "${IMAGE_TAG}" ]]; then
         die "Recipe IMAGE_TAG (${R_IMAGE_TAG}) does not match script IMAGE_TAG (${IMAGE_TAG})"
@@ -407,6 +344,9 @@ run_build() {
     echo "  NCCL_REF             = ${R_NCCL_REF}"
     echo "  NCCL_REPO            = ${R_NCCL_REPO}"
     echo "  NCCL_TESTS_REF       = ${R_NCCL_TESTS_REF:-<Dockerfile default>}"
+    echo "  NCCL_TESTS_SKIP_MPICXX = ${R_NCCL_TESTS_SKIP_MPICXX}"
+    echo "  TORCH_PEP517_BUILD   = ${R_TORCH_PEP517_BUILD}"
+    echo "  TORCHVISION_FORCE_CUDA = ${R_TORCHVISION_FORCE_CUDA}"
     echo "  TORCH_VERSION        = ${R_TORCH_VERSION}"
     echo "  TORCH_VISION_VERSION = ${R_TORCH_VISION_VERSION}"
     echo "  TORCH_AUDIO_VERSION  = ${R_TORCH_AUDIO_VERSION}"
@@ -430,13 +370,16 @@ run_build() {
     local -a extra_args=()
     [[ -n "${R_NCCL_TESTS_REF}" ]] && extra_args+=(--build-arg "NCCL_TESTS_REF=${R_NCCL_TESTS_REF}")
     podman --connection "${PODMAN_CONNECTION}" build \
-        -f "container-build/${R_DOCKERFILE}" \
+        -f "${CONTAINER_BUILD_DIR}/${R_DOCKERFILE}" \
         --target "${R_TARGET}" \
         --build-arg "CUDA_VERSION=${R_CUDA_VERSION}" \
         --build-arg "BUILD_JOBS=${effective_jobs}" \
         --build-arg "NCCL_VERSION=${R_NCCL_VERSION}" \
         --build-arg "NCCL_REF=${R_NCCL_REF}" \
         --build-arg "NCCL_REPO=${R_NCCL_REPO}" \
+        --build-arg "NCCL_TESTS_SKIP_MPICXX=${R_NCCL_TESTS_SKIP_MPICXX}" \
+        --build-arg "TORCH_PEP517_BUILD=${R_TORCH_PEP517_BUILD}" \
+        --build-arg "TORCHVISION_FORCE_CUDA=${R_TORCHVISION_FORCE_CUDA}" \
         "${extra_args[@]}" \
         --build-arg "TORCH_CUDA_ARCH_LIST=${R_TORCH_CUDA_ARCH_LIST}" \
         --build-arg "NVCC_GENCODE=${R_NVCC_GENCODE}" \
@@ -445,7 +388,7 @@ run_build() {
         --build-arg "TORCH_VISION_VERSION=${R_TORCH_VISION_VERSION}" \
         -t "${IMAGE_TAG}" \
         -t "docker.io/${IMAGE_TAG}" \
-        container-build/
+        "${CONTAINER_BUILD_DIR}"
 
     # Verify the image exists under both names we tagged.
     if ! podman --connection "${PODMAN_CONNECTION}" image exists "docker.io/${IMAGE_TAG}"; then
@@ -581,8 +524,6 @@ EOF
 main() {
     preflight
     ensure_podman_connection
-    prepare_cuda_containers
-    install_recipe
     run_build
     transfer_image_from_remote
     run_push

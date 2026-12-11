@@ -1,9 +1,9 @@
 #
 # Custom pytorch dev base recipe: xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132
 #
-# v2 = v1 (pytorch-2.14.1-dev-v1.recipe, identical pins, nccl-tests pin and the two Dockerfile.base patches)
+# v2 = v1 (pytorch-2.14.1-dev-v1.recipe, identical pins, nccl-tests pin and the NCCL_TESTS_SKIP_MPICXX/TORCH_PEP517_BUILD gates)
 # built as the SLIM base:
-#   - TARGET=pytorch_slim (dockerfile-base-pytorch-slim.patch): pytorch_builder + stages/base_slim_prune.sh,
+#   - TARGET=pytorch_slim (Dockerfile.base stage): pytorch_builder + stages/base_slim_prune.sh,
 #     which drops /build (torch/vision/audio source + build tree, ~8.7 GB), CUDA *_static.a except
 #     cudart/cudadevrt/culibos, cuda compat/compat_orin (libcuda 595 is not in the ld cache, the host
 #     driver is used), nsight-compute, compute-sanitizer, cuda-gdb and /usr/share/{doc,man,info}.
@@ -22,11 +22,12 @@ NCCL_VERSION=2.30.7-1
 NCCL_REF=v2.30.7-1
 NCCL_REPO=https://github.com/NVIDIA/nccl.git
 # nccl-tests' device_api/gin tests include mpi.h from C++ and break the link (undefined MPI::Comm::Comm, only -lmpi);
-# the patch builds with -DOMPI_SKIP_MPICXX, which nccl-tests honours from the env only since v2.21.
+# NCCL_TESTS_SKIP_MPICXX=1 builds with -DOMPI_SKIP_MPICXX, which nccl-tests honours from the env only since v2.21.
 NCCL_TESTS_REF=v2.21.1
-# torch 2.14 moved to scikit-build-core and rejects `setup.py bdist_wheel`; build via `python -m build --no-isolation`.
+# torch 2.14 moved to scikit-build-core and rejects `setup.py bdist_wheel`; build via `python -m build --no-isolation` (TORCH_PEP517_BUILD=1).
 # pytorch_slim stage (stages/base_slim_prune.sh) + SQUASH_ALL so the deletions actually leave the image.
-DOCKERFILE_PATCHES="dockerfile-base-nccl-tests-skip-mpicxx.patch dockerfile-base-torch-pep517-build.patch dockerfile-base-pytorch-slim.patch"
+NCCL_TESTS_SKIP_MPICXX=1
+TORCH_PEP517_BUILD=1
 SQUASH_ALL=1
 
 BUILD_JOBS=8

@@ -1,9 +1,9 @@
 #
 # Custom pytorch dev base recipe: xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132
 #
-# v2 = v1 (pytorch-2.14.1-dev-v1.recipe, identical pins, nccl-tests pin and the two Dockerfile.base patches)
+# v2 = v1 (pytorch-2.14.1-dev-v1.recipe, identical pins, nccl-tests pin and the NCCL_TESTS_SKIP_MPICXX/TORCH_PEP517_BUILD gates)
 # built as the SLIM base:
-#   - TARGET=pytorch_slim (dockerfile-base-pytorch-slim.patch): pytorch_builder + stages/base_slim_prune.sh,
+#   - TARGET=pytorch_slim (Dockerfile.base stage): pytorch_builder + stages/base_slim_prune.sh,
 #     which drops /build (torch/vision/audio source + build tree, ~8.7 GB), CUDA *_static.a except
 #     cudart/cudadevrt/culibos, cuda compat/compat_orin (libcuda 595 is not in the ld cache, the host
 #     driver is used), nsight-compute, compute-sanitizer, cuda-gdb and /usr/share/{doc,man,info}.
@@ -17,10 +17,10 @@
 #     a NET/IB hang at request-counter wrap (UINT32_MAX) and refresh RoCE GIDs after IBV_EVENT_GID_CHANGE.
 #   - NCCL_TESTS_REF stays v2.21.1; NCCL 2.32.7 only gates Rubin (sm_100+ 13.4) on CUDA >= 13.4, CUDA 13.2 takes the >=13 branch.
 #
-# v4 = v3 with torchvision built with FORCE_CUDA=1 (dockerfile-base-torchvision-force-cuda.patch); all pins unchanged.
+# v4 = v3 with torchvision built with FORCE_CUDA=1 (TORCHVISION_FORCE_CUDA=1); all pins unchanged.
 #   - podman build has no GPU, so torchvision's setup.py built CPU-only: _cuda_version() == -1, no CUDA ops and no
 #     nvJPEG, hence SGLang's "decode_jpegs_cuda: torchvision not compiled with nvJPEG support" CPU fallback per JPEG.
-#   - the patched RUN asserts _cuda_version() > 0 and that image_stable.so links libnvjpeg, so a CPU-only build fails.
+#   - the gated RUN asserts _cuda_version() > 0 and that image_stable.so links libnvjpeg, so a CPU-only build fails.
 #
 DOCKERFILE=Dockerfile.base
 TARGET=pytorch_slim
@@ -32,11 +32,13 @@ NCCL_VERSION=2.32.7-1
 NCCL_REF=v2.32.7-1
 NCCL_REPO=https://github.com/NVIDIA/nccl.git
 # nccl-tests' device_api/gin tests include mpi.h from C++ and break the link (undefined MPI::Comm::Comm, only -lmpi);
-# the patch builds with -DOMPI_SKIP_MPICXX, which nccl-tests honours from the env only since v2.21.
+# NCCL_TESTS_SKIP_MPICXX=1 builds with -DOMPI_SKIP_MPICXX, which nccl-tests honours from the env only since v2.21.
 NCCL_TESTS_REF=v2.21.1
-# torch 2.14 moved to scikit-build-core and rejects `setup.py bdist_wheel`; build via `python -m build --no-isolation`.
+# torch 2.14 moved to scikit-build-core and rejects `setup.py bdist_wheel`; build via `python -m build --no-isolation` (TORCH_PEP517_BUILD=1).
 # pytorch_slim stage (stages/base_slim_prune.sh) + SQUASH_ALL so the deletions actually leave the image.
-DOCKERFILE_PATCHES="dockerfile-base-nccl-tests-skip-mpicxx.patch dockerfile-base-torch-pep517-build.patch dockerfile-base-pytorch-slim.patch dockerfile-base-torchvision-force-cuda.patch"
+NCCL_TESTS_SKIP_MPICXX=1
+TORCH_PEP517_BUILD=1
+TORCHVISION_FORCE_CUDA=1
 SQUASH_ALL=1
 
 BUILD_JOBS=8
