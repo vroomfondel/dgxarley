@@ -238,7 +238,7 @@
 
 - name: Compute config hash from configmap and secret data
   set_fact:
-    openwebui_config_hash: "{{ _openwebui_config_resources.results | map(attribute='resources') | map('first', default={}) | map(attribute='data', default={}) | map('to_json') | join('|') | hash('sha256') }}"
+    openwebui_config_hash: "{{ _openwebui_config_resources.results | map(attribute='resources') | flatten(levels=1) | map(attribute='data', default={}) | list | to_json | hash('sha256') }}"
 
 
 - name: Deploy Open WebUI Deployment
