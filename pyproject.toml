@@ -168,6 +168,7 @@ exclude = '''(?x)(
     | ^roles/k8s_infra/files/hermes_email_gateway_patched\.py$
     | ^roles/k8s_infra/files/hindsight_tenant_keymap\.py$
     | ^roles/k8s_infra/files/hermes_image_gen_comfyui/
+    | ^scripts/container-build/
     # Unpacked distribution artifacts kept for local inspection. They contain a
     # second copy of this package, which mypy reports as a duplicate module.
     | \.local/

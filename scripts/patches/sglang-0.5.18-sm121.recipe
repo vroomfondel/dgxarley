@@ -343,7 +343,7 @@ ACCELERATE_DEPS="accelerate"
 # is pinned anywhere else in the build, so without this floor an unlucky
 # re-resolve could quietly reintroduce the crash the moment the cluster stops
 # setting HF_HUB_DISABLE_XET=1. Installed as the LAST pip action of the builder
-# stage (dockerfile-hf-hub-floor.patch) so nothing can downgrade it afterwards.
+# stage (Dockerfile.sglang-nightly (hf-hub-floor)) so nothing can downgrade it afterwards.
 HF_HUB_MIN_VERSION=1.26.0
 
 SGLANG_VERSION=0.5.18
@@ -351,7 +351,7 @@ SGLANG_REF="v0.5.18"
 
 # main-ahead sgl-kernel patch variant. Kept at 1 for provenance (the -v0.5.18
 # files carry the mainahead content, the mscclpp link refactor is still in the
-# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in apply_patches(), so
+# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in stage_build_context(), so
 # the -mainahead siblings themselves are not used on this ref.
 SGL_KERNEL_MAINAHEAD=1
 
@@ -399,7 +399,7 @@ APPLY_DSV4_MTP_MARLIN_TILELANG=1
 # #29630 (python/sglang/kernels/ops/attention/dsa/) and only the uint8-view hunk,
 # because upstream adopted the 2D alloc_shared half. That file name is a
 # GENERATION label, not a ref restriction; the path and the hunk are unchanged
-# in v0.5.18, verified clean. apply_patches() installs the selected variant under
+# in v0.5.18, verified clean. stage_build_context() installs the selected variant under
 # the canonical name, so the Dockerfile step is unchanged.
 TILELANG_PATCH_VARIANT="-v0.5.16"
 

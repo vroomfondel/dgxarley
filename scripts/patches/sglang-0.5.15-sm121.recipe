@@ -129,10 +129,10 @@ KERNELS_VERSION=0.14.1
 # TypeError — full post-mortem in the 0.5.14 recipe delta 7). 4.6.0 (2026-07-02)
 # is the clean in-order release with matching python codegen + native libs.
 # Conservative fallback if 4.6.0 misbehaves: 4.5.1 (last pre-swap release).
-# Wired via dockerfile-cutlass-dsl-pin.patch (build_sm121_image.sh step 2-cutlass).
+# Wired via Dockerfile.sglang-nightly (cutlass-dsl-pin) (build_sm121_image.sh step 2-cutlass).
 CUTLASS_DSL_VERSION=4.6.0
 
-# Audio multimodal deps — installed by dockerfile-audio-deps.patch (gated ARG,
+# Audio multimodal deps — installed by Dockerfile.sglang-nightly (audio-deps) (gated ARG,
 # empty = no-op). Required for omni models that decode audio at runtime, e.g.
 # nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4 (SGLang nano_nemotron_vl.py
 # get_audio_feature → librosa; upstream SGLang does NOT install it). librosa pulls
@@ -144,7 +144,7 @@ AUDIO_DEPS="librosa"
 # sglang_launch.sh). SGLang's ModelOptModelLoader (_load_modelopt_base_model)
 # imports it; the upstream base image omits it, so GLM-5-NVFP4 and any
 # EAGLE/speculative-decode target with a modelopt-quantized base ImportError
-# without it. Installed by dockerfile-accelerate.patch (gated ARG, default
+# without it. Installed by Dockerfile.sglang-nightly (accelerate) (gated ARG, default
 # "accelerate"). The launch-script `import accelerate || pip install` guard
 # stays as belt-and-suspenders for non-baked images and becomes a fast no-op
 # here. Set empty to opt out (unset also defaults to "accelerate" — the ARG
@@ -190,8 +190,8 @@ APPLY_DSV4_NVFP4_PR25820=0
 # / speculative_moe_runner_backend: marlin still crashes on GB10 as shipped. The
 # companion dsa/tilelang_kernel.py 1D alloc_shared bug (breaks
 # SGLANG_OPT_USE_TILELANG_INDEXER on TileLang 0.1.8) likewise persists. Both are
-# small GB10-only remainders. Gates dockerfile-dsv4-mtp-marlin-tilelang.patch in
-# build_sm121_image.sh::apply_patches. Applies TWO source patches:
+# small GB10-only remainders. Gates Dockerfile.sglang-nightly (dsv4-mtp-marlin-tilelang) in
+# build_sm121_image.sh::resolve_source_patch_gates. Applies TWO source patches:
 # sglang-dsv4-mtp-marlin-v0.5.14.patch (modelopt_quant.py) +
 # sglang-tilelang-018-indexer-compat.patch (dsa/tilelang_kernel.py).
 # ✅ Both VERIFIED to apply clean against the v0.5.15 source in a non-GPU podman

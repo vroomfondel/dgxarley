@@ -42,7 +42,7 @@
 #   - FLASH_MLA_REPO / DSV4_KERNEL_REPO geleert (PR #24692 macht den
 #     vendored sm_121a-Kernel + .pth-Hook redundant, §8)
 #   - NEU: APPLY_DSV4_NVFP4_PR25820=1 — build_sm121_image.sh wendet damit
-#     dockerfile-dsv4-nvfp4.patch an, das sglang-dsv4-nvfp4-pr25820.patch
+#     Dockerfile.sglang-nightly (dsv4-nvfp4) an, das sglang-dsv4-nvfp4-pr25820.patch
 #     (PR #25820 rebased auf v0.5.13) in den sglang-Source einspielt.
 #     Auf 0/entfernen, sobald #25820 im gepinnten Tag enthalten ist.
 #   - FLASHINFER_VERSION 0.6.12 (upstream-Pin von v0.5.13,
@@ -87,7 +87,7 @@ TRANSFORMERS_VERSION=5.8.1
 # entfernen sobald transformers das upstream fixt (siehe 0.5.12-Recipe).
 KERNELS_VERSION=0.12.3
 
-# Audio multimodal deps — installed by dockerfile-audio-deps.patch (gated ARG,
+# Audio multimodal deps — installed by Dockerfile.sglang-nightly (audio-deps) (gated ARG,
 # empty = no-op). Required for omni models that decode audio at runtime, e.g.
 # nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4 (SGLang nano_nemotron_vl.py
 # get_audio_feature → librosa; upstream SGLang does NOT install it). librosa pulls
@@ -113,7 +113,7 @@ DSV4_KERNEL_REF=
 DSV4_KERNEL_ARCH=
 
 # ── DeepSeek-V4 NVFP4 MoE: upstream PR #25820, rebased onto v0.5.13 ──────────
-# Gates dockerfile-dsv4-nvfp4.patch in build_sm121_image.sh::apply_patches,
+# Gates Dockerfile.sglang-nightly (dsv4-nvfp4) in build_sm121_image.sh::resolve_source_patch_gates,
 # which adds the COPY+RUN step applying sglang-dsv4-nvfp4-pr25820.patch to
 # the sglang source before `uv pip install ./python`. Set to 0 (or delete)
 # once PR #25820 is merged into the pinned SGLANG_REF — re-applying a merged
@@ -121,7 +121,7 @@ DSV4_KERNEL_ARCH=
 APPLY_DSV4_NVFP4_PR25820=1
 
 # ── Qwen3.6 ModelOpt mixed NVFP4: upstream PR #27906, rebased onto v0.5.13 ───
-# Gates dockerfile-qwen36-mixed-nvfp4.patch in build_sm121_image.sh::apply_patches,
+# Gates Dockerfile.sglang-nightly (qwen36-mixed-nvfp4) in build_sm121_image.sh::resolve_source_patch_gates,
 # which adds a COPY+RUN step applying sglang-qwen36-mixed-nvfp4-pr27906.patch to
 # the sglang source before `uv pip install ./python`. Target:
 # nvidia/Qwen3.6-35B-A3B-NVFP4 (modelopt MIXED_PRECISION → modelopt_mixed +

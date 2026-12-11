@@ -58,7 +58,7 @@
 #      v0.5.19 still pins torch==2.13.0, transformers==5.12.1,
 #      kernels>=0.14.1,<0.15 and nvidia-cutlass-dsl[cu13]==4.6.2.
 #   6b. NEW knob TOKENIZERS_VERSION=0.22.2 with
-#      scripts/patches/dockerfile-tokenizers-pin.patch: v0.5.19 is the first ref
+#      Dockerfile.sglang-nightly (tokenizers-pin): v0.5.19 is the first ref
 #      to pin tokenizers, and the build did not honour it (see the knob's own
 #      block below). The first image built from this recipe shipped 0.23.0-rc0.
 #   7. Upstream dependency churn that rides along with the ref (informational,
@@ -352,7 +352,7 @@ HF_HUB_MIN_VERSION=1.26.0
 # resolve the RC inside transformers' own tokenizers>=0.22.0,<=0.23.0 range. The
 # first 0.5.19-sm121 image (built 2026-09-11, before this knob existed) shipped
 # tokenizers 0.23.0-rc0 for exactly that reason. Enforced by
-# scripts/patches/dockerfile-tokenizers-pin.patch as the last pip action of the
+# Dockerfile.sglang-nightly (tokenizers-pin) as the last pip action of the
 # builder stage. Empty/absent in older recipes = tokenizers left as resolved.
 # Affects the CLIP-based multimodal/diffusion tokenizer paths, not the NVFP4 text
 # models; upstream's incompatibility claim was NOT independently reproduced here.
@@ -363,7 +363,7 @@ SGLANG_REF="v0.5.19"
 
 # main-ahead sgl-kernel patch variant. Kept at 1 for provenance (the -v0.5.19
 # files carry the mainahead content, the mscclpp link refactor is still in the
-# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in apply_patches(), so
+# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in stage_build_context(), so
 # the -mainahead siblings themselves are not used on this ref.
 SGL_KERNEL_MAINAHEAD=1
 

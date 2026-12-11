@@ -25,7 +25,7 @@
 # `-gemma4-`-Variante ist daher NUR noch für die NVFP4-Patches relevant.
 #
 # Ein SGLang-Python-Source-Patch stapelt auf (via RECIPE_NAME == *gemma4*
-# in build_sm121_image.sh::apply_patches):
+# in build_sm121_image.sh::resolve_source_patch_gates):
 #   - sglang-gemma4-geglu-nan-clamp.patch (PR #22928) — GEGLU-Aktivierung
 #     für cutlass_moe_fp4 + FP4-Block-Scale NaN-Clamp auf SM120/121
 # (PR #22929 per-Expert NVFP4 Weight-Loading: 2026-06-19 entfernt — upstream
@@ -39,8 +39,8 @@
 #
 # DSV4 bewusst NICHT enthalten: APPLY_DSV4_NVFP4_PR25820 und die FlashMLA-/
 # DSV4-Kernel-Vars aus der lean 0.5.13-Recipe sind hier weggelassen — der
-# dockerfile-dsv4-nvfp4.patch ankert auf DERSELBEN Dockerfile-Region wie der
-# dockerfile-gemma4-nvfp4.patch und ist NICHT kombinierbar (build_sm121_image.sh
+# Dockerfile.sglang-nightly (dsv4-nvfp4) ankert auf DERSELBEN Dockerfile-Region wie der
+# Dockerfile.sglang-nightly (gemma4-nvfp4) und ist NICHT kombinierbar (build_sm121_image.sh
 # Kommentar 2c). Eine Recipe = entweder gemma4-NVFP4 ODER dsv4-NVFP4.
 #
 # Siehe SGLANG_GEMMA4_UPSTREAM_BUG.md (NVFP4-Root-Cause), FLASHINFER_0.6.12_TODO.md

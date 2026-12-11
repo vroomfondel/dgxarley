@@ -32,7 +32,7 @@
 # Selected by the recipe knob TILELANG_PATCH_VARIANT="-v0.5.16"; apply_patches()
 # in scripts/build_sm121_image.sh installs it into the build context under the
 # canonical name sglang-tilelang-018-indexer-compat.patch, so the Dockerfile
-# step (dockerfile-dsv4-mtp-marlin-tilelang.patch) is variant-agnostic.
+# step (Dockerfile.sglang-nightly, APPLY_DSV4_MTP_MARLIN_TILELANG) is variant-agnostic.
 #
 # Apply with `patch -p1` in /data/sglang (before the sglang install), same as
 # sglang-dsv4-mtp-marlin-v0.5.14.patch.

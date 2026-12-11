@@ -86,7 +86,7 @@ HF_HUB_MIN_VERSION=1.31.0
 # "0.23.0rc0 is incompatible with CLIPTokenizer" comment is gone upstream).
 # transformers 5.19.0 requires tokenizers>=0.23.1. Still needs the knob:
 # missing_deps.py checks presence and not version. Enforced by
-# scripts/patches/dockerfile-tokenizers-pin.patch as the last pip action of
+# Dockerfile.sglang-nightly (tokenizers-pin) as the last pip action of
 # the builder stage.
 # 0.23.3 instead of upstream's ==0.23.2 pin (2026-11-11): 0.23.2 caps huggingface-hub <2.0 while
 # HF_HUB_MIN_VERSION resolves hub to 2.x; tokenizers 0.23.3 (2026-10-09, huggingface/tokenizers#2486)
@@ -95,7 +95,7 @@ TOKENIZERS_VERSION=0.23.3
 
 # xgrammar 0.2.7 / sentencepiece 0.2.1 - exactly v0.5.23's pyproject pins,
 # unchanged from v0.5.21. Enforced by
-# scripts/patches/dockerfile-xgrammar-sentencepiece-pin.patch.
+# Dockerfile.sglang-nightly (xgrammar-sentencepiece-pin).
 XGRAMMAR_VERSION=0.2.7
 SENTENCEPIECE_VERSION=0.2.1
 
@@ -148,7 +148,7 @@ APPLY_QWEN4EXP_PR36497=0
 # -- Nemotron 3.5 Lightning speculative decoding: NATIVE since v0.5.19 -> OFF -
 APPLY_NEMOTRON35_SPEC_PR36186=0
 
-# dockerfile-sglang-prune-trtllm-cubins.patch: drop flashinfer_cubin fmha/batched_gemm (sm100/103/107 only, ~7 GB)
+# Dockerfile.sglang-nightly (sglang-prune-trtllm-cubins): drop flashinfer_cubin fmha/batched_gemm (sm100/103/107 only, ~7 GB)
 # in the builder before the dist-packages split. GPU-validated on the squashed slim prototype 2026-11-11
 # (Nemotron-3.5-Lightning-30B-A3B-NVFP4 + DSPARK draft on trtllm_mha, TP1, GSM8K 10/10, no cubin download attempts).
 PRUNE_FLASHINFER_TRTLLM_CUBINS=1
@@ -156,6 +156,6 @@ PRUNE_FLASHINFER_TRTLLM_CUBINS=1
 # resolved the latest triton (3.9.0), which removed tl.make_block_ptr: SGLang v0.5.23's FLA kernels
 # (kernels/ops/attention/fla/l2norm.py, migrated only on main by #47944) crash Qwen3.8 GDN prefill capture.
 TRITON_VERSION=3.8.0
-# dockerfile-meteorjson.patch: orjson <=3.13.0 has unpatched CVEs (VU#691395), meteorjson[orjson] replaces it; maintained only until 2027-05-31.
+# Dockerfile.sglang-nightly (meteorjson): orjson <=3.13.0 has unpatched CVEs (VU#691395), meteorjson[orjson] replaces it; maintained only until 2027-05-31.
 METEORJSON_VERSION=3.13.0
 IMAGE_TAG=xomoxcc/dgx-spark-sglang:1.0.0-sm121

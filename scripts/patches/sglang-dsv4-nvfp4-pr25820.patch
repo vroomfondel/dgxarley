@@ -38,7 +38,7 @@ first-contact experiment.
 
 Apply to: the sglang source tree at /data/sglang (tag v0.5.13), AFTER
 the sm121 sgl-kernel patches, BEFORE `uv pip install ./python`.
-Applied by the Dockerfile step added in dockerfile-dsv4-nvfp4.patch,
+Applied by the Dockerfile step in scripts/container-build/Dockerfile.sglang-nightly,
 gated by recipe variable APPLY_DSV4_NVFP4_PR25820=1.
 
 diff --git a/python/sglang/srt/arg_groups/deepseek_v4_hook.py b/python/sglang/srt/arg_groups/deepseek_v4_hook.py

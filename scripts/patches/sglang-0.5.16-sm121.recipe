@@ -35,7 +35,7 @@
 # FlashInfer-CUTLASS on SM100 AND SM120/121, which is exactly the backend our
 # model profiles already pin (moe_runner_backend: flashinfer_cutlass), so the
 # fix is not needed, it is unreachable. Hence APPLY_SGL_KERNEL_SM121=0 below,
-# a new gate added to dockerfile-sm121.patch for this recipe.
+# a new gate added to Dockerfile.sglang-nightly (sm121) for this recipe.
 #
 # ── DELTA gegenüber sglang-0.5.15.post1-sm121.recipe ────────────────────────
 #   1. SGLANG_VERSION 0.5.15.post1 → 0.5.16, SGLANG_REF → v0.5.16.
@@ -73,7 +73,7 @@
 #      overlaps with the upstream numba pin.
 #   8. HF_HUB_MIN_VERSION=1.26.0 (NEW KNOB, 2026-08-03, leer in allen älteren
 #      Recipes). Floor gegen den Xet-Gated-Repo-Download-Bug, siehe den
-#      HF_HUB_MIN_VERSION-Block unten und dockerfile-hf-hub-floor.patch. Ändert
+#      HF_HUB_MIN_VERSION-Block unten und Dockerfile.sglang-nightly (hf-hub-floor). Ändert
 #      am gebauten Artefakt NICHTS gegenüber dem Build vom 2026-08-02 (der hat
 #      bereits hub 1.26.0), der Floor macht es nur reproduzierbar.
 #
@@ -387,7 +387,7 @@ ACCELERATE_DEPS="accelerate"
 # das folgenlos, sobald das auf 0 zurückgeht, würde ein unglücklicher
 # Re-Resolve den Crash still wieder einschleppen. Der Floor verhindert genau das.
 # Der Install-Schritt läuft als LETZTE pip-Aktion der builder-Stage
-# (dockerfile-hf-hub-floor.patch), damit ihn nichts mehr downgraden kann.
+# (Dockerfile.sglang-nightly (hf-hub-floor)), damit ihn nichts mehr downgraden kann.
 HF_HUB_MIN_VERSION=1.26.0
 
 SGLANG_VERSION=0.5.16
@@ -405,7 +405,7 @@ SGL_KERNEL_MAINAHEAD=1
 # nicht mehr; cutlass_moe_fp4() ist ebenfalls raus. NVFP4-MoE läuft auf
 # SM100/SM120/SM121 jetzt über FlashInfer-CUTLASS, also über den Backend, den
 # unsere Profile ohnehin pinnen. Bei 1 würde der in-container dry-run den Build
-# abbrechen. Gate lebt in dockerfile-sm121.patch (ARG APPLY_SGL_KERNEL_SM121,
+# abbrechen. Gate lebt in Dockerfile.sglang-nightly (sm121) (ARG APPLY_SGL_KERNEL_SM121,
 # default 1 → alle älteren Recipes bleiben unverändert).
 # Konsequenz für die Profile: siehe OPEN RISK A oben.
 APPLY_SGL_KERNEL_SM121=0
@@ -433,7 +433,7 @@ APPLY_DSV4_MTP_MARLIN_TILELANG=1
 # (sglang-tilelang-018-indexer-compat.patch, Pfad srt/layers/attention/dsa/).
 # "-v0.5.16" wählt sglang-tilelang-018-indexer-compat-v0.5.16.patch: neuer Pfad
 # (kernels/ops/attention/dsa/) und nur noch der uint8-View-Hunk, weil upstream
-# den 2D-alloc_shared-Fix übernommen hat. apply_patches() installiert die
+# den 2D-alloc_shared-Fix übernommen hat. stage_build_context() installiert die
 # gewählte Datei unter dem kanonischen Namen in den Build-Context, der
 # Dockerfile-Schritt bleibt also unverändert.
 TILELANG_PATCH_VARIANT="-v0.5.16"

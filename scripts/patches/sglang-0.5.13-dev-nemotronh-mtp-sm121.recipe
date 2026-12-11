@@ -28,7 +28,7 @@
 #     dockerfile patch anchors on the SAME Dockerfile region as the NemotronH
 #     one, so the two are mutually exclusive per recipe — do not enable both.)
 #   - NEW: APPLY_NEMOTRONH_MTP_PR27998=1 — build_sm121_image.sh applies
-#     dockerfile-nemotronh-mtp.patch, which COPY+RUNs sglang-nemotronh-mtp-
+#     Dockerfile.sglang-nightly (nemotronh-mtp), which COPY+RUNs sglang-nemotronh-mtp-
 #     pr27998.patch into the sglang source before `uv pip install ./python`.
 #     Set to 0 / delete once PR #27998 is merged into the pinned SGLANG_REF
 #     (re-applying a merged patch fails the in-container dry-run, by design).
@@ -81,7 +81,7 @@ DSV4_KERNEL_ARCH=
 APPLY_DSV4_NVFP4_PR25820=0
 
 # ── NemotronH MTP + radix cache (upstream PR #27998, unmerged) ──────────────
-# Gates dockerfile-nemotronh-mtp.patch in build_sm121_image.sh::apply_patches,
+# Gates Dockerfile.sglang-nightly (nemotronh-mtp) in build_sm121_image.sh::resolve_source_patch_gates,
 # which adds the COPY+RUN step applying sglang-nemotronh-mtp-pr27998.patch to
 # the sglang source before `uv pip install ./python`. Set to 0 (or delete)
 # once PR #27998 is merged into the pinned SGLANG_REF.

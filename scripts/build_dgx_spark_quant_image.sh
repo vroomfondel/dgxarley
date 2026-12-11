@@ -7,7 +7,7 @@
 # (scripts/patches/dgx-spark-quant-sm121.Dockerfile) instead of the SGLang
 # serving image. That Dockerfile is a SMALL layer on top of the serving image
 # (FROM xomoxcc/dgx-spark-sglang:<tag> + `pip install accelerate hf_transfer` +
-# import asserts — NO patch stack, NO cuda-containers clone, NO recipe), so this
+# import asserts — NO Dockerfile build stack, NO recipe), so this
 # script is correspondingly small.
 #
 # WHY arm64-only-on-a-Spark (no QEMU, no buildx multiarch): the base is a full

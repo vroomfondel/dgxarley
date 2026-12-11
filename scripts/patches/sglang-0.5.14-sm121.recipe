@@ -76,7 +76,7 @@
 #          w=torch.randn(512,device='cuda',dtype=torch.bfloat16); \
 #          print(rmsnorm(x,w).shape)"
 #      (must NOT raise the GPUModuleOp TypeError / mlir_global_dtors ICE).
-#      See dockerfile-cutlass-dsl-pin.patch.
+#      See Dockerfile.sglang-nightly (cutlass-dsl-pin).
 #
 # ⚠️  v0.5.14 is a tagged release but it is 248 commits past v0.5.13, well past
 #     the 3a1417a commit the gemma-diffusion recipe was pinned to. The SM121
@@ -140,10 +140,10 @@ KERNELS_VERSION=0.14.1
 # we pin 4.6.0 (2026-07-02): the clean in-order release flashinfer 0.6.13 would
 # naturally resolve to (>=4.5.0), with matching python codegen + native libs.
 # Conservative fallback if 4.6.0 misbehaves: 4.5.1 (last pre-swap release).
-# Wired via dockerfile-cutlass-dsl-pin.patch (build_sm121_image.sh step 2-cutlass).
+# Wired via Dockerfile.sglang-nightly (cutlass-dsl-pin) (build_sm121_image.sh step 2-cutlass).
 CUTLASS_DSL_VERSION=4.6.0
 
-# Audio multimodal deps — installed by dockerfile-audio-deps.patch (gated ARG,
+# Audio multimodal deps — installed by Dockerfile.sglang-nightly (audio-deps) (gated ARG,
 # empty = no-op). Required for omni models that decode audio at runtime, e.g.
 # nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4 (SGLang nano_nemotron_vl.py
 # get_audio_feature → librosa; upstream SGLang does NOT install it). librosa pulls
@@ -155,7 +155,7 @@ AUDIO_DEPS="librosa"
 # sglang_launch.sh). SGLang's ModelOptModelLoader (_load_modelopt_base_model)
 # imports it; the upstream base image omits it, so GLM-5-NVFP4 and any
 # EAGLE/speculative-decode target with a modelopt-quantized base ImportError
-# without it. Installed by dockerfile-accelerate.patch (gated ARG, default
+# without it. Installed by Dockerfile.sglang-nightly (accelerate) (gated ARG, default
 # "accelerate"). The launch-script `import accelerate || pip install` guard
 # stays as belt-and-suspenders for non-baked images and becomes a fast no-op
 # here. Set empty to opt out (unset also defaults to "accelerate" — the ARG
@@ -205,14 +205,14 @@ APPLY_DSV4_NVFP4_PR25820=0
 # is UNCHANGED from 0.5.13. Both are small, GB10-only remainders of the old
 # (now-retired) sglang-dsv4-nvfp4-pr25820.patch — rebased as standalone patches
 # since the base NVFP4-MoE class they used to ship inside is native now. Gates
-# dockerfile-dsv4-mtp-marlin-tilelang.patch in build_sm121_image.sh::apply_patches.
+# Dockerfile.sglang-nightly (dsv4-mtp-marlin-tilelang) in build_sm121_image.sh::resolve_source_patch_gates.
 # Non-spec (no MTP) DSV4 serving is UNAFFECTED either way (native, no gate).
 # Drop to 0 / delete once both fixes land upstream (marlin branch in SGLang,
 # TileLang >=0.1.9 with the inject_permuted_layout 1D-shared fix).
 APPLY_DSV4_MTP_MARLIN_TILELANG=1
 
 # ── Qwen3.6 ModelOpt mixed NVFP4: upstream PR #27906, STILL OPEN → ON ────────
-# Gates dockerfile-qwen36-mixed-nvfp4.patch in build_sm121_image.sh::apply_patches.
+# Gates Dockerfile.sglang-nightly (qwen36-mixed-nvfp4) in build_sm121_image.sh::resolve_source_patch_gates.
 # Target: nvidia/Qwen3.6-35B-A3B-NVFP4 (modelopt MIXED_PRECISION → modelopt_mixed
 # + W4A16_NVFP4 lm_head/MoE/linears + wrapper-prefix + MTP). The dockerfile patch
 # is trailing-context-only, so it still stacks cleanly with the DSV4 step now

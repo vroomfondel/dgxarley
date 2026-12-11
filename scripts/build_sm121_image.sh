@@ -16,13 +16,14 @@
 #
 # Workflow (all steps run on the x86 control host)
 # -------------------------------------------------
-# 1. Preflight: verify patch files + podman + git + patch are available.
+# 1. Preflight: verify patch files + podman are available.
 # 2. Ensure a registered podman connection to the arm64 build host (spark5)
 #    that uses a dedicated unencrypted SSH key (Podman's Go SSH client cannot
 #    use ssh-agent or encrypted keys). Create it on demand if missing.
-# 3. Clone or update scitrera/cuda-containers locally on x86. Switch to a
-#    local 'sm121' branch, hard-reset to origin/main (idempotent), drop in
-#    the sgl-kernel patch + Dockerfile patch + recipe file.
+# 3. Stage a throwaway build context (mktemp -d) from scripts/container-build/
+#    (vendored Dockerfile, derived from scitrera/cuda-containers@2a3b1b7) and
+#    install the source patches the recipe needs into its patches/ dir. The
+#    repo tree is never written to; the context is removed on exit.
 # 4. Invoke `podman --connection <name> build` — the build context is
 #    streamed from x86 to spark5 over the podman socket, the actual build
 #    runs natively on arm64 (no QEMU), and the resulting image is stored
@@ -42,7 +43,6 @@
 #   ssh-agent or encrypted keys. Override via BUILD_SM121_SSH_IDENTITY.
 # - `podman login docker.io -u xomoxcc` already done on the x86 host.
 # - ~10 GB free disk for the image after the local copy.
-# - git, patch (cuda-containers clone + patch apply happens on x86).
 #
 # Prerequisites on spark5 (the build host)
 # ----------------------------------------
@@ -64,16 +64,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PATCHES_DIR="${SCRIPT_DIR}/patches"
 
-CUDA_CONTAINERS_REPO="https://github.com/scitrera/cuda-containers.git"
-# The clone lives on the x86 control host. Overridable via env.
-CUDA_CONTAINERS_DIR="${BUILD_SM121_CC_DIR:-${HOME}/pythondev_workspace/cuda-containers}"
-
-# Local-only scratch branch in the cuda-containers clone; never exists
-# upstream and is never pushed. Created from origin/main on first run,
-# hard-reset to origin/main on every subsequent run (see prepare_cuda_containers)
-# so that re-applying the patch stack is idempotent and drift in the working
-# tree from previous runs is discarded.
-BRANCH_NAME="sm121"
+CONTEXT_SRC_DIR="${SCRIPT_DIR}/container-build"
+# BUILD_SM121_CC_DIR (external cuda-containers clone) is no longer read; the build context is staged from CONTEXT_SRC_DIR.
+BUILD_CTX=""
 # Recipe variants live in scripts/patches/. They differ only in (a) which
 # SGLang source ref they pin and (b) whether the two unmerged Gemma-4-NVFP4
 # source patches (PRs #22929/#22928) are also applied — the underlying
@@ -466,12 +459,12 @@ BRANCH_NAME="sm121"
 # Gemma-4 path; flashinfer 0.6.8.post1 era). The 0.5.10-20260429-*-sm121-dev1
 # images remain on Docker Hub for rollback; recover the recipes from git history.
 #
-# apply_patches() gates the Gemma-4 source patches and the gemma4 Dockerfile
-# patch by `RECIPE_NAME == *gemma4*`. The Gemma-4 MTP cherry-pick (PR #24436)
+# resolve_source_patch_gates() gates the Gemma-4 source patches and the gemma4
+# Dockerfile step by `RECIPE_NAME == *gemma4*`. The Gemma-4 MTP cherry-pick (PR #24436)
 # is additionally version-gated and SKIPPED on SGLang >= v0.5.12, where
 # PR #24436 is merged into the release. The DSV4 NVFP4 patch (PR #25820) is
 # gated by the recipe variable APPLY_DSV4_NVFP4_PR25820=1 instead of a name
-# pattern — see apply_patches().
+# pattern — see resolve_source_patch_gates().
 #
 # RESOLVED (2026-06-29): the DSV4 NVFP4 gate is now OFF in the v0.5.14 base recipe
 # — PR #25820 shipped in the v0.5.14 release (2026-06-26), so the new
@@ -791,7 +784,7 @@ BASE_IMAGE_SOURCE=""
 # patched Dockerfile (APPLY_SGL_KERNEL_ARCH_PRUNE / APPLY_SGL_KERNEL_DISABLE_FA3
 # / APPLY_SGL_KERNEL_SKIP_SM90_TARGET) and are applied conditionally inside
 # the builder stage BEFORE the sgl-kernel wheel build. The patch FILES
-# themselves are always copied into the build context by apply_patches() —
+# themselves are always staged into the build context by stage_build_context() —
 # only the in-container `patch` invocation is gated, which keeps the build
 # deterministic regardless of toggle state.
 #
@@ -860,7 +853,7 @@ recipe_value() {
 # The patch had to be forked per SGLang line: RFC #29630 moved
 # dsa/tilelang_kernel.py to sglang/kernels/ops/attention/dsa/ in v0.5.16, and
 # upstream adopted the 2D-shared-buffer half of the fix there, leaving only the
-# uint8-view hunk to carry. apply_patches() installs whichever variant is
+# uint8-view hunk to carry. stage_build_context() installs whichever variant is
 # selected under the CANONICAL name, so the Dockerfile step never changes.
 recipe_tilelang_variant() {
     recipe_value TILELANG_PATCH_VARIANT
@@ -990,8 +983,8 @@ Environment overrides:
                                  (strip user@ and domain suffix).
   BUILD_SM121_SSH_IDENTITY       Unencrypted SSH private key for podman.
                                  Default: ${PODMAN_SSH_IDENTITY}
-  BUILD_SM121_CC_DIR             Local cuda-containers clone path (on x86).
-                                 Default: ${CUDA_CONTAINERS_DIR}
+  BUILD_SM121_CC_DIR             Ignored (the cuda-containers clone is gone; the
+                                 build context comes from scripts/container-build/).
   BUILD_SM121_BUILD_JOBS         Parallel compile jobs on the build host
                                  (--build-arg BUILD_JOBS, sets MAX_JOBS env).
                                  Upstream Dockerfile default is 2 — useless
@@ -1095,6 +1088,8 @@ fi
 preflight() {
     log "Preflight"
 
+    resolve_source_patch_gates
+
     local required_files=(
         sgl-kernel-sm121.patch
         sgl-kernel-sm121-debug.patch
@@ -1102,105 +1097,40 @@ preflight() {
         sgl-kernel-disable-fa3.patch
         sgl-kernel-skip-sm90-target.patch
         sgl-kernel-skip-flashmla.patch
-        dockerfile-sm121.patch
-        dockerfile-dsv4-flashmla.patch
-        build-image-sh-podman.patch
         "${RECIPE_NAME}.recipe"
     )
-    # Gemma-4 MTP cherry-pick is only required when the recipe pins SGLang
-    # < v0.5.12 (where PR #24436 is not yet upstream). The full SGLANG_VERSION
-    # comparison happens in apply_patches(); preflight is content with the
-    # coarser RECIPE_NAME pattern (any *0.5.12*, *0.5.13*, ... is post-PR).
-    local _recipe_sver=""
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]]; then
-        _recipe_sver="$(grep -E '^SGLANG_VERSION=' "${PATCHES_DIR}/${RECIPE_NAME}.recipe" \
-            | head -1 | cut -d= -f2- | tr -d '"' || true)"
+    if (( GATE_GEMMA4_MTP )); then
+        required_files+=( sglang-gemma4-mtp-pr24436.patch )
     fi
-    if [[ -z "${_recipe_sver}" ]] \
-        || ! printf '0.5.12\n%s\n' "${_recipe_sver}" | sort -V -C 2>/dev/null; then
-        required_files+=(
-            dockerfile-gemma4-mtp.patch
-            sglang-gemma4-mtp-pr24436.patch
-        )
+    if (( GATE_GEMMA4_NVFP4 )); then
+        required_files+=( sglang-gemma4-geglu-nan-clamp.patch )
     fi
-    # Gemma-4 NVFP4 patches are only required when building the gemma4 recipe variant.
-    # See apply_patches() for the matching gating logic.
-    if [[ "${RECIPE_NAME}" == *gemma4* ]]; then
+    if (( GATE_DSV4_NVFP4 )); then
         required_files+=(
-            dockerfile-gemma4-nvfp4.patch
-            sglang-gemma4-geglu-nan-clamp.patch
-        )
-    fi
-    # DSV4 NVFP4 patches (PR #25820) + TileLang 0.1.8 compat are only required
-    # when the recipe opts in via APPLY_DSV4_NVFP4_PR25820=1. See apply_patches()
-    # for the matching gate. The TileLang patch is folded into this gate because
-    # dockerfile-dsv4-nvfp4.patch now adds both COPY+RUN steps.
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DSV4_NVFP4_PR25820=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-dsv4-nvfp4.patch
             sglang-dsv4-nvfp4-pr25820.patch
             sglang-tilelang-018-indexer-compat.patch
         )
     fi
-    # DSV4 EAGLE-MTP marlin branch + TileLang 0.1.8 compat — the v0.5.14+
-    # remainder of the above once PR #25820's base NVFP4-MoE support went
-    # native (APPLY_DSV4_NVFP4_PR25820=0). Gated by its own recipe variable
-    # so the two states (pre-merge cherry-pick vs. post-merge remainder) never
-    # collide. See apply_patches() for the matching gate.
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DSV4_MTP_MARLIN_TILELANG=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
+    if (( GATE_DSV4_MTP_MARLIN )); then
         required_files+=(
-            dockerfile-dsv4-mtp-marlin-tilelang.patch
             sglang-dsv4-mtp-marlin-v0.5.14.patch
             "sglang-tilelang-018-indexer-compat$(recipe_tilelang_variant).patch"
         )
     fi
-    # DiffusionGemma patches (PR #28054) — only when the recipe opts in via
-    # APPLY_DIFFUSIONGEMMA_PR28054=1. See apply_patches() for the matching gate.
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DIFFUSIONGEMMA_PR28054=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-diffusiongemma.patch
-            sglang-diffusiongemma-pr28054.patch
-        )
+    if (( GATE_DIFFUSIONGEMMA )); then
+        required_files+=( sglang-diffusiongemma-pr28054.patch )
     fi
-    # NemotronH MTP patches (PR #27998) are only required when the recipe opts
-    # in via APPLY_NEMOTRONH_MTP_PR27998=1. See apply_patches() for the gate.
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_NEMOTRONH_MTP_PR27998=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-nemotronh-mtp.patch
-            sglang-nemotronh-mtp-pr27998.patch
-        )
+    if (( GATE_NEMOTRONH_MTP )); then
+        required_files+=( sglang-nemotronh-mtp-pr27998.patch )
     fi
-    # Qwen3.6 mixed NVFP4 patches (PR #27906) are only required when the recipe
-    # opts in via APPLY_QWEN36_MIXED_NVFP4_PR27906=1. See apply_patches() for the gate.
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_QWEN36_MIXED_NVFP4_PR27906=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-qwen36-mixed-nvfp4.patch
-            sglang-qwen36-mixed-nvfp4-pr27906.patch
-        )
+    if (( GATE_QWEN36_MIXED_NVFP4 )); then
+        required_files+=( sglang-qwen36-mixed-nvfp4-pr27906.patch )
     fi
-    # Qwen4-Exp / Qwen3.8-Flash-Next patches (PR #36497) are only required when
-    # the recipe opts in via APPLY_QWEN4EXP_PR36497=1. See apply_patches().
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_QWEN4EXP_PR36497=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-qwen4exp.patch
-            sglang-qwen4exp-pr36497.patch
-        )
+    if (( GATE_QWEN4EXP )); then
+        required_files+=( sglang-qwen4exp-pr36497.patch )
     fi
-    # Nemotron 3.5 Lightning speculative-decoding patches (PR #36186 + the two
-    # DFlash2 prerequisites) are only required when the recipe opts in via
-    # APPLY_NEMOTRON35_SPEC_PR36186=1. See apply_patches().
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_NEMOTRON35_SPEC_PR36186=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        required_files+=(
-            dockerfile-nemotron35-spec.patch
-            sglang-nemotron35-spec-pr36186.patch
-        )
+    if (( GATE_NEMOTRON35_SPEC )); then
+        required_files+=( sglang-nemotron35-spec-pr36186.patch )
     fi
 
     local missing=0
@@ -1212,9 +1142,13 @@ preflight() {
     done
     (( missing == 0 )) || die "Required patch files missing (see warnings above)"
 
-    for tool in git patch podman; do
-        command -v "${tool}" >/dev/null || die "Required tool not found: ${tool}"
-    done
+    [[ -d "${CONTEXT_SRC_DIR}" ]] || die "Vendored build context not found: ${CONTEXT_SRC_DIR}"
+    local recipe_dockerfile
+    recipe_dockerfile="$(recipe_value DOCKERFILE)"
+    [[ -f "${CONTEXT_SRC_DIR}/${recipe_dockerfile}" ]] \
+        || die "Recipe DOCKERFILE '${recipe_dockerfile}' not found in ${CONTEXT_SRC_DIR}"
+
+    command -v podman >/dev/null || die "Required tool not found: podman"
 
     # Fail fast on a missing/non-executable acceptance gate. Discovering this
     # only after the build would mean either a 40+ min rerun or an untested
@@ -1432,190 +1366,57 @@ EOF
 }
 
 # ============================================================================
-# cuda-containers clone + branch management (runs on x86)
+# Source-patch gates + throwaway build context (runs on x86)
 # ============================================================================
 
-prepare_cuda_containers() {
-    log "Preparing cuda-containers at ${CUDA_CONTAINERS_DIR}"
-
-    if [[ ! -d "${CUDA_CONTAINERS_DIR}/.git" ]]; then
-        echo "Cloning scitrera/cuda-containers..."
-        mkdir -p "$(dirname "${CUDA_CONTAINERS_DIR}")"
-        git clone "${CUDA_CONTAINERS_REPO}" "${CUDA_CONTAINERS_DIR}"
-    fi
-
-    cd "${CUDA_CONTAINERS_DIR}"
-    echo "Fetching upstream..."
-    git fetch origin
-
-    # Create or reset local sm121 branch from origin/main so re-runs are idempotent.
-    if git show-ref --verify --quiet "refs/heads/${BRANCH_NAME}"; then
-        git checkout "${BRANCH_NAME}"
-        git reset --hard origin/main
-        git clean -fd
-    else
-        git checkout -b "${BRANCH_NAME}" origin/main
-    fi
-
-    echo "Branch: $(git rev-parse --abbrev-ref HEAD)"
-    echo "HEAD:   $(git rev-parse --short HEAD) ($(git log -1 --format=%s))"
+recipe_flag_on() {
+    local recipe_file="${PATCHES_DIR}/${RECIPE_NAME}.recipe"
+    [[ -f "${recipe_file}" ]] && grep -qE "^${1}=1" "${recipe_file}"
 }
 
-# ============================================================================
-# Apply patches into the cuda-containers clone (runs on x86)
-# ============================================================================
-
-apply_patches() {
-    log "Applying SM121 patches"
-
-    cd "${CUDA_CONTAINERS_DIR}"
-
-    # Determine recipe variant once. The "*gemma4*" pattern matches our
-    # sglang-0.5.{11,12}-gemma4-sm121.recipe filename and any future gemma4 spinoff.
-    local apply_gemma4_patches=0
+# Sets the GATE_* globals (0/1); each maps 1:1 to a Dockerfile.sglang-nightly APPLY_* build arg.
+resolve_source_patch_gates() {
+    GATE_GEMMA4_NVFP4=0
     if [[ "${RECIPE_NAME}" == *gemma4* ]]; then
-        apply_gemma4_patches=1
+        GATE_GEMMA4_NVFP4=1
     fi
 
-    # Determine whether the Gemma-4 MTP cherry-pick (PR #24436) is needed.
-    # The PR is merged into upstream as of v0.5.12; applying it on top of
-    # v0.5.12+ would fail with "already applied" (or silently corrupt the
-    # tree, depending on patch detection). Source the recipe to read
-    # SGLANG_VERSION and gate accordingly. Falls back to "apply" on
-    # recipes without a parseable SGLANG_VERSION (e.g. legacy main-branch
-    # recipes pinned to a commit SHA before #24436, so the patch still
-    # applies cleanly there).
-    local recipe_sglang_version=""
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]]; then
-        recipe_sglang_version="$(grep -E '^SGLANG_VERSION=' "${PATCHES_DIR}/${RECIPE_NAME}.recipe" \
-            | head -1 | cut -d= -f2- | tr -d '"' || true)"
-    fi
-    local apply_gemma4_mtp_patch=1
+    # Unparseable or missing SGLANG_VERSION keeps the patch ON (legacy main-branch recipes predate PR #24436).
+    local recipe_sglang_version
+    recipe_sglang_version="$(recipe_value SGLANG_VERSION)"
+    GATE_GEMMA4_MTP=1
     if [[ -n "${recipe_sglang_version}" ]] \
         && printf '0.5.12\n%s\n' "${recipe_sglang_version}" \
         | sort -V -C 2>/dev/null; then
-        # recipe_sglang_version >= 0.5.12 → MTP cherry-pick is already in
-        # the source tree, do not re-apply.
-        apply_gemma4_mtp_patch=0
+        GATE_GEMMA4_MTP=0
     fi
 
-    # DSV4 NVFP4 (PR #25820) — gated by an explicit recipe variable rather
-    # than a name pattern or version gate: the patch must be dropped the
-    # moment the PR lands in the pinned SGLANG_REF (re-applying a merged
-    # patch fails the in-container dry-run and aborts the build), and an
-    # explicit APPLY_DSV4_NVFP4_PR25820=0/absent keeps that state visible
-    # in the recipe itself instead of in script heuristics.
-    local apply_dsv4_nvfp4_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DSV4_NVFP4_PR25820=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_dsv4_nvfp4_patch=1
-    fi
+    # Merged PRs fail the in-container dry-run, so each knob stays an explicit recipe flag.
+    GATE_DSV4_NVFP4=0;          if recipe_flag_on APPLY_DSV4_NVFP4_PR25820;          then GATE_DSV4_NVFP4=1;          fi
+    GATE_DSV4_MTP_MARLIN=0;     if recipe_flag_on APPLY_DSV4_MTP_MARLIN_TILELANG;    then GATE_DSV4_MTP_MARLIN=1;     fi
+    GATE_DIFFUSIONGEMMA=0;      if recipe_flag_on APPLY_DIFFUSIONGEMMA_PR28054;      then GATE_DIFFUSIONGEMMA=1;      fi
+    GATE_NEMOTRONH_MTP=0;       if recipe_flag_on APPLY_NEMOTRONH_MTP_PR27998;       then GATE_NEMOTRONH_MTP=1;       fi
+    GATE_QWEN36_MIXED_NVFP4=0;  if recipe_flag_on APPLY_QWEN36_MIXED_NVFP4_PR27906; then GATE_QWEN36_MIXED_NVFP4=1;  fi
+    GATE_QWEN4EXP=0;            if recipe_flag_on APPLY_QWEN4EXP_PR36497;            then GATE_QWEN4EXP=1;            fi
+    GATE_NEMOTRON35_SPEC=0;     if recipe_flag_on APPLY_NEMOTRON35_SPEC_PR36186;     then GATE_NEMOTRON35_SPEC=1;     fi
+}
 
-    # DSV4 EAGLE-MTP marlin branch + TileLang 0.1.8 compat — gated separately
-    # from apply_dsv4_nvfp4_patch (mutually exclusive: this fires once the base
-    # NVFP4-MoE class is native and only the GB10-specific MTP/indexer
-    # remainder still needs patching). Drop APPLY_DSV4_MTP_MARLIN_TILELANG once
-    # the marlin branch and the TileLang 0.1.8 fix both land upstream.
-    local apply_dsv4_mtp_marlin_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DSV4_MTP_MARLIN_TILELANG=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_dsv4_mtp_marlin_patch=1
+cleanup_build_context() {
+    if [[ -n "${BUILD_CTX}" && -d "${BUILD_CTX}" ]]; then
+        rm -rf -- "${BUILD_CTX}"
     fi
+}
 
-    # DiffusionGemma (PR #28054) — gated like DSV4 by an explicit recipe
-    # variable. Adds the dLLM Gemma4Renoise model/sampler. The matching
-    # dockerfile-diffusiongemma.patch ANCHORS AFTER the gemma4-nvfp4 block, so
-    # this REQUIRES a *gemma4* recipe variant (apply_gemma4_patches=1). Drop
-    # APPLY_DIFFUSIONGEMMA_PR28054 once PR #28054 lands in the pinned SGLANG_REF
-    # (re-applying a merged patch aborts the build).
-    local apply_diffusiongemma_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_DIFFUSIONGEMMA_PR28054=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_diffusiongemma_patch=1
-    fi
+stage_build_context() {
+    log "Staging build context from ${CONTEXT_SRC_DIR}"
 
-    # NemotronH MTP (PR #27998) — gated like DSV4 by an explicit recipe
-    # variable. Drop APPLY_NEMOTRONH_MTP_PR27998 the moment the PR lands in the
-    # pinned SGLANG_REF (re-applying a merged patch fails the in-container
-    # dry-run and aborts the build). Anchors on the same Dockerfile region as
-    # the DSV4/gemma4 patches, so the two are mutually exclusive per recipe.
-    local apply_nemotronh_mtp_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_NEMOTRONH_MTP_PR27998=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_nemotronh_mtp_patch=1
-    fi
+    BUILD_CTX="$(mktemp -d "${TMPDIR:-/tmp}/build-sm121-ctx.XXXXXX")"
+    trap cleanup_build_context EXIT
+    cp -a "${CONTEXT_SRC_DIR}/." "${BUILD_CTX}/"
+    mkdir -p "${BUILD_CTX}/patches"
+    echo "Build context: ${BUILD_CTX}"
 
-    # Qwen3.6 ModelOpt mixed NVFP4 (PR #27906) — gated like DSV4 by an explicit
-    # recipe variable. Drop APPLY_QWEN36_MIXED_NVFP4_PR27906 the moment the PR
-    # lands in the pinned SGLANG_REF (re-applying a merged patch fails the
-    # in-container dry-run and aborts the build). UNLIKE the DSV4/NemotronH/gemma4
-    # patches, dockerfile-qwen36-mixed-nvfp4.patch uses trailing-context-only and
-    # therefore STACKS after them — the production recipe runs it together with
-    # DSV4 (qwen36 dockerfile step 2f applies after dsv4 step 2c).
-    local apply_qwen36_mixed_nvfp4_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_QWEN36_MIXED_NVFP4_PR27906=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_qwen36_mixed_nvfp4_patch=1
-    fi
-
-    # Qwen4-Exp / Qwen3.8-Flash-Next (PR #36497) — gated by an explicit recipe
-    # variable, same as the others. This one is NOT an optimization: it is the
-    # only implementation of the qwen4_exp architecture in existence, so
-    # without it the built image refuses RadixArk/Qwen3.8-Flash-Next-NVFP4 at
-    # load ("has no SGLang implementation"). Drop APPLY_QWEN4EXP_PR36497 the
-    # moment the PR lands in the pinned SGLANG_REF (re-applying a merged patch
-    # fails the in-container dry-run and aborts the build). Like the qwen36
-    # dockerfile patch this one is trailing-context-only and therefore STACKS
-    # after the dsv4 (2c) and qwen36 (2f) steps.
-    # NOTE: the patch on disk is the branch squashed against a v0.5.18-era base
-    # and does NOT apply to v0.5.19 (15 files with rejects), so the 0.5.19
-    # recipe has this OFF. Re-enabling it needs a re-capture of the upstream
-    # branch rebased onto the new ref, not just a flag flip.
-    local apply_qwen4exp_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_QWEN4EXP_PR36497=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_qwen4exp_patch=1
-    fi
-
-    # Nemotron 3.5 Lightning speculative decoding (PR #36186, MERGED 2026-08-25)
-    # bundled with its two DFlash2 prerequisites (#35371, #35496), gated by an
-    # explicit recipe variable, same as the others. Like qwen4exp this is not an
-    # optimization: v0.5.18 was tagged three days before #36186 merged, so
-    # without it the DSPARK/DFLASH drafts for
-    # nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 abort at backend setup
-    # ("implements neither set_dspark_layers_to_capture nor
-    # set_dflash_layers_to_capture"). Serving that target WITHOUT speculation
-    # needs none of it. EXPIRED as of v0.5.19, which contains 41e7612dee: that
-    # recipe sets the flag to 0 and the drafts are native there. The flag stays
-    # for the 0.5.18 recipe only; re-applying merged code fails the in-container
-    # dry-run and aborts.
-    # Trailing-context-only dockerfile hunk, so it STACKS after 2c/2f/2h.
-    local apply_nemotron35_spec_patch=0
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^APPLY_NEMOTRON35_SPEC_PR36186=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
-        apply_nemotron35_spec_patch=1
-    fi
-
-    # 1. Drop sgl-kernel source patches into the build context.
-    # The Dockerfile COPY steps read from container-build/patches/ and the
-    # in-container `patch` invocations are conditionally gated by the
-    # APPLY_SGL_KERNEL_* build-args — we always copy the sgl-kernel files
-    # so the build context is deterministic regardless of toggle state.
-    # Gemma-4 source patches are copied only for the gemma4 recipe variant
-    # because the matching dockerfile-gemma4-nvfp4.patch (which adds the
-    # `RUN patch -p1 < /tmp/sglang-gemma4-*.patch` steps to the Dockerfile)
-    # is itself gated by ${apply_gemma4_patches} below — copying the source
-    # patch files in the non-gemma4 variant would have no effect but would
-    # bloat the build context unnecessarily.
-    mkdir -p container-build/patches
-    # Source patches always copied (applied unconditionally in every build).
-    # Includes sgl-kernel patches (CMakeLists / JIT header edits, gated at
-    # build time by APPLY_SGL_KERNEL_* build-args) and the Gemma-4 MTP
-    # cherry-pick of upstream PR #24436 (inert until --speculative-algorithm
-    # FROZEN_KV_MTP or a gemma4_assistant drafter is loaded).
-    # Patches always copied (Dockerfile patch step is itself gated by
-    # build-args / version gates below — copying the file in regardless
-    # keeps the build context deterministic).
+    # Always staged: the Dockerfile COPYs the sgl-kernel files unconditionally, their application is gated by APPLY_SGL_KERNEL_* build args.
     local always_source_patches=(
         sgl-kernel-sm121.patch
         sgl-kernel-sm121-debug.patch
@@ -1624,106 +1425,70 @@ apply_patches() {
         sgl-kernel-skip-sm90-target.patch
         sgl-kernel-skip-flashmla.patch
     )
-    # Gemma-4 MTP cherry-pick — version-gated. Copy only when we will
-    # actually apply it, to avoid bloating the build context on 0.5.12+.
     local mtp_source_patches=(
         sglang-gemma4-mtp-pr24436.patch
     )
     local gemma4_source_patches=(
         sglang-gemma4-geglu-nan-clamp.patch
     )
-    # DSV4 NVFP4 source patch (PR #25820 rebased onto v0.5.13) + TileLang 0.1.8
-    # compat fix — both copied only when the recipe opts in via
-    # APPLY_DSV4_NVFP4_PR25820=1, same rationale as the gemma4 patches.
-    # The TileLang patch is folded into the same gate because it is only
-    # needed for DSV4-Flash (tilelang_kernel.py is the DSA indexer path), and
-    # dockerfile-dsv4-nvfp4.patch now adds both COPY+RUN steps.
     local dsv4_nvfp4_source_patches=(
         sglang-dsv4-nvfp4-pr25820.patch
         sglang-tilelang-018-indexer-compat.patch
     )
-    # DSV4 EAGLE-MTP marlin branch (v0.5.14+ remainder, rebased standalone
-    # against the now-native HybridFp8NvFp4Config) + the same TileLang 0.1.8
-    # compat fix (unchanged file, listed again here since it must be copied
-    # under THIS gate too — APPLY_DSV4_NVFP4_PR25820=0 on v0.5.14 means the
-    # entry above is not copied). Copied only when the recipe opts in via
-    # APPLY_DSV4_MTP_MARLIN_TILELANG=1.
+    # The tilelang patch is listed under both DSV4 gates.
     local dsv4_mtp_marlin_source_patches=(
         sglang-dsv4-mtp-marlin-v0.5.14.patch
         sglang-tilelang-018-indexer-compat.patch
     )
-    # DiffusionGemma source patch (PR #28054) — copied only when the recipe
-    # opts in, same rationale as the dsv4/gemma4 patches.
     local diffusiongemma_source_patches=(
         sglang-diffusiongemma-pr28054.patch
     )
-    # NemotronH MTP source patch (PR #27998) — copied only when the recipe
-    # opts in, same rationale as the dsv4/gemma4 patches.
     local nemotronh_mtp_source_patches=(
         sglang-nemotronh-mtp-pr27998.patch
     )
-    # Qwen3.6 mixed NVFP4 source patch (PR #27906) — copied only when the recipe
-    # opts in, same rationale as the dsv4/nemotronh patches.
     local qwen36_mixed_nvfp4_source_patches=(
         sglang-qwen36-mixed-nvfp4-pr27906.patch
     )
-    # Qwen4-Exp source patch (PR #36497) — copied only when the recipe opts in,
-    # same rationale as the dsv4/nemotronh/qwen36 patches. ~20k lines, by far
-    # the largest source patch here; it is a whole model implementation.
     local qwen4exp_source_patches=(
         sglang-qwen4exp-pr36497.patch
     )
-    # Nemotron 3.5 spec source patch (PR #36186 + #35371 + #35496 squashed into
-    # one rebased-onto-v0.5.18 diff) — copied only when the recipe opts in.
     local nemotron35_spec_source_patches=(
         sglang-nemotron35-spec-pr36186.patch
     )
     local patches_to_copy=( "${always_source_patches[@]}" )
-    if (( apply_gemma4_mtp_patch )); then
+    if (( GATE_GEMMA4_MTP )); then
         patches_to_copy+=( "${mtp_source_patches[@]}" )
     fi
-    if (( apply_gemma4_patches )); then
+    if (( GATE_GEMMA4_NVFP4 )); then
         patches_to_copy+=( "${gemma4_source_patches[@]}" )
     fi
-    if (( apply_dsv4_nvfp4_patch )); then
+    if (( GATE_DSV4_NVFP4 )); then
         patches_to_copy+=( "${dsv4_nvfp4_source_patches[@]}" )
     fi
-    if (( apply_dsv4_mtp_marlin_patch )); then
+    if (( GATE_DSV4_MTP_MARLIN )); then
         patches_to_copy+=( "${dsv4_mtp_marlin_source_patches[@]}" )
     fi
-    if (( apply_diffusiongemma_patch )); then
+    if (( GATE_DIFFUSIONGEMMA )); then
         patches_to_copy+=( "${diffusiongemma_source_patches[@]}" )
     fi
-    if (( apply_nemotronh_mtp_patch )); then
+    if (( GATE_NEMOTRONH_MTP )); then
         patches_to_copy+=( "${nemotronh_mtp_source_patches[@]}" )
     fi
-    if (( apply_qwen36_mixed_nvfp4_patch )); then
+    if (( GATE_QWEN36_MIXED_NVFP4 )); then
         patches_to_copy+=( "${qwen36_mixed_nvfp4_source_patches[@]}" )
     fi
-    if (( apply_qwen4exp_patch )); then
+    if (( GATE_QWEN4EXP )); then
         patches_to_copy+=( "${qwen4exp_source_patches[@]}" )
     fi
-    if (( apply_nemotron35_spec_patch )); then
+    if (( GATE_NEMOTRON35_SPEC )); then
         patches_to_copy+=( "${nemotron35_spec_source_patches[@]}" )
     fi
-    # sgl-kernel patch variant: a main-ahead SGLANG_REF (post-v0.5.13) can drift
-    # the sgl-kernel CMakeLists out from under the SM121 sgl-kernel patches (e.g.
-    # the mscclpp link refactor that broke sgl-kernel-skip-sm90-target.patch on
-    # commit 3a1417a). A recipe pinned forward sets SGL_KERNEL_MAINAHEAD=1; for
-    # any patch that has a "<base>-mainahead.patch" sibling we then install THAT
-    # under the canonical name, so the Dockerfile applies it transparently while
-    # the v0.5.13 recipes keep using the originals.
+    # sgl-kernel patch variant: a "<base>-mainahead.patch" sibling is installed under the canonical name.
     local sgl_kernel_variant=""
-    if [[ -f "${PATCHES_DIR}/${RECIPE_NAME}.recipe" ]] \
-        && grep -qE '^SGL_KERNEL_MAINAHEAD=1' "${PATCHES_DIR}/${RECIPE_NAME}.recipe"; then
+    if recipe_flag_on SGL_KERNEL_MAINAHEAD; then
         sgl_kernel_variant="-mainahead"
     fi
-    # An explicit SGL_KERNEL_PATCH_VARIANT WINS over the -mainahead boolean: the
-    # v0.5.17 variants already carry the mainahead content, so a recipe that sets
-    # both (0.5.17 keeps SGL_KERNEL_MAINAHEAD=1 as documentation of provenance)
-    # must not fall back to the older, wrong-path siblings. Validate up front —
-    # a typo'd suffix would otherwise silently install the canonical patches and
-    # only surface as a dry-run abort deep inside the container build.
+    # An explicit SGL_KERNEL_PATCH_VARIANT wins over -mainahead, and is validated up front (a typo would silently install the canonical patches).
     local sgl_kernel_variant_explicit
     sgl_kernel_variant_explicit="$(recipe_sgl_kernel_variant)"
     if [[ -n "${sgl_kernel_variant_explicit}" ]]; then
@@ -1735,10 +1500,7 @@ apply_patches() {
                 || die "Recipe sets SGL_KERNEL_PATCH_VARIANT='${sgl_kernel_variant}' but ${_v}${sgl_kernel_variant}.patch does not exist"
         done
     fi
-    # tilelang-compat variant: same install-under-canonical-name indirection as
-    # the sgl-kernel -mainahead siblings above, but keyed on the recipe's
-    # TILELANG_PATCH_VARIANT and scoped to that ONE patch (the -mainahead
-    # mechanism is a blanket suffix and would wrongly claim other files).
+    # The tilelang variant is scoped to that one patch; the -mainahead suffix is a blanket mechanism.
     local tilelang_variant
     tilelang_variant="$(recipe_tilelang_variant)"
     if [[ -n "${tilelang_variant}" ]]; then
@@ -1746,8 +1508,9 @@ apply_patches() {
             || die "Recipe sets TILELANG_PATCH_VARIANT='${tilelang_variant}' but sglang-tilelang-018-indexer-compat${tilelang_variant}.patch does not exist"
     fi
 
+    local p src
     for p in "${patches_to_copy[@]}"; do
-        local src="${PATCHES_DIR}/${p}"
+        src="${PATCHES_DIR}/${p}"
         if [[ -n "${sgl_kernel_variant}" \
             && -f "${PATCHES_DIR}/${p%.patch}${sgl_kernel_variant}.patch" ]]; then
             src="${PATCHES_DIR}/${p%.patch}${sgl_kernel_variant}.patch"
@@ -1757,410 +1520,10 @@ apply_patches() {
             src="${PATCHES_DIR}/sglang-tilelang-018-indexer-compat${tilelang_variant}.patch"
         fi
         if [[ -f "${src}" ]]; then
-            install -m 0644 "${src}" "container-build/patches/${p}"
-            echo "Installed container-build/patches/${p} (from $(basename "${src}"))"
+            install -m 0644 "${src}" "${BUILD_CTX}/patches/${p}"
+            echo "Staged patches/${p} (from $(basename "${src}"))"
         fi
     done
-
-    # 2. Patch the Dockerfile (adds `patch` apt-get dependency + COPY/RUN step).
-    #    Dry-run first so any upstream drift fails early with a clear diagnostic
-    #    rather than half-applying.
-    echo "Applying dockerfile-sm121.patch..."
-    patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-sm121.patch" \
-        || die "Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-sm121.patch"
-    patch -p1 < "${PATCHES_DIR}/dockerfile-sm121.patch"
-    grep -q 'patches/sgl-kernel-sm121.patch' container-build/Dockerfile.sglang-nightly \
-        || die "Dockerfile patch verification failed"
-    echo "Dockerfile patched"
-
-    # 2-kernels. Pin huggingface `kernels` to a transformers-5.x-compatible
-    #     version (default 0.12.3). Workaround for transformers/integrations/
-    #     hub_kernels.py:89 calling LayerRepository(...) without the revision/
-    #     version arg that kernels>=0.13 now requires — SGLang startup fails
-    #     with ValueError at first transformers.activations import.
-    #     The patch adds an `ARG KERNELS_VERSION` + force-reinstall RUN step
-    #     after the transformers install; recipe sets KERNELS_VERSION.
-    #     Always applied — no-op when KERNELS_VERSION is empty in the recipe.
-    if [[ -f "${PATCHES_DIR}/dockerfile-kernels-pin.patch" ]]; then
-        echo "Applying dockerfile-kernels-pin.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-kernels-pin.patch" \
-            || die "kernels-pin Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-kernels-pin.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-kernels-pin.patch"
-        grep -q 'ARG KERNELS_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "kernels-pin Dockerfile patch verification failed"
-        echo "kernels-pin Dockerfile patched"
-    fi
-
-    # 2-jitcache. flashinfer >= 0.7.3 ships jit-cache as a meta package plus per-arch
-    #     provider wheels; upstream's --no-deps install drops the providers, so
-    #     every module JIT-compiles on first use. Adds the sm121a provider.
-    #     Always applied; falls through when the recipe's flashinfer predates the
-    #     split. See patches/dockerfile-flashinfer-jit-cache-sm121a.patch.
-    if [[ -f "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch" ]]; then
-        echo "Applying dockerfile-flashinfer-jit-cache-sm121a.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch" \
-            || die "jit-cache-sm121a Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-flashinfer-jit-cache-sm121a.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-flashinfer-jit-cache-sm121a.patch"
-        grep -q 'flashinfer-jit-cache-sm121a' container-build/Dockerfile.sglang-nightly \
-            || die "jit-cache-sm121a Dockerfile patch verification failed"
-        echo "jit-cache-sm121a Dockerfile patched"
-    fi
-
-    # 2-audio. Add an `ARG AUDIO_DEPS` + gated install RUN step (librosa etc.)
-    #     for omni models that decode audio at runtime. Anchors on the kernels-pin
-    #     block above, so it MUST run after it. Always applied — no-op when the
-    #     recipe leaves AUDIO_DEPS empty. See patches/dockerfile-audio-deps.patch.
-    if [[ -f "${PATCHES_DIR}/dockerfile-audio-deps.patch" ]]; then
-        echo "Applying dockerfile-audio-deps.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-audio-deps.patch" \
-            || die "audio-deps Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-audio-deps.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-audio-deps.patch"
-        grep -q 'ARG AUDIO_DEPS' container-build/Dockerfile.sglang-nightly \
-            || die "audio-deps Dockerfile patch verification failed"
-        echo "audio-deps Dockerfile patched"
-    fi
-
-    # 2-cutlass. Add an `ARG CUTLASS_DSL_VERSION` + gated force-reinstall RUN
-    #     step pinning nvidia-cutlass-dsl (+ its libs-base/libs-cu13 wheels) to
-    #     an exact version. Root cause 2026-07-09: NVIDIA shipped different
-    #     wheel content under the SAME 4.5.2 version — the newer variant's
-    #     tvm_ffi_provider passes data=[] to an llvm.mlir_global_dtors() binding
-    #     without that param → "ICE ... unexpected keyword argument 'data'" on
-    #     every fresh CuTe-DSL JIT compile (flashinfer rmsnorm_cute in CUDA-graph
-    #     warmup crashes ANY model). flashinfer pins only >=4.5.0, so rebuilds
-    #     re-resolve this transitively. Anchors on the audio-deps block above,
-    #     so it MUST run after it. Always applied — no-op when the recipe leaves
-    #     CUTLASS_DSL_VERSION empty. See patches/dockerfile-cutlass-dsl-pin.patch.
-    if [[ -f "${PATCHES_DIR}/dockerfile-cutlass-dsl-pin.patch" ]]; then
-        echo "Applying dockerfile-cutlass-dsl-pin.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-cutlass-dsl-pin.patch" \
-            || die "cutlass-dsl-pin Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-cutlass-dsl-pin.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-cutlass-dsl-pin.patch"
-        grep -q 'ARG CUTLASS_DSL_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "cutlass-dsl-pin Dockerfile patch verification failed"
-        echo "cutlass-dsl-pin Dockerfile patched"
-    fi
-
-    # 2-accelerate. Add an `ARG ACCELERATE_DEPS` (default "accelerate") + gated
-    #     install RUN step. SGLang's ModelOptModelLoader imports accelerate, which
-    #     the upstream base image omits (GLM-5-NVFP4 + EAGLE/speculative-decode
-    #     against a modelopt-quantized target need it). Baking it turns the
-    #     sglang_launch.sh runtime `pip install accelerate` guard into a no-op.
-    #     Anchors on the `# SM121 shared memory fix` block, so it MUST run AFTER
-    #     the cutlass-dsl-pin block above (which inserts just above the same
-    #     anchor). Always applied — recipe sets ACCELERATE_DEPS="" to opt out.
-    #     See patches/dockerfile-accelerate.patch.
-    if [[ -f "${PATCHES_DIR}/dockerfile-accelerate.patch" ]]; then
-        echo "Applying dockerfile-accelerate.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-accelerate.patch" \
-            || die "accelerate Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-accelerate.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-accelerate.patch"
-        grep -q 'ARG ACCELERATE_DEPS' container-build/Dockerfile.sglang-nightly \
-            || die "accelerate Dockerfile patch verification failed"
-        echo "accelerate Dockerfile patched"
-    fi
-
-    # 2-dsv4. DeepSeek-V4-Flash FlashMLA sparse-decode kernel (sm_121a).
-    #     Adds an ARG + RUN step in the builder (before the dist-packages split)
-    #     that installs stock flash_mla and builds 0xSero/deepseek-v4-flash-sm120
-    #     retargeted to DSV4_KERNEL_ARCH. The Dockerfile patch is applied
-    #     unconditionally; the RUN itself is gated on DSV4_KERNEL_REPO (recipe
-    #     sets it) and is FATAL (a build failure aborts the image — clear
-    #     DSV4_KERNEL_REPO in the recipe to opt out).
-    #     No source-patch copy needed — the kernel is git-cloned at build time.
-    if [[ -f "${PATCHES_DIR}/dockerfile-dsv4-flashmla.patch" ]]; then
-        echo "Applying dockerfile-dsv4-flashmla.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-dsv4-flashmla.patch" \
-            || die "dsv4-flashmla Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-dsv4-flashmla.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-dsv4-flashmla.patch"
-        grep -q 'DSV4_KERNEL_REPO' container-build/Dockerfile.sglang-nightly \
-            || die "dsv4-flashmla Dockerfile patch verification failed"
-        echo "dsv4-flashmla Dockerfile patched"
-    fi
-
-    # 2a. Gemma-4 MTP (PR #24436) Dockerfile patch — version-gated.
-    #     Adds a COPY + RUN step that cherry-picks upstream PR #24436 into
-    #     the SGLang source before `uv pip install ./python`. Inert for
-    #     non-Gemma-4 workloads (the new files only activate when
-    #     --speculative-algorithm FROZEN_KV_MTP or a Gemma-4 drafter is loaded).
-    #     PR #24436 is merged into v0.5.12 — on that and later releases we
-    #     skip the cherry-pick entirely (re-applying would fail).
-    if (( apply_gemma4_mtp_patch )); then
-        echo "Applying dockerfile-gemma4-mtp.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-gemma4-mtp.patch" \
-            || die "Gemma-4 MTP Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-gemma4-mtp.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-gemma4-mtp.patch"
-        grep -q 'sglang-gemma4-mtp-pr24436.patch' container-build/Dockerfile.sglang-nightly \
-            || die "Gemma-4 MTP Dockerfile patch verification failed"
-        echo "Gemma-4 MTP Dockerfile patched"
-    else
-        echo "Skipping dockerfile-gemma4-mtp.patch (recipe SGLANG_VERSION='${recipe_sglang_version}' >= 0.5.12 — PR #24436 already upstream)"
-    fi
-
-    # 2b. Gemma-4 NVFP4 Dockerfile patch — only for the gemma4 recipe variant.
-    #     Adds COPY + apply step for PR #22928 (GEGLU activation + NaN clamp).
-    #     PR #22929 (per-expert weight loading) was dropped 2026-06-19 — landed
-    #     upstream. Stacks on top of the sm121 patch.
-    if (( apply_gemma4_patches )); then
-        echo "Applying dockerfile-gemma4-nvfp4.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-gemma4-nvfp4.patch" \
-            || die "Gemma4 Dockerfile patch dry-run failed — regenerate dockerfile-gemma4-nvfp4.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-gemma4-nvfp4.patch"
-        grep -q 'sglang-gemma4-geglu-nan-clamp.patch' container-build/Dockerfile.sglang-nightly \
-            || die "Gemma4 Dockerfile patch verification failed"
-        echo "Gemma4 Dockerfile patched"
-    else
-        echo "Skipping dockerfile-gemma4-nvfp4.patch (RECIPE_NAME='${RECIPE_NAME}' is not a gemma4 variant)"
-    fi
-
-    # 2c. DSV4 NVFP4 (PR #25820) Dockerfile patch — recipe-gated (see the
-    #     apply_dsv4_nvfp4_patch determination above). Adds the COPY + RUN
-    #     step that applies sglang-dsv4-nvfp4-pr25820.patch to the sglang
-    #     source before `uv pip install ./python`. NOTE: anchors on the same
-    #     Dockerfile region as the gemma4-nvfp4 patch — not combinable with
-    #     a gemma4 recipe without regenerating the context (no such recipe
-    #     exists; the dry-run below catches it if that ever changes).
-    if (( apply_dsv4_nvfp4_patch )); then
-        echo "Applying dockerfile-dsv4-nvfp4.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-dsv4-nvfp4.patch" \
-            || die "DSV4 NVFP4 Dockerfile patch dry-run failed — regenerate dockerfile-dsv4-nvfp4.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-dsv4-nvfp4.patch"
-        grep -q 'sglang-dsv4-nvfp4-pr25820.patch' container-build/Dockerfile.sglang-nightly \
-            || die "DSV4 NVFP4 Dockerfile patch verification failed"
-        echo "DSV4 NVFP4 Dockerfile patched"
-    else
-        echo "Skipping dockerfile-dsv4-nvfp4.patch (recipe does not set APPLY_DSV4_NVFP4_PR25820=1)"
-    fi
-
-    # 2c-bis. DSV4 EAGLE-MTP marlin + TileLang 0.1.8 compat Dockerfile patch —
-    #     recipe-gated (see the apply_dsv4_mtp_marlin_patch determination
-    #     above). v0.5.14+ remainder of 2c above: applies the small marlin
-    #     draft-MoE branch on top of the now-native HybridFp8NvFp4Config, plus
-    #     the still-needed TileLang 0.1.8 indexer compat fix. Same anchor as
-    #     2c/2b — not combinable with a gemma4 or the pre-merge DSV4 recipe
-    #     without regenerating context (the dry-run below catches it).
-    if (( apply_dsv4_mtp_marlin_patch )); then
-        echo "Applying dockerfile-dsv4-mtp-marlin-tilelang.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-dsv4-mtp-marlin-tilelang.patch" \
-            || die "DSV4 MTP marlin/tilelang Dockerfile patch dry-run failed — regenerate dockerfile-dsv4-mtp-marlin-tilelang.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-dsv4-mtp-marlin-tilelang.patch"
-        grep -q 'sglang-dsv4-mtp-marlin-v0.5.14.patch' container-build/Dockerfile.sglang-nightly \
-            || die "DSV4 MTP marlin/tilelang Dockerfile patch verification failed"
-        echo "DSV4 MTP marlin/tilelang Dockerfile patched"
-    else
-        echo "Skipping dockerfile-dsv4-mtp-marlin-tilelang.patch (recipe does not set APPLY_DSV4_MTP_MARLIN_TILELANG=1)"
-    fi
-
-    # 2d. NemotronH MTP (PR #27998) Dockerfile patch — recipe-gated (see the
-    #     apply_nemotronh_mtp_patch determination above). Adds the COPY + RUN
-    #     step that applies sglang-nemotronh-mtp-pr27998.patch to the sglang
-    #     source before `uv pip install ./python`. NOTE: anchors on the same
-    #     Dockerfile region as the dsv4/gemma4 patches — mutually exclusive per
-    #     recipe; the dry-run below catches it if that ever changes.
-    if (( apply_nemotronh_mtp_patch )); then
-        echo "Applying dockerfile-nemotronh-mtp.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-nemotronh-mtp.patch" \
-            || die "NemotronH MTP Dockerfile patch dry-run failed — regenerate dockerfile-nemotronh-mtp.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-nemotronh-mtp.patch"
-        grep -q 'sglang-nemotronh-mtp-pr27998.patch' container-build/Dockerfile.sglang-nightly \
-            || die "NemotronH MTP Dockerfile patch verification failed"
-        echo "NemotronH MTP Dockerfile patched"
-    else
-        echo "Skipping dockerfile-nemotronh-mtp.patch (recipe does not set APPLY_NEMOTRONH_MTP_PR27998=1)"
-    fi
-
-    # 2e. DiffusionGemma (PR #28054) Dockerfile patch — recipe-gated (see the
-    #     apply_diffusiongemma_patch determination above). Adds the COPY + RUN
-    #     step that applies sglang-diffusiongemma-pr28054.patch. NOTE: this patch
-    #     ANCHORS AFTER the gemma4-nvfp4 block, so it requires a *gemma4* recipe
-    #     variant (the gemma4 patch must run first); the dry-run below catches a
-    #     missing anchor.
-    if (( apply_diffusiongemma_patch )); then
-        echo "Applying dockerfile-diffusiongemma.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-diffusiongemma.patch" \
-            || die "DiffusionGemma Dockerfile patch dry-run failed — needs a gemma4 variant / regenerate dockerfile-diffusiongemma.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-diffusiongemma.patch"
-        grep -q 'sglang-diffusiongemma-pr28054.patch' container-build/Dockerfile.sglang-nightly \
-            || die "DiffusionGemma Dockerfile patch verification failed"
-        echo "DiffusionGemma Dockerfile patched"
-    else
-        echo "Skipping dockerfile-diffusiongemma.patch (recipe does not set APPLY_DIFFUSIONGEMMA_PR28054=1)"
-    fi
-
-    # 2f. Qwen3.6 mixed NVFP4 (PR #27906) Dockerfile patch — recipe-gated (see the
-    #     apply_qwen36_mixed_nvfp4_patch determination above). Adds the COPY + RUN
-    #     step that applies sglang-qwen36-mixed-nvfp4-pr27906.patch to the sglang
-    #     source before `uv pip install ./python`. This patch uses trailing-context-
-    #     only, so it STACKS after the dsv4 step (2c) when both are enabled in the
-    #     production recipe — and also applies standalone. Must run AFTER 2c.
-    if (( apply_qwen36_mixed_nvfp4_patch )); then
-        echo "Applying dockerfile-qwen36-mixed-nvfp4.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-qwen36-mixed-nvfp4.patch" \
-            || die "Qwen3.6 mixed NVFP4 Dockerfile patch dry-run failed — regenerate dockerfile-qwen36-mixed-nvfp4.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-qwen36-mixed-nvfp4.patch"
-        grep -q 'sglang-qwen36-mixed-nvfp4-pr27906.patch' container-build/Dockerfile.sglang-nightly \
-            || die "Qwen3.6 mixed NVFP4 Dockerfile patch verification failed"
-        echo "Qwen3.6 mixed NVFP4 Dockerfile patched"
-    else
-        echo "Skipping dockerfile-qwen36-mixed-nvfp4.patch (recipe does not set APPLY_QWEN36_MIXED_NVFP4_PR27906=1)"
-    fi
-
-    # 2h. Qwen4-Exp / Qwen3.8-Flash-Next (PR #36497) Dockerfile patch — recipe-
-    #     gated (see the apply_qwen4exp_patch determination above). Adds the
-    #     COPY + RUN step that applies sglang-qwen4exp-pr36497.patch to the
-    #     sglang source before `uv pip install ./python`. Trailing-context-only,
-    #     so it STACKS after 2c (dsv4) and 2f (qwen36) and must run AFTER both.
-    #     This patch is what makes the qwen4_exp architecture exist at all; the
-    #     GB10-specific QSA decode fixes are a RUNTIME patch instead
-    #     (roles/k8s_dgx/files/sglang_patches/p65_qsa_sm121_sparse_decode.py),
-    #     so an image from this step alone still crashes at backend init on a
-    #     Spark. Verify the pair with scripts/verify_sglang_image.sh.
-    if (( apply_qwen4exp_patch )); then
-        echo "Applying dockerfile-qwen4exp.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-qwen4exp.patch" \
-            || die "Qwen4-Exp Dockerfile patch dry-run failed — regenerate dockerfile-qwen4exp.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-qwen4exp.patch"
-        grep -q 'sglang-qwen4exp-pr36497.patch' container-build/Dockerfile.sglang-nightly \
-            || die "Qwen4-Exp Dockerfile patch verification failed"
-        echo "Qwen4-Exp Dockerfile patched"
-    else
-        echo "Skipping dockerfile-qwen4exp.patch (recipe does not set APPLY_QWEN4EXP_PR36497=1)"
-    fi
-
-    # 2i. Nemotron 3.5 Lightning speculative decoding (PR #36186 + the DFlash2
-    #     prerequisites #35371/#35496) Dockerfile patch — recipe-gated (see the
-    #     apply_nemotron35_spec_patch determination above). Adds the COPY + RUN
-    #     step that applies sglang-nemotron35-spec-pr36186.patch to the sglang
-    #     source before `uv pip install ./python`. Trailing-context-only, so it
-    #     STACKS after 2c (dsv4), 2f (qwen36) and 2h (qwen4exp) and must run
-    #     AFTER all three.
-    if (( apply_nemotron35_spec_patch )); then
-        echo "Applying dockerfile-nemotron35-spec.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-nemotron35-spec.patch" \
-            || die "Nemotron 3.5 spec Dockerfile patch dry-run failed — regenerate dockerfile-nemotron35-spec.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-nemotron35-spec.patch"
-        grep -q 'sglang-nemotron35-spec-pr36186.patch' container-build/Dockerfile.sglang-nightly \
-            || die "Nemotron 3.5 spec Dockerfile patch verification failed"
-        echo "Nemotron 3.5 spec Dockerfile patched"
-    else
-        echo "Skipping dockerfile-nemotron35-spec.patch (recipe does not set APPLY_NEMOTRON35_SPEC_PR36186=1)"
-    fi
-
-    # 2g. Floor-pin huggingface_hub (ARG HF_HUB_MIN_VERSION + gated uv pip
-    #     install at the very END of the builder stage). Guards the Xet
-    #     gated-repo download bug: hub's tree cache passed a redacted xetHash
-    #     placeholder to hf_xet ("Unable to parse string as hex hash value"),
-    #     killing every fresh snapshot_download of a gated model. Fixed in
-    #     huggingface_hub v1.26.0; nothing in the build pins hub, so without a
-    #     floor a rebuild can re-resolve back into the broken 1.2x window once
-    #     the HF_HUB_DISABLE_XET=1 workaround is dropped. See
-    #     patches/dockerfile-hf-hub-floor.patch + FIXED_UPSTREAM_HF_XET_BUG.md.
-    #     Always applied — no-op when the recipe leaves HF_HUB_MIN_VERSION
-    #     empty. MUST run LAST: the hunk is trailing-context-only on the
-    #     dist-packages split so the floor install stays the final pip action in
-    #     the builder stage (an earlier one could be undone by a later resolve).
-    if [[ -f "${PATCHES_DIR}/dockerfile-hf-hub-floor.patch" ]]; then
-        echo "Applying dockerfile-hf-hub-floor.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-hf-hub-floor.patch" \
-            || die "hf-hub-floor Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-hf-hub-floor.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-hf-hub-floor.patch"
-        grep -q 'ARG HF_HUB_MIN_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "hf-hub-floor Dockerfile patch verification failed"
-        echo "hf-hub-floor Dockerfile patched"
-    fi
-
-    # 2h. Exact-pin tokenizers (ARG TOKENIZERS_VERSION + gated uv pip install,
-    #     after the hub floor and therefore the last pip action of the builder
-    #     stage). SGLang v0.5.19 pins tokenizers==0.22.2 because 0.23.0rc0 breaks
-    #     transformers' CLIPTokenizer, but the build does not honour that pin:
-    #     missing_deps.py compares presence and not version, and the late
-    #     transformers step installs with --pre, which lets pip resolve the RC
-    #     inside transformers' own tokenizers>=0.22.0,<=0.23.0 range. The
-    #     0.5.19-sm121 image built 2026-09-11 shipped 0.23.0-rc0 for that reason.
-    #     See patches/dockerfile-tokenizers-pin.patch.
-    #     Always applied — no-op when the recipe leaves TOKENIZERS_VERSION empty.
-    #     MUST run after hf-hub-floor: both hunks are trailing-context-only on
-    #     the dist-packages split, so the LAST one applied ends up closest to it.
-    if [[ -f "${PATCHES_DIR}/dockerfile-tokenizers-pin.patch" ]]; then
-        echo "Applying dockerfile-tokenizers-pin.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-tokenizers-pin.patch" \
-            || die "tokenizers-pin Dockerfile patch dry-run failed — upstream Dockerfile drifted; regenerate dockerfile-tokenizers-pin.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-tokenizers-pin.patch"
-        grep -q 'ARG TOKENIZERS_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "tokenizers-pin Dockerfile patch verification failed"
-        echo "tokenizers-pin Dockerfile patched"
-    fi
-
-    # 2i. Exact-pin xgrammar + sentencepiece (ARG XGRAMMAR_VERSION /
-    #     SENTENCEPIECE_VERSION + gated uv pip install). SGLang v0.5.21 pins
-    #     xgrammar==0.2.7 and sentencepiece==0.2.1, but the upstream Dockerfile
-    #     installs xgrammar unpinned and missing_deps.py checks presence only.
-    #     See patches/dockerfile-xgrammar-sentencepiece-pin.patch.
-    #     Always applied, no-op when the recipe leaves both versions empty.
-    #     MUST run after tokenizers-pin (trailing-context-only on the split).
-    if [[ -f "${PATCHES_DIR}/dockerfile-xgrammar-sentencepiece-pin.patch" ]]; then
-        echo "Applying dockerfile-xgrammar-sentencepiece-pin.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-xgrammar-sentencepiece-pin.patch" \
-            || die "xgrammar-sentencepiece-pin Dockerfile patch dry-run failed, upstream Dockerfile drifted; regenerate dockerfile-xgrammar-sentencepiece-pin.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-xgrammar-sentencepiece-pin.patch"
-        grep -q 'ARG XGRAMMAR_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "xgrammar-sentencepiece-pin Dockerfile patch verification failed"
-        echo "xgrammar-sentencepiece-pin Dockerfile patched"
-    fi
-
-    # dgxarley: drop flashinfer trtllm-gen cubins (sm100/103/107 only) in the builder; inert unless recipe PRUNE_FLASHINFER_TRTLLM_CUBINS=1.
-    if [[ -f "${PATCHES_DIR}/dockerfile-sglang-prune-trtllm-cubins.patch" ]]; then
-        echo "Applying dockerfile-sglang-prune-trtllm-cubins.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-sglang-prune-trtllm-cubins.patch" \
-            || die "prune-trtllm-cubins Dockerfile patch dry-run failed, regenerate dockerfile-sglang-prune-trtllm-cubins.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-sglang-prune-trtllm-cubins.patch"
-        grep -q 'ARG PRUNE_FLASHINFER_TRTLLM_CUBINS' container-build/Dockerfile.sglang-nightly \
-            || die "prune-trtllm-cubins Dockerfile patch verification failed"
-        echo "prune-trtllm-cubins Dockerfile patched"
-    fi
-
-    # dgxarley: pin triton (recipe TRITON_VERSION); MUST follow prune-trtllm-cubins (anchors on its block).
-    if [[ -f "${PATCHES_DIR}/dockerfile-triton-pin.patch" ]]; then
-        echo "Applying dockerfile-triton-pin.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-triton-pin.patch" \
-            || die "triton-pin Dockerfile patch dry-run failed, regenerate dockerfile-triton-pin.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-triton-pin.patch"
-        grep -q 'ARG TRITON_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "triton-pin Dockerfile patch verification failed"
-        echo "triton-pin Dockerfile patched"
-    fi
-
-    # dgxarley: swap orjson for meteorjson (recipe METEORJSON_VERSION); MUST follow triton-pin (anchors on its block).
-    if [[ -f "${PATCHES_DIR}/dockerfile-meteorjson.patch" ]]; then
-        echo "Applying dockerfile-meteorjson.patch..."
-        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-meteorjson.patch" \
-            || die "meteorjson Dockerfile patch dry-run failed, regenerate dockerfile-meteorjson.patch"
-        patch -p1 < "${PATCHES_DIR}/dockerfile-meteorjson.patch"
-        grep -q 'ARG METEORJSON_VERSION' container-build/Dockerfile.sglang-nightly \
-            || die "meteorjson Dockerfile patch verification failed"
-        echo "meteorjson Dockerfile patched"
-    fi
-
-    # 3. Drop in the recipe file. run_build() parses it inline and calls
-    #    `podman build` directly, bypassing container-build/build-image.sh
-    #    (which uses `docker buildx build` — podman has no buildx subcommand).
-    install -m 0644 "${PATCHES_DIR}/${RECIPE_NAME}.recipe" \
-        "container-recipes/${RECIPE_NAME}.recipe"
-    echo "Installed container-recipes/${RECIPE_NAME}.recipe"
-
-    # 4. Defense-in-depth: also patch build-image.sh to replace
-    #    `docker buildx build` with `docker build`. Our run_build() bypasses
-    #    build-image.sh entirely, so this is not strictly required — but the
-    #    patched clone is then also usable for any other recipe via podman,
-    #    and re-runs of this script hard-reset the branch so there's no
-    #    accumulation cost.
-    echo "Applying build-image-sh-podman.patch..."
-    patch --dry-run -p1 < "${PATCHES_DIR}/build-image-sh-podman.patch" \
-        || die "build-image.sh patch dry-run failed — upstream build-image.sh drifted; regenerate build-image-sh-podman.patch"
-    patch -p1 < "${PATCHES_DIR}/build-image-sh-podman.patch"
-    grep -q '^BUILD_CMD=(docker build)$' container-build/build-image.sh \
-        || die "build-image.sh patch verification failed"
-    echo "build-image.sh patched"
 }
 
 # ============================================================================
@@ -2169,12 +1532,12 @@ apply_patches() {
 
 run_build() {
     log "Running podman build on '${PODMAN_CONNECTION}' (60–90 minutes expected)"
-    cd "${CUDA_CONTAINERS_DIR}"
+    [[ -d "${BUILD_CTX}" ]] || die "Build context not staged"
 
     # Source the recipe in a subshell so we can read the build-time values
     # without polluting our own environment, then pass them as --build-arg.
     # The script's own IMAGE_TAG is verified against the recipe for consistency.
-    local recipe_file="container-recipes/${RECIPE_NAME}.recipe"
+    local recipe_file="${PATCHES_DIR}/${RECIPE_NAME}.recipe"
     [[ -f "${recipe_file}" ]] || die "Recipe not found: ${recipe_file}"
 
     local R_DOCKERFILE R_TARGET R_BASE_IMAGE R_FLASHINFER_VERSION
@@ -2237,7 +1600,7 @@ run_build() {
     # Where the sgl-kernel tree sits inside the checkout. Recipe knob with a
     # default that reproduces the pre-v0.5.17 layout, so this is a no-op for
     # every older recipe. Must match the path carried by the CMakeLists patch
-    # variants selected via SGL_KERNEL_PATCH_VARIANT in apply_patches().
+    # variants selected via SGL_KERNEL_PATCH_VARIANT in stage_build_context().
     local effective_sgl_kernel_dir
     effective_sgl_kernel_dir="$(recipe_sgl_kernel_dir)"
 
@@ -2273,22 +1636,28 @@ run_build() {
     echo "    disable-fa3        = $([ ${APPLY_DISABLE_FA3} -eq 1 ] && echo APPLY || echo skip)  (--keep-fa3 opts out)"
     echo "    skip-sm90-target   = $([ ${APPLY_SKIP_SM90_TARGET} -eq 1 ] && echo APPLY || echo skip)  (--keep-sm90-target opts out)"
     echo "    skip-flashmla      = $([ ${APPLY_SKIP_FLASHMLA} -eq 1 ] && echo APPLY || echo skip)  (--keep-flashmla opts out)"
-    echo "  source patches (in apply_patches stage on x86):"
-    echo "    gemma4-mtp PR24436 = (handled in apply_patches() — version-gated, see log above)"
-    echo "    dsv4-nvfp4 PR25820 = (handled in apply_patches() — recipe-gated via APPLY_DSV4_NVFP4_PR25820, see log above)"
-    echo "    tilelang-018-compat= (handled in apply_patches() — folded into APPLY_DSV4_NVFP4_PR25820 gate, see log above)"
+    echo "  source patches (Dockerfile gate build-args):"
+    echo "    gemma4-mtp PR24436      = ${GATE_GEMMA4_MTP}  (SGLANG_VERSION < 0.5.12 or unparseable)"
+    echo "    gemma4-nvfp4            = ${GATE_GEMMA4_NVFP4}  (recipe name matches *gemma4*)"
+    echo "    dsv4-nvfp4 PR25820      = ${GATE_DSV4_NVFP4}  (recipe APPLY_DSV4_NVFP4_PR25820; also gates tilelang-018-compat)"
+    echo "    dsv4-mtp-marlin+tilelang= ${GATE_DSV4_MTP_MARLIN}  (recipe APPLY_DSV4_MTP_MARLIN_TILELANG)"
+    echo "    nemotronh-mtp PR27998   = ${GATE_NEMOTRONH_MTP}  (recipe APPLY_NEMOTRONH_MTP_PR27998)"
+    echo "    diffusiongemma PR28054  = ${GATE_DIFFUSIONGEMMA}  (recipe APPLY_DIFFUSIONGEMMA_PR28054)"
+    echo "    qwen36-mixed PR27906    = ${GATE_QWEN36_MIXED_NVFP4}  (recipe APPLY_QWEN36_MIXED_NVFP4_PR27906)"
+    echo "    qwen4exp PR36497        = ${GATE_QWEN4EXP}  (recipe APPLY_QWEN4EXP_PR36497)"
+    echo "    nemotron35-spec PR36186 = ${GATE_NEMOTRON35_SPEC}  (recipe APPLY_NEMOTRON35_SPEC_PR36186)"
     echo "    tilelang variant   = $(recipe_tilelang_variant || true)  (empty = canonical file; recipe TILELANG_PATCH_VARIANT)"
     echo "    sgl-kernel variant = $(recipe_sgl_kernel_variant || true)  (empty = -mainahead/canonical; recipe SGL_KERNEL_PATCH_VARIANT)"
 
-    # The build context is container-build/ (contains Dockerfile + patches/
-    # subdir). Podman streams it to the remote build host over the socket;
+    # The build context is the staged throwaway copy of container-build/ (Dockerfile +
+    # patches/ subdir). Podman streams it to the remote build host over the socket;
     # the build runs natively on arm64 and the result lands in the remote
     # host's local image store.
     echo "  PRUNE_FLASHINFER_TRTLLM_CUBINS = $(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)"
     echo "  TRITON_VERSION       = $(recipe_value TRITON_VERSION || true)"
     echo "  METEORJSON_VERSION   = $(recipe_value METEORJSON_VERSION || true)"
     podman --connection "${PODMAN_CONNECTION}" build \
-        -f "container-build/${R_DOCKERFILE}" \
+        -f "${BUILD_CTX}/${R_DOCKERFILE}" \
         --target "${R_TARGET}" \
         --build-arg "PRUNE_FLASHINFER_TRTLLM_CUBINS=$(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)" \
         --build-arg "TRITON_VERSION=$(recipe_value TRITON_VERSION || true)" \
@@ -2319,9 +1688,18 @@ run_build() {
         --build-arg "SGL_KERNEL_DIR=${effective_sgl_kernel_dir}" \
         --build-arg "APPLY_SGL_KERNEL_SM121=${APPLY_SM121_CORE}" \
         --build-arg "APPLY_SGL_KERNEL_SM121_DEBUG=${APPLY_SM121_DEBUG}" \
+        --build-arg "APPLY_GEMMA4_MTP_PR24436=${GATE_GEMMA4_MTP}" \
+        --build-arg "APPLY_GEMMA4_NVFP4=${GATE_GEMMA4_NVFP4}" \
+        --build-arg "APPLY_DSV4_NVFP4_PR25820=${GATE_DSV4_NVFP4}" \
+        --build-arg "APPLY_DSV4_MTP_MARLIN_TILELANG=${GATE_DSV4_MTP_MARLIN}" \
+        --build-arg "APPLY_NEMOTRONH_MTP_PR27998=${GATE_NEMOTRONH_MTP}" \
+        --build-arg "APPLY_DIFFUSIONGEMMA_PR28054=${GATE_DIFFUSIONGEMMA}" \
+        --build-arg "APPLY_QWEN36_MIXED_NVFP4_PR27906=${GATE_QWEN36_MIXED_NVFP4}" \
+        --build-arg "APPLY_QWEN4EXP_PR36497=${GATE_QWEN4EXP}" \
+        --build-arg "APPLY_NEMOTRON35_SPEC_PR36186=${GATE_NEMOTRON35_SPEC}" \
         -t "${IMAGE_TAG}" \
         -t "docker.io/${IMAGE_TAG}" \
-        container-build/
+        "${BUILD_CTX}"
 
     if ! podman --connection "${PODMAN_CONNECTION}" image exists "docker.io/${IMAGE_TAG}"; then
         die "Build finished but docker.io/${IMAGE_TAG} not present in remote image store — check podman build output above"
@@ -2575,8 +1953,7 @@ main() {
     preflight
     ensure_podman_connection
     ensure_base_image_present
-    prepare_cuda_containers
-    apply_patches
+    stage_build_context
     run_build
     # Gate FIRST: a failure here must cost a minute, not a 15 min transfer plus
     # a Docker Hub push. Runs regardless of --no-local-copy (the image is on the

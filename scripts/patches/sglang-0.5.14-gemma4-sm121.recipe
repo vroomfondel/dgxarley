@@ -19,7 +19,7 @@
 # Basiert auf sglang-0.5.14-sm121.recipe (gleicher SGLang-Ref, Base-Image,
 # sgl-kernel-Patches, flashinfer-0.6.13-Override, kernels 0.14.1). Der einzige
 # Delta ist der gemma4-NVFP4-Source-Patch, der via RECIPE_NAME == *gemma4* in
-# build_sm121_image.sh::apply_patches stapelt:
+# build_sm121_image.sh::resolve_source_patch_gates stapelt:
 #   - sglang-gemma4-geglu-nan-clamp.patch (PR #22928, OPEN) — GEGLU-Aktivierung
 #     für cutlass_moe_fp4 + FP4-Block-Scale NaN-Clamp auf SM120/121 (inert auf
 #     dense BF16; nur die NVFP4-Gemma-Profile brauchen ihn).

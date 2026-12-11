@@ -94,7 +94,7 @@ SGLANG_REF="v0.5.14"
 SGL_KERNEL_MAINAHEAD=1
 
 # DiffusionGemma dLLM runtime — upstream PR #28054 (OPEN). Gated dockerfile-
-# diffusiongemma.patch in build_sm121_image.sh::apply_patches (Schritt 2e).
+# diffusiongemma.patch in build_sm121_image.sh::resolve_source_patch_gates (Schritt 2e).
 APPLY_DIFFUSIONGEMMA_PR28054=1
 
 IMAGE_TAG=xomoxcc/dgx-spark-sglang:0.5.14-gemmadiffusion-sm121

@@ -5,7 +5,7 @@
 # the changes documented in SGLANG_v0.5.12_VERSION_CHANGES.md. Highlights
 # relevant to our cluster:
 #   - Gemma 4 MTP head support (PR #24436, merged into upstream) — the
-#     dockerfile-gemma4-mtp.patch / sglang-gemma4-mtp-pr24436.patch pair
+#     Dockerfile.sglang-nightly (gemma4-mtp) / sglang-gemma4-mtp-pr24436.patch pair
 #     is therefore NO LONGER applied on 0.5.12 (build_sm121_image.sh gates
 #     them by recipe SGLANG_VERSION).
 #   - Gemma 4 MoE: fused Q/K/V RMSNorm + per-expert FP8 ckpt loader (#24696).
@@ -22,7 +22,7 @@
 #   - sgl-kernel 0.4.2 → 0.4.2.post2 (#24457, #25326); DeepGEMM ausgegliedert
 #     in eigenes sgl-deep-gemm-Wheel (#24268, #24348, #24385) — Patch-Surface
 #     unserer SM121-Patches kann sich verschoben haben, dry-run-Schritt
-#     in apply_patches() fängt Drift früh ab.
+#     im Dockerfile fängt Drift früh ab.
 #   - FlashInfer upstream-Pin 0.6.8.post1 → 0.6.11.post1 (#24452, #25129,
 #     #25310, #25335).
 #   - DeepEP von community-fork (fzyzcjy) auf deepseek-ai/DeepEP@hybrid-ep
@@ -35,7 +35,7 @@
 # Delta gegenüber sglang-0.5.11-sm121.recipe:
 #   - SGLANG_VERSION 0.5.11 → 0.5.12, SGLANG_REF v0.5.11 → v0.5.12
 #   - FLASHINFER_VERSION 0.6.11 → 0.6.11.post1 (upstream-tested pin für 0.5.12)
-#   - dockerfile-gemma4-mtp.patch / sglang-gemma4-mtp-pr24436.patch werden
+#   - Dockerfile.sglang-nightly (gemma4-mtp) / sglang-gemma4-mtp-pr24436.patch werden
 #     vom Build-Script auf 0.5.12 automatisch übersprungen (PR #24436 ist
 #     ab v0.5.12 upstream — Re-apply würde "already applied" failen).
 #
@@ -75,7 +75,7 @@ TRANSFORMERS_VERSION=5.8.0
 # LayerRepository(...) so dass `revision=` oder `version=` Pflicht ist;
 # transformers/integrations/hub_kernels.py:89 passt das nicht mit → SGLang
 # startet nicht (ValueError bei Modul-Import von transformers.activations).
-# Wird vom dockerfile-kernels-pin.patch in einem expliziten --force-reinstall
+# Wird vom Dockerfile.sglang-nightly (kernels-pin) in einem expliziten --force-reinstall
 # Step gesetzt. Leerstring würde den Step skippen.
 # Entfernen sobald transformers den hub_kernels-Call upstream fixed.
 KERNELS_VERSION=0.12.3
@@ -109,7 +109,7 @@ SGLANG_REF="v0.5.12.post1"
 # sm_120a → sm_121a. Additive + inert for non-V4 models: the runtime hook only
 # takes over the sparse-FP8-decode path on sm12x and otherwise falls through to
 # stock flash_mla. Full rationale + portability analysis: UPSTREAM_DSV4_BUGS.md §7.
-# Applied by dockerfile-dsv4-flashmla.patch (unconditional on sm121 builds);
+# Applied by Dockerfile.sglang-nightly (dsv4-flashmla) (unconditional on sm121 builds);
 # install hook in roles/k8s_dgx/files/sglang_launch.sh.
 #
 # Stock flash_mla — the 0xSero patch WRAPS its interface, so it must expose

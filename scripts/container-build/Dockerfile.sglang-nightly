@@ -1,0 +1,834 @@
+# Derived from scitrera/cuda-containers@2a3b1b7 (BSD-3-Clause, see LICENSE.scitrera);
+# maintained in this repo. Recipe-specific source patches are gated by the
+# APPLY_* build args, set by scripts/build_sm121_image.sh from the recipe.
+
+# SGLang Nightly Dockerfile
+# Based on a PyTorch image with CUDA pre-installed
+# Supports tagged releases and main-branch nightly builds
+
+ARG BASE_IMAGE=nvidia/cuda:13.2.0-cudnn-devel-ubuntu24.04
+
+# =============================================================================
+# Builder stage: build sglang + sgl-kernel from source
+# =============================================================================
+FROM ${BASE_IMAGE} AS builder
+
+ARG SGLANG_VERSION=""
+ARG SGLANG_REF="main"
+ARG BUILD_JOBS=2
+# dgxarley sm121 build-time toggles — every sgl-kernel optimization patch
+# defaults to ON. The build script exposes disable switches for each:
+#   --no-arch-prune          sets APPLY_SGL_KERNEL_ARCH_PRUNE=0
+#   --keep-fa3               sets APPLY_SGL_KERNEL_DISABLE_FA3=0
+#   --keep-sm90-target       sets APPLY_SGL_KERNEL_SKIP_SM90_TARGET=0
+#   --keep-flashmla          sets APPLY_SGL_KERNEL_SKIP_FLASHMLA=0
+#   --sm121-debug            sets APPLY_SGL_KERNEL_SM121_DEBUG=1
+#   --no-sm121-core          sets APPLY_SGL_KERNEL_SM121=0
+# sm121-debug is OPT-IN (default 0); all four optimization patches default
+# to ON. Runtime-toggled via SGL_SM121_DEBUG_CUTLASS env var on the pod.
+# APPLY_SGL_KERNEL_SM121 gates the CORE JIT-header fix and defaults to ON;
+# set it to 0 on SGLang >= v0.5.16, where PR #30448 deleted the patch target
+# (jit_kernel/csrc/moe/nvfp4_blockwise_moe.cuh) and NVFP4 MoE routes through
+# FlashInfer-CUTLASS on SM120/SM121 instead. Recipe knob: APPLY_SGL_KERNEL_SM121.
+ARG APPLY_SGL_KERNEL_ARCH_PRUNE=1
+ARG APPLY_SGL_KERNEL_DISABLE_FA3=1
+ARG APPLY_SGL_KERNEL_SKIP_SM90_TARGET=1
+ARG APPLY_SGL_KERNEL_SKIP_FLASHMLA=1
+ARG APPLY_SGL_KERNEL_SM121=1
+ARG APPLY_SGL_KERNEL_SM121_DEBUG=0
+# dgxarley: where the sgl-kernel source tree lives inside the sglang checkout.
+#   <= v0.5.16  sgl-kernel/ at the repo root
+#   >= v0.5.17  python/sglang/kernels/aot/ (RFC #29630 relocated it; same
+#               "sglang-kernel" package, same CMakeLists.txt, same Makefile)
+# Consumed by the version sed, the CMakeLists patch verifications and the
+# wheel build below. Recipe knob: SGL_KERNEL_DIR. The default keeps every
+# pre-v0.5.17 recipe byte-identical.
+ARG SGL_KERNEL_DIR=sgl-kernel
+ARG CUDA_ARCHITECTURES=121
+ARG TORCH_CUDA_ARCH_LIST="12.1a"
+ARG NVCC_GENCODE="-gencode=arch=compute_121,code=sm_121"
+ARG FLASHINFER_VERSION=""
+
+# Apply constraints to protect our torch/vision/audio versions from accidental upgrades during sgl-kernel build
+RUN python3 -c "import torch, torchvision, torchaudio; \
+     open('/tmp/torch-constraints.txt','w').write( \
+       f'torch=={torch.__version__}\ntorchvision=={torchvision.__version__}\ntorchaudio=={torchaudio.__version__}\n')" \
+     && cat /tmp/torch-constraints.txt
+ENV PIP_CONSTRAINT=/tmp/torch-constraints.txt \
+    UV_CONSTRAINT=/tmp/torch-constraints.txt
+
+# dgxarley: bounded retry loop (up to 10 attempts, 5s backoff) around the
+# builder apt step so a transient loss of connectivity to the Ubuntu package
+# mirrors does not fail the whole image build. Mirrors the runtime launch
+# script's idiom: ForceIPv4 + swap ports.ubuntu.com -> ftp.fau.de/ubuntu-ports
+# (lossy default arm64 mirror) + apt_ok retry flag. Difference vs runtime: this
+# is a BUILD, so after 10 failures it ABORTS (exit 1) with a clear diagnostic
+# instead of warning-and-continuing. Non-network `ln -s` + cache cleanup stay
+# outside the loop. (No `#` comments inside the RUN: shell-form joins all lines
+# into one, where a `#` would comment out the remainder.)
+RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 && \
+    sed -i 's|ports.ubuntu.com/ubuntu-ports|ftp.fau.de/ubuntu-ports|g' \
+      /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true; \
+    apt_ok=false; \
+    for i in $(seq 1 10); do \
+        apt-get update -qq 2>/dev/null || true; \
+        if apt-get upgrade -y \
+           && apt-get install -y --allow-change-held-packages --no-install-recommends \
+               python3-pip \
+               python3-dev \
+               git \
+               patch \
+               wget \
+               ccache \
+               libcudnn9-cuda-13 \
+               libibverbs1 \
+               rdma-core \
+               numactl \
+               openmpi-common \
+               openmpi-bin; then \
+            apt_ok=true; break; \
+        fi; \
+        echo "[build] builder apt attempt ${i}/10 failed (lossy Ubuntu mirror), retrying in 5s..."; sleep 5; \
+    done; \
+    [ "$apt_ok" = true ] || { echo "ERROR: builder apt failed after 10 attempts - no connectivity to Ubuntu package servers"; exit 1; }; \
+    ln -s /usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/openmpi /opt/openmpi && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV MPI_HOME=/opt/openmpi
+
+RUN pip install uv
+
+# update cmake version
+RUN uv pip install --upgrade 'cmake==3.31.10'
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_BREAK_SYSTEM_PACKAGES=1 \
+    PIP_CACHE_DIR=/root/.cache/pip \
+    UV_CACHE_DIR=/root/.cache/uv \
+    UV_SYSTEM_PYTHON=1 \
+    UV_BREAK_SYSTEM_PACKAGES=1 \
+    UV_LINK_MODE=copy \
+    CUDA_HOME=/usr/local/cuda \
+    TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST} \
+    TRITON_PTXAS_PATH=/usr/local/cuda/bin/ptxas \
+    MAX_JOBS=${BUILD_JOBS} \
+    NVCC_GENCODE=${NVCC_GENCODE} \
+    CCACHE_DIR=/root/.ccache \
+    CCACHE_MAXSIZE=10G \
+    CCACHE_COMPRESS=1 \
+    CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+    CMAKE_CUDA_COMPILER_LAUNCHER=ccache \
+    PATH=/usr/lib/ccache:$PATH \
+    NCCL_HOME=/usr/local \
+    LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH \
+    CPLUS_INCLUDE_PATH=/usr/local/cuda/targets/sbsa-linux/include/cccl:$CPLUS_INCLUDE_PATH
+
+WORKDIR /data
+
+# Clone sglang repo; SGLANG_REF supports tag, branch, or full commit SHA
+RUN if echo "${SGLANG_REF}" | grep -qE '^[0-9a-fA-F]{40}$'; then \
+        git clone https://github.com/sgl-project/sglang.git && \
+        cd sglang && \
+        git checkout "${SGLANG_REF}" && \
+        git submodule update --init --recursive; \
+    else \
+        git clone -b "${SGLANG_REF}" --depth 1 --recursive https://github.com/sgl-project/sglang.git; \
+    fi
+
+WORKDIR /data/sglang
+
+# Patch version in pyproject.toml if SGLANG_VERSION is set (for nightly wheel versioning)
+RUN if [ -n "${SGLANG_VERSION}" ]; then \
+        sed -i "s/^version = .*/version = \"${SGLANG_VERSION}\"/" python/pyproject.toml; \
+        if grep -qx 'dynamic = \["version"\]' python/pyproject.toml; then sed -i -e '/^dynamic = \["version"\]$/d' -e 's/^name = "sglang"$/&\nversion = "'"${SGLANG_VERSION}"'"/' python/pyproject.toml; fi; \
+        if [ -f "${SGL_KERNEL_DIR}/pyproject.toml" ]; then \
+            sed -i "s/^version = .*/version = \"${SGLANG_VERSION}\"/" "${SGL_KERNEL_DIR}/pyproject.toml"; \
+        fi; \
+    fi
+
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_SGLANG=${SGLANG_VERSION} \
+    SETUPTOOLS_SCM_PRETEND_VERSION=${SGLANG_VERSION}
+
+# dgxarley: sgl-kernel source patches (arch prune + FA3 disable +
+# sm90 target skip + flashmla skip). All four MUST be applied BEFORE
+# the sgl-kernel wheel build below, because they edit sgl-kernel/
+# CMakeLists.txt which is read at CMake configure time. Each patch is
+# independently gated by a build-arg so any combination is valid.
+#
+# Layer-cache consequence: changing ANY of these patches invalidates
+# this RUN layer and the sgl-kernel wheel build downstream. Unavoidable —
+# these patches reshape CMake inputs. The late *-sm121*.patches for
+# the JIT header stay in a much later layer for fast iteration.
+COPY patches/sgl-kernel-arch-prune.patch /tmp/sgl-kernel-arch-prune.patch
+COPY patches/sgl-kernel-disable-fa3.patch /tmp/sgl-kernel-disable-fa3.patch
+COPY patches/sgl-kernel-skip-sm90-target.patch /tmp/sgl-kernel-skip-sm90-target.patch
+COPY patches/sgl-kernel-skip-flashmla.patch /tmp/sgl-kernel-skip-flashmla.patch
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_SGL_KERNEL_ARCH_PRUNE}" = "1" ]; then \
+        echo "=== Applying sgl-kernel-arch-prune.patch ==="; \
+        patch --dry-run -p1 < /tmp/sgl-kernel-arch-prune.patch; \
+        patch -p1 < /tmp/sgl-kernel-arch-prune.patch; \
+        grep -q 'dgxarley sgl-kernel-arch-prune.patch' "${SGL_KERNEL_DIR}/CMakeLists.txt"; \
+    else \
+        echo "=== Skipping sgl-kernel-arch-prune.patch (APPLY_SGL_KERNEL_ARCH_PRUNE=${APPLY_SGL_KERNEL_ARCH_PRUNE}) ==="; \
+    fi; \
+    if [ "${APPLY_SGL_KERNEL_DISABLE_FA3}" = "1" ]; then \
+        echo "=== Applying sgl-kernel-disable-fa3.patch ==="; \
+        patch --dry-run -p1 < /tmp/sgl-kernel-disable-fa3.patch; \
+        patch -p1 < /tmp/sgl-kernel-disable-fa3.patch; \
+        grep -q 'dgxarley sgl-kernel-disable-fa3.patch' "${SGL_KERNEL_DIR}/CMakeLists.txt"; \
+    else \
+        echo "=== Skipping sgl-kernel-disable-fa3.patch (APPLY_SGL_KERNEL_DISABLE_FA3=${APPLY_SGL_KERNEL_DISABLE_FA3}) ==="; \
+    fi; \
+    if [ "${APPLY_SGL_KERNEL_SKIP_SM90_TARGET}" = "1" ]; then \
+        echo "=== Applying sgl-kernel-skip-sm90-target.patch ==="; \
+        patch --dry-run -p1 < /tmp/sgl-kernel-skip-sm90-target.patch; \
+        patch -p1 < /tmp/sgl-kernel-skip-sm90-target.patch; \
+        grep -q 'dgxarley sgl-kernel-skip-sm90-target.patch' "${SGL_KERNEL_DIR}/CMakeLists.txt"; \
+    else \
+        echo "=== Skipping sgl-kernel-skip-sm90-target.patch (APPLY_SGL_KERNEL_SKIP_SM90_TARGET=${APPLY_SGL_KERNEL_SKIP_SM90_TARGET}) ==="; \
+    fi; \
+    if [ "${APPLY_SGL_KERNEL_SKIP_FLASHMLA}" = "1" ]; then \
+        echo "=== Applying sgl-kernel-skip-flashmla.patch ==="; \
+        patch --dry-run -p1 < /tmp/sgl-kernel-skip-flashmla.patch; \
+        patch -p1 < /tmp/sgl-kernel-skip-flashmla.patch; \
+        grep -q 'dgxarley sgl-kernel-skip-flashmla.patch' "${SGL_KERNEL_DIR}/CMakeLists.txt"; \
+    else \
+        echo "=== Skipping sgl-kernel-skip-flashmla.patch (APPLY_SGL_KERNEL_SKIP_FLASHMLA=${APPLY_SGL_KERNEL_SKIP_FLASHMLA}) ==="; \
+    fi
+
+# Copy any pre-built sgl-kernel wheels from build context (may be empty)
+COPY wheel-cache/ /data/wheel-cache/
+
+# Build sgl-kernel: use pre-built wheel if available, otherwise build from source
+RUN --mount=type=cache,id=ccache,target=/root/.ccache \
+    --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    mkdir -p /data/wheels && \
+    if ls /data/wheel-cache/sgl*kernel-*.whl 1>/dev/null 2>&1; then \
+        echo "=== Using pre-built sgl-kernel wheel ===" && \
+        cp /data/wheel-cache/sgl*kernel-*.whl /data/wheels/; \
+    else \
+        echo "=== Building sgl-kernel from source ===" && \
+        cd "${SGL_KERNEL_DIR}" && \
+        make install-deps && \
+        uv build --wheel \
+          -Cbuild-dir=build \
+          "-Cbuild.tool-args=-j${MAX_JOBS}" \
+          -Ccmake.args=-DSGL_KERNEL_COMPILE_THREADS=1 \
+          --out-dir=/data/wheels \
+          . --verbose --no-build-isolation; \
+    fi
+
+# Build sglang wheel
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    mkdir -p /data/wheels && \
+    uv build --wheel --no-build-isolation --no-index \
+      --out-dir=/data/wheels ./python
+
+# Install sgl-kernel from the wheel we just built
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    ls /data/wheels/ && \
+    uv pip install /data/wheels/sgl*kernel-*.whl --no-deps
+
+# Optional: install specific FlashInfer version from wheels index (skip if blank)
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$FLASHINFER_VERSION" ]; then \
+        uv pip install --pre flashinfer-python==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl && \
+        uv pip install --pre flashinfer-cubin==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl && \
+        uv pip install --pre flashinfer-jit-cache==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl/cu130 && \
+        (uv pip install --pre flashinfer-jit-cache-sm121a==${FLASHINFER_VERSION} --no-deps --index-url https://flashinfer.ai/whl/cu130 \
+            || echo "flashinfer-jit-cache-sm121a ${FLASHINFER_VERSION} not published (pre-0.7.3 monolithic jit-cache), skipping"); \
+    fi
+
+# Install remaining deps: xgrammar, fastsafetensors, ray, numba, grpcio-tools, multimodal support
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    uv pip install \
+        packaging \
+        xgrammar \
+        fastsafetensors \
+        ray[default] \
+        numba \
+        grpcio-tools \
+        qwen-vl-utils
+
+# Resolve any missing deps declared in sglang's pyproject.toml
+COPY --chmod=0755 stages/missing_deps.py /opt/missing_deps.py
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    cd /data/sglang/python && \
+        /opt/missing_deps.py --extra diffusion \
+        --ignore sgl-kernel \
+        --ignore sglang-kernel \
+        --ignore cuda-python \
+        --ignore torch \
+        --ignore torchaudio \
+        --ignore torchvision \
+        --ignore torchcodec \
+        > missing_deps.txt && \
+    uv pip install -r missing_deps.txt && \
+    rm missing_deps.txt /opt/missing_deps.py
+
+# TODO: CUSTOM TRITON INSTALL ??
+# Install triton package (no deps, no build isolation since base has torch)
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    uv pip install --no-build-isolation triton
+
+# Late transformers install if version is specified
+ARG TRANSFORMERS_VERSION=""
+ARG TRANSFORMERS_REF=""
+ARG TRANSFORMERS_PRE=0
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$TRANSFORMERS_REF" ]; then \
+        uv pip install -U git+https://github.com/huggingface/transformers.git@${TRANSFORMERS_REF}; \
+    elif [ -n "$TRANSFORMERS_VERSION" ]; then \
+        uv pip install -U transformers==${TRANSFORMERS_VERSION} --pre; \
+    elif [ "$TRANSFORMERS_PRE" = "1" ]; then \
+        uv pip install -U transformers --pre; \
+    fi
+
+# dgxarley: pin huggingface `kernels` to a transformers-5.x-compatible
+# version. transformers/integrations/hub_kernels.py:89 calls
+# LayerRepository("cuda", …) without revision=/version=, which kernels>=0.13
+# rejects at module import time, killing SGLang startup.
+# (kernels 0.12.3 is the highest safe version).
+ARG KERNELS_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$KERNELS_VERSION" ]; then \
+        echo "=== Pinning kernels==${KERNELS_VERSION} (transformers-5.x compat) ==="; \
+        uv pip install --force-reinstall --no-deps kernels==${KERNELS_VERSION}; \
+        uv pip install --force-reinstall --no-deps kernels-data==${KERNELS_VERSION} || echo "kernels-data==${KERNELS_VERSION} not published, kernels < 0.14 has no such dependency"; \
+    fi
+
+# dgxarley: audio multimodal deps for omni models that decode audio at runtime
+# (e.g. nvidia/Nemotron-3-Nano-Omni-* — SGLang nano_nemotron_vl.py
+# get_audio_feature() -> librosa; upstream SGLang does NOT install it, so audio
+# input fails without this). Gated by the recipe's AUDIO_DEPS var; empty string
+# = no-op so text/vision-only images stay slim. Plain (with-deps) install so
+# librosa pulls soundfile/audioread/numba.
+ARG AUDIO_DEPS=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$AUDIO_DEPS" ]; then \
+        echo "=== Installing audio deps: ${AUDIO_DEPS} ==="; \
+        uv pip install ${AUDIO_DEPS}; \
+    fi
+
+# dgxarley: pin nvidia-cutlass-dsl to an exact, known-good version. NVIDIA has
+# shipped different wheel content under the SAME version number (two builds
+# both resolving ==4.5.2 got different cutlass/_mlir bindings; the later one
+# passes data=[] to an llvm.mlir_global_dtors() binding without that param ->
+# "ICE ... unexpected keyword argument 'data'" on every fresh CuTe-DSL JIT
+# compile, first hit flashinfer rmsnorm_cute in CUDA-graph warmup; fixed
+# upstream in 4.5.3, 2026-07-08). Force-reinstall of the meta package + all three
+# libs wheels (--no-deps, exact ==) so the pin wins even over a
+# same-version-different-bytes install. Empty = no-op.
+# libs-core (py3-none-any) carries the CuTe-DSL python (cutlass.cute); 4.6.x
+# split it out of libs-base, so it MUST be pinned too or --no-deps leaves
+# cutlass.cute missing -> deepseek_v2/glm4_moe unregister -> GLM/DeepSeek fall
+# back to the broken Transformers backend. See remote-control 2026-07-15.
+ARG CUTLASS_DSL_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$CUTLASS_DSL_VERSION" ]; then \
+        echo "=== Pinning nvidia-cutlass-dsl==${CUTLASS_DSL_VERSION} ==="; \
+        uv pip install --force-reinstall --no-deps \
+            "nvidia-cutlass-dsl==${CUTLASS_DSL_VERSION}" \
+            "nvidia-cutlass-dsl-libs-base==${CUTLASS_DSL_VERSION}" \
+            "nvidia-cutlass-dsl-libs-core==${CUTLASS_DSL_VERSION}" \
+            "nvidia-cutlass-dsl-libs-cu13==${CUTLASS_DSL_VERSION}"; \
+    fi
+
+# dgxarley: bake `accelerate` into the image. SGLang's ModelOptModelLoader
+# (_load_modelopt_base_model) imports it; the upstream base image omits it, so
+# GLM-5-NVFP4 and EAGLE/speculative-decode against a modelopt-quantized target
+# would ImportError. Gated by ACCELERATE_DEPS (default "accelerate"; set empty in
+# a recipe to opt out). The sglang_launch.sh `import accelerate || pip install`
+# guard becomes a fast no-op once this is baked.
+ARG ACCELERATE_DEPS="accelerate"
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$ACCELERATE_DEPS" ]; then \
+        echo "=== Installing accelerate deps: ${ACCELERATE_DEPS} ==="; \
+        uv pip install ${ACCELERATE_DEPS}; \
+    fi
+
+# SM121 (DGX Spark GB10) shared memory fix for cutlass_moe_fp4.
+# Patches run_fp4_blockwise_scaled_group_mm_sm120() in the JIT-compiled
+# nvfp4_blockwise_moe.cuh to use KernelPtrArrayTmaWarpSpecializedCooperative
+# + ThreadBlockShape<_128,_64,_128>, bringing mainloop SMEM below the
+# 99 KiB SM121 budget. See patches/sgl-kernel-sm121.patch header and
+# NVIDIA/cutlass#3144 for the verified SMEM numbers and root cause.
+#
+# Placed LATE in the builder stage (after sgl-kernel build + flashinfer +
+# transformers install) so that iterating on the patch content does not
+# invalidate the expensive sgl-kernel build layer. The .cuh is a JIT
+# header compiled via nvrtc at runtime, so it only needs to be present
+# in the installed sglang Python package, not in the sgl-kernel C++ build.
+#
+# Optional sm121-debug patch (APPLY_SGL_KERNEL_SM121_DEBUG=1) stacks on
+# top of the primary patch and inserts a post-gemm_op.run() error check
+# gated by the SGL_SM121_DEBUG_CUTLASS runtime env var.
+#
+# BOTH are gated by APPLY_SGL_KERNEL_SM121 (default 1). On SGLang >= v0.5.16
+# the patch target no longer exists: PR #30448 ("Refactor FP4 quantization and
+# remove deprecated JIT kernels", 2026-07-14) deleted nvfp4_blockwise_moe.cuh
+# together with cutlass_moe_fp4(), and NVFP4 MoE on SM100/SM120 now dispatches
+# to FlashInfer-CUTLASS. Recipes for those refs set APPLY_SGL_KERNEL_SM121=0;
+# the COPY steps stay unconditional so the build context is deterministic.
+COPY patches/sgl-kernel-sm121.patch /tmp/sgl-kernel-sm121.patch
+COPY patches/sgl-kernel-sm121-debug.patch /tmp/sgl-kernel-sm121-debug.patch
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_SGL_KERNEL_SM121}" = "1" ]; then \
+        echo "=== Applying sgl-kernel-sm121.patch ==="; \
+        patch --dry-run -p1 < /tmp/sgl-kernel-sm121.patch; \
+        patch -p1 < /tmp/sgl-kernel-sm121.patch; \
+        grep -q 'KernelPtrArrayTmaWarpSpecializedCooperative' python/sglang/jit_kernel/csrc/moe/nvfp4_blockwise_moe.cuh; \
+        grep -q 'collective::StageCount<2>' python/sglang/jit_kernel/csrc/moe/nvfp4_blockwise_moe.cuh; \
+        echo 'SM121 sgl-kernel patch applied successfully'; \
+        if [ "${APPLY_SGL_KERNEL_SM121_DEBUG}" = "1" ]; then \
+            echo "=== Applying sgl-kernel-sm121-debug.patch ==="; \
+            patch --dry-run -p1 < /tmp/sgl-kernel-sm121-debug.patch; \
+            patch -p1 < /tmp/sgl-kernel-sm121-debug.patch; \
+            grep -q 'dgxarley sgl-kernel-sm121-debug.patch' python/sglang/jit_kernel/csrc/moe/nvfp4_blockwise_moe.cuh; \
+            echo 'SM121 debug patch applied successfully'; \
+        else \
+            echo "=== Skipping sgl-kernel-sm121-debug.patch (APPLY_SGL_KERNEL_SM121_DEBUG=${APPLY_SGL_KERNEL_SM121_DEBUG}) ==="; \
+        fi; \
+    else \
+        echo "=== Skipping sgl-kernel-sm121.patch (APPLY_SGL_KERNEL_SM121=${APPLY_SGL_KERNEL_SM121}) ==="; \
+        echo "=== target nvfp4_blockwise_moe.cuh removed upstream by PR #30448 (SGLang >= v0.5.16) ==="; \
+    fi
+
+# Gated source patches below read /tmp/patches/; the build script stages only the files its gates need.
+COPY patches/ /tmp/patches/
+
+# Gemma-4 GEGLU + FP4 NaN-clamp patch (PR #22928, not yet upstream).
+# PR #22929 (per-expert NVFP4 weight loading) was DROPPED 2026-06-19 — it landed
+# upstream (sglang main builds per_expert_params_mapping via
+# FusedMoE.make_expert_params_mapping() and load_weights handles the
+# nvidia/Gemma-4-*-NVFP4 per-expert layout natively).
+# Applied to the sglang Python source before pip install so the installed
+# dist-packages picks up the changes.
+ARG APPLY_GEMMA4_NVFP4=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_GEMMA4_NVFP4}" = "1" ]; then \
+        echo "=== Applying sglang-gemma4-geglu-nan-clamp.patch (PR #22928) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-gemma4-geglu-nan-clamp.patch && \
+        patch -p1 < /tmp/patches/sglang-gemma4-geglu-nan-clamp.patch && \
+        echo 'Gemma-4 NVFP4 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-gemma4-geglu-nan-clamp.patch (APPLY_GEMMA4_NVFP4=${APPLY_GEMMA4_NVFP4}) ==="; \
+    fi
+
+# DeepSeek-V4 NVFP4 MoE support (upstream PR #25820, not yet merged).
+# Regenerated against tag v0.5.13 — adds HybridFp8NvFp4Config so hybrid
+# FP8(base)+NVFP4(experts) checkpoints (nvidia/DeepSeek-V4-Flash-NVFP4)
+# load; FusedMoE routes through ModelOptNvFp4FusedMoEMethod. Applied to
+# the sglang Python source before pip install so the installed
+# dist-packages picks up the changes. Gated by APPLY_DSV4_NVFP4_PR25820=1.
+ARG APPLY_DSV4_NVFP4_PR25820=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_DSV4_NVFP4_PR25820}" = "1" ]; then \
+        echo "=== Applying sglang-dsv4-nvfp4-pr25820.patch (PR #25820) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-dsv4-nvfp4-pr25820.patch && \
+        patch -p1 < /tmp/patches/sglang-dsv4-nvfp4-pr25820.patch && \
+        grep -q 'HybridFp8NvFp4Config' python/sglang/srt/layers/quantization/modelopt_quant.py && \
+        echo 'DSV4 NVFP4 PR #25820 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-dsv4-nvfp4-pr25820.patch (APPLY_DSV4_NVFP4_PR25820=${APPLY_DSV4_NVFP4_PR25820}) ==="; \
+    fi
+
+# TileLang 0.1.8 compat fix for the DSA paged-MQA indexer kernel.
+# Promotes two 1D shared allocs to 2D (inject_permuted_layout compat) and
+# adds .view(torch.uint8) to the kvcache view. Required for the
+# SGLANG_OPT_USE_TILELANG_INDEXER path to compile on TL 0.1.8 (bundled
+# in 0.5.13-sm121 images). Validated on GB10/SM121 2026-06-20.
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_DSV4_NVFP4_PR25820}" = "1" ]; then \
+        echo "=== Applying sglang-tilelang-018-indexer-compat.patch (TL 0.1.8 compat) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-tilelang-018-indexer-compat.patch && \
+        patch -p1 < /tmp/patches/sglang-tilelang-018-indexer-compat.patch && \
+        grep -q 'TL0.1.8 fix' python/sglang/srt/layers/attention/dsa/tilelang_kernel.py && \
+        echo 'TileLang 0.1.8 compat patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-tilelang-018-indexer-compat.patch (APPLY_DSV4_NVFP4_PR25820=${APPLY_DSV4_NVFP4_PR25820}) ==="; \
+    fi
+
+# DeepSeek-V4 EAGLE-MTP draft-MoE marlin routing (SM121/GB10-only fix).
+# HybridFp8NvFp4Config's native NVFP4-MoE dispatch (upstream PR #25820,
+# native since SGLang v0.5.14) hardcodes the MTP/nextn draft MoE layers to
+# an SM100-only TVM kernel that crashes on GB10. This adds a marlin (SM80+)
+# branch selected via --speculative-moe-runner-backend marlin. Gated by
+# APPLY_DSV4_MTP_MARLIN_TILELANG=1.
+ARG APPLY_DSV4_MTP_MARLIN_TILELANG=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_DSV4_MTP_MARLIN_TILELANG}" = "1" ]; then \
+        echo "=== Applying sglang-dsv4-mtp-marlin-v0.5.14.patch (MTP marlin branch) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-dsv4-mtp-marlin-v0.5.14.patch && \
+        patch -p1 < /tmp/patches/sglang-dsv4-mtp-marlin-v0.5.14.patch && \
+        grep -q 'Mxfp4MarlinMoEMethod(Fp8MoEMethod(self)' python/sglang/srt/layers/quantization/modelopt_quant.py && \
+        echo 'DSV4 MTP marlin patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-dsv4-mtp-marlin-v0.5.14.patch (APPLY_DSV4_MTP_MARLIN_TILELANG=${APPLY_DSV4_MTP_MARLIN_TILELANG}) ==="; \
+    fi
+
+# TileLang 0.1.8+ compat fix for the DSA paged-MQA indexer kernel.
+# Required for the SGLANG_OPT_USE_TILELANG_INDEXER path to compile.
+# Which hunks are still needed depends on the SGLang ref, so the build
+# script picks a patch VARIANT (recipe knob TILELANG_PATCH_VARIANT) and
+# installs it under the canonical name below:
+#   canonical  <= v0.5.15.post1  2D shared allocs + .view(torch.uint8),
+#                                at srt/layers/attention/dsa/
+#   -v0.5.16   >= v0.5.16        only .view(torch.uint8) (upstream took the
+#                                2D fix), at kernels/ops/attention/dsa/
+# The verification therefore cats BOTH candidate paths into one grep: the
+# pipeline's status is grep's, so the path that does not exist on this ref
+# is simply skipped (a bare multi-file `grep -q` would return 2 instead).
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_DSV4_MTP_MARLIN_TILELANG}" = "1" ]; then \
+        echo "=== Applying sglang-tilelang-018-indexer-compat.patch (TL 0.1.8+ compat) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-tilelang-018-indexer-compat.patch && \
+        patch -p1 < /tmp/patches/sglang-tilelang-018-indexer-compat.patch && \
+        cat python/sglang/srt/layers/attention/dsa/tilelang_kernel.py \
+            python/sglang/kernels/ops/attention/dsa/tilelang_kernel.py 2>/dev/null \
+          | grep -q 'TL0.1.8' && \
+        echo 'TileLang compat patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-tilelang-018-indexer-compat.patch (APPLY_DSV4_MTP_MARLIN_TILELANG=${APPLY_DSV4_MTP_MARLIN_TILELANG}) ==="; \
+    fi
+
+# NemotronH MTP + radix cache (upstream PR #27998, not yet merged).
+# Captured against main merge-base 2a51479a; applied onto v0.5.13 (see the
+# source patch header). Enables native MTP (speculative decoding) together
+# with radix (prefix) cache so no --disable-radix-cache is needed. Applied to
+# the sglang Python source before pip install so the installed dist-packages
+# picks up the changes. Gated by APPLY_NEMOTRONH_MTP_PR27998=1.
+ARG APPLY_NEMOTRONH_MTP_PR27998=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_NEMOTRONH_MTP_PR27998}" = "1" ]; then \
+        echo "=== Applying sglang-nemotronh-mtp-pr27998.patch (PR #27998) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-nemotronh-mtp-pr27998.patch && \
+        patch -p1 < /tmp/patches/sglang-nemotronh-mtp-pr27998.patch && \
+        grep -q 'speculative decoding (MTP) together with radix' python/sglang/srt/arg_groups/nemotron_h_hook.py && \
+        echo 'NemotronH MTP PR #27998 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-nemotronh-mtp-pr27998.patch (APPLY_NEMOTRONH_MTP_PR27998=${APPLY_NEMOTRONH_MTP_PR27998}) ==="; \
+    fi
+
+# DiffusionGemma (google/diffusiongemma-26B-A4B-it) runtime support
+# (upstream PR #28054, OPEN/unmerged). Adds the dLLM Gemma4Renoise algorithm,
+# the gemma4_diffusion encoder-decoder model + diffusion_gemma processor, and
+# the modified dLLM/scheduler/server_args touch-points. Applied to the sglang
+# Python source before pip install. Gated by APPLY_DIFFUSIONGEMMA_PR28054=1;
+# anchors AFTER the gemma4-nvfp4 block (requires a *gemma4* recipe variant).
+ARG APPLY_DIFFUSIONGEMMA_PR28054=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_DIFFUSIONGEMMA_PR28054}" = "1" ]; then \
+        echo "=== Applying sglang-diffusiongemma-pr28054.patch (PR #28054) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-diffusiongemma-pr28054.patch && \
+        patch -p1 < /tmp/patches/sglang-diffusiongemma-pr28054.patch && \
+        test -f python/sglang/srt/models/gemma4_diffusion.py && \
+        echo 'DiffusionGemma PR #28054 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-diffusiongemma-pr28054.patch (APPLY_DIFFUSIONGEMMA_PR28054=${APPLY_DIFFUSIONGEMMA_PR28054}) ==="; \
+    fi
+
+# Qwen3.6 ModelOpt mixed NVFP4 (upstream PR #27906, not yet merged).
+# Rebased onto v0.5.13 (see the source patch header). Adds modelopt_mixed
+# detection + W4A16_NVFP4 (weight-only) Linear/LMHead/MoE support + wrapper-
+# prefix name resolution + MTP path for nvidia/Qwen3.6-35B-A3B-NVFP4. Applied
+# to the sglang Python source before pip install so the installed dist-packages
+# picks up the changes. Gated by APPLY_QWEN36_MIXED_NVFP4_PR27906=1.
+ARG APPLY_QWEN36_MIXED_NVFP4_PR27906=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_QWEN36_MIXED_NVFP4_PR27906}" = "1" ]; then \
+        echo "=== Applying sglang-qwen36-mixed-nvfp4-pr27906.patch (PR #27906) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-qwen36-mixed-nvfp4-pr27906.patch && \
+        patch -p1 < /tmp/patches/sglang-qwen36-mixed-nvfp4-pr27906.patch && \
+        grep -q 'class ModelOptNvFp4A16LinearMethod' python/sglang/srt/layers/quantization/modelopt_quant.py && \
+        echo 'Qwen3.6 mixed NVFP4 PR #27906 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-qwen36-mixed-nvfp4-pr27906.patch (APPLY_QWEN36_MIXED_NVFP4_PR27906=${APPLY_QWEN36_MIXED_NVFP4_PR27906}) ==="; \
+    fi
+
+# Qwen3.8-Flash-Next / Qwen4-Exp architecture (upstream PR #36497, not yet
+# merged; captured from the upstream-owned branch qwen4-main-squashed @
+# 99c9362e). 94 files, 52 of them new: the qwen4_exp model + its MTP head +
+# config classes, the Qwen Sparse Attention (QSA) backend and kernel package,
+# the arch registrations in arg_groups/overrides.py, and small hooks into the
+# hybrid linear-attn / speculative / memory-pool machinery. Applied to the
+# sglang Python source before pip install so the installed dist-packages picks
+# up the changes. Gated by APPLY_QWEN4EXP_PR36497=1.
+ARG APPLY_QWEN4EXP_PR36497=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_QWEN4EXP_PR36497}" = "1" ]; then \
+        echo "=== Applying sglang-qwen4exp-pr36497.patch (PR #36497) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-qwen4exp-pr36497.patch && \
+        patch -p1 < /tmp/patches/sglang-qwen4exp-pr36497.patch && \
+        grep -q 'class Qwen4ExpForConditionalGeneration' python/sglang/srt/models/qwen4_exp.py && \
+        echo 'Qwen4-Exp PR #36497 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-qwen4exp-pr36497.patch (APPLY_QWEN4EXP_PR36497=${APPLY_QWEN4EXP_PR36497}) ==="; \
+    fi
+
+# Nemotron 3.5 Lightning speculative decoding (upstream PR #36186, MERGED
+# 2026-08-25, three days AFTER the v0.5.18 tag — plus its two DFlash2
+# prerequisites #35371 and #35496, without which #36186 does not apply to
+# v0.5.18 at all). 16 files: the NemotronH aux-hidden-state capture hook that
+# DFLASH/DSPARK hard-require, the Nemotron-3.5 DFlash/DSpark draft layouts
+# (draft-owned embeddings, packed projections, attention sinks, Markov bonus
+# anchor), ModelOpt W4A16 NVFP4 for the two published draft checkpoints, and the
+# Nemotron-H target/draft attention-backend resolver. Applied to the sglang
+# Python source before pip install so the installed dist-packages picks up the
+# changes. Gated by APPLY_NEMOTRON35_SPEC_PR36186=1.
+ARG APPLY_NEMOTRON35_SPEC_PR36186=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_NEMOTRON35_SPEC_PR36186}" = "1" ]; then \
+        echo "=== Applying sglang-nemotron35-spec-pr36186.patch (PR #36186 + #35371 + #35496) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-nemotron35-spec-pr36186.patch && \
+        patch -p1 < /tmp/patches/sglang-nemotron35-spec-pr36186.patch && \
+        grep -q 'def set_dflash_layers_to_capture' python/sglang/srt/models/nemotron_h.py && \
+        grep -q 'def is_nemotron_35_draft_config' python/sglang/srt/speculative/dflash_utils.py && \
+        echo 'Nemotron 3.5 spec PR #36186 patch applied successfully'; \
+    else \
+        echo "=== Skipping sglang-nemotron35-spec-pr36186.patch (APPLY_NEMOTRON35_SPEC_PR36186=${APPLY_NEMOTRON35_SPEC_PR36186}) ==="; \
+    fi
+
+# Install sglang package (no deps, no build isolation since base has torch).
+# Moved here from its original early-stage location so the installed
+# dist-packages picks up the patched nvfp4_blockwise_moe.cuh above.
+# (Cherry-pick of upstream PR #24436 below adds Gemma-4 MTP support, also
+#  picked up by the same `uv pip install ./python`; gated by APPLY_GEMMA4_MTP_PR24436,
+#  off from SGLang v0.5.12 where the PR is upstream.)
+ARG APPLY_GEMMA4_MTP_PR24436=0
+RUN set -e; cd /data/sglang; \
+    if [ "${APPLY_GEMMA4_MTP_PR24436}" = "1" ]; then \
+        echo "=== Applying sglang-gemma4-mtp-pr24436.patch (upstream PR #24436) ===" && \
+        patch --dry-run -p1 < /tmp/patches/sglang-gemma4-mtp-pr24436.patch && \
+        patch -p1 < /tmp/patches/sglang-gemma4-mtp-pr24436.patch && \
+        test -f python/sglang/srt/models/gemma4_mtp.py && \
+        test -f python/sglang/srt/speculative/frozen_kv_mtp_worker.py && \
+        grep -q 'FROZEN_KV_MTP' python/sglang/srt/speculative/spec_info.py && \
+        echo 'Gemma-4 MTP (PR #24436) cherry-pick applied successfully'; \
+    else \
+        echo "=== Skipping sglang-gemma4-mtp-pr24436.patch (APPLY_GEMMA4_MTP_PR24436=${APPLY_GEMMA4_MTP_PR24436}) ==="; \
+    fi
+
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    uv pip install --no-build-isolation --no-deps ./python
+
+# dgxarley: DeepSeek-V4-Flash FlashMLA sparse-decode kernel for sm_121a (GB10).
+# Stock flash_mla (interface + host get_mla_metadata; the 0xSero wrapper wraps
+# it) + the 0xSero sm_120 sparse-decode extension retargeted to DSV4_KERNEL_ARCH.
+# Drops dsv4_autopatch.py + a .pth into dist-packages so every sglang worker
+# installs the flash_mla_with_kvcache wrapper (_patch_flash_mla_pkg) before the
+# first forward. A .pth (NOT sitecustomize.py) because Ubuntu's /usr/lib
+# sitecustomize shadows ours on sys.path; .pth import-lines all run regardless.
+# Calls _patch_flash_mla_pkg() NOT install() — install() loads tilelang's
+# libcudart_stub early and breaks flashinfer.comm (see header). Installed BEFORE
+# the directory split so it propagates to the runtime stage. FATAL on failure
+# (clear DSV4_KERNEL_REPO in the recipe to opt out). See UPSTREAM_DSV4_BUGS.md §7.
+ARG FLASH_MLA_REPO=""
+ARG FLASH_MLA_REF=""
+ARG DSV4_KERNEL_REPO=""
+ARG DSV4_KERNEL_REF="main"
+ARG DSV4_KERNEL_ARCH=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$DSV4_KERNEL_REPO" ]; then \
+      ( set -e; \
+        echo "=== dgxarley DSV4 FlashMLA: flash_mla@${FLASH_MLA_REF}, kernel ${DSV4_KERNEL_ARCH} ==="; \
+        if [ -n "$FLASH_MLA_REF" ]; then \
+          git clone "${FLASH_MLA_REPO}" /tmp/flashmla; \
+          git -C /tmp/flashmla checkout "${FLASH_MLA_REF}"; \
+          git -C /tmp/flashmla submodule update --init --recursive csrc/cutlass; \
+          MAX_JOBS=8 NVCC_THREADS=8 uv pip install --no-deps --no-build-isolation /tmp/flashmla; \
+          rm -rf /tmp/flashmla; \
+        fi; \
+        git clone "${DSV4_KERNEL_REPO}" /tmp/dsv4; \
+        git -C /tmp/dsv4 checkout "${DSV4_KERNEL_REF}"; \
+        DSV4_KERNEL_ARCH="${DSV4_KERNEL_ARCH}" NVCC_THREADS=8 MAX_JOBS=8 uv pip install --no-deps --no-build-isolation /tmp/dsv4; \
+        printf '%s\n' \
+          'import os, sys' \
+          'if os.environ.get("DSV4_KERNEL_DISABLE", "0") not in ("1", "true", "yes"):' \
+          '    try:' \
+          '        from deepseek_v4_kernel._patch import _patch_flash_mla_pkg' \
+          '        _patch_flash_mla_pkg()' \
+          '    except Exception as exc:' \
+          '        print("[dsv4_autopatch] flash_mla patch skipped:", exc, file=sys.stderr)' \
+          > /usr/local/lib/python3.12/dist-packages/dsv4_autopatch.py; \
+        printf 'import dsv4_autopatch\n' > /usr/local/lib/python3.12/dist-packages/zz_dsv4_autopatch.pth; \
+        rm -rf /tmp/dsv4 ); \
+    else \
+      echo "=== Skipping DSV4 FlashMLA kernel (DSV4_KERNEL_REPO empty) ==="; \
+    fi
+
+# dgxarley: floor-pin huggingface_hub. Hub's tree-listing cache (PR #4394) fed
+# the redacted xetHash placeholder that the Hub /tree API returns for GATED
+# repos straight into hf_xet, which rejected it with "Unable to parse string as
+# hex hash value", killing every fresh snapshot_download of a gated model
+# (hf_preload Job, shard Jobs, the pod model-download initContainers). Fixed by
+# huggingface_hub PR #4595, released in v1.26.0 (2026-07-30); hf_xet itself was
+# never at fault. Nothing in this image pins hub, so without a floor a rebuild
+# can re-resolve back into the broken 1.2x window and silently re-break Xet
+# downloads once HF_HUB_DISABLE_XET=1 is dropped. Placed LAST in the builder
+# stage, after the sglang install, so no earlier step can downgrade it. Gated by
+# HF_HUB_MIN_VERSION (empty = leave hub alone, so every older recipe is
+# unaffected). Deliberately WITH deps: a floor bump may need a newer filelock or
+# fsspec, and --no-deps would leave that unsatisfied. See FIXED_UPSTREAM_HF_XET_BUG.md.
+ARG HF_HUB_MIN_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$HF_HUB_MIN_VERSION" ]; then \
+        echo "=== Enforcing huggingface_hub>=${HF_HUB_MIN_VERSION} (xet gated-repo fix) ==="; \
+        uv pip install "huggingface_hub>=${HF_HUB_MIN_VERSION}"; \
+        python3 -c "import huggingface_hub as h; print('huggingface_hub', h.__version__)"; \
+    fi
+
+# dgxarley: exact-pin tokenizers. SGLang v0.5.19 added `tokenizers==0.22.2` to
+# its pyproject with the note that 0.23.0rc0 is incompatible with transformers'
+# CLIPTokenizer, but this image does not honour that pin: missing_deps.py only
+# checks PRESENCE (never version), and the late transformers step above installs
+# with `--pre`, which lets pip satisfy transformers' own `tokenizers>=0.22.0,
+# <=0.23.0` range with the RELEASE CANDIDATE. The 0.5.19-sm121 image built
+# 2026-09-11 shipped tokenizers 0.23.0-rc0 for exactly that reason. Pinned here
+# rather than by dropping `--pre` from the transformers step, because that flag
+# is upstream's and some recipes may want a prerelease transformers; and pinned
+# LAST in the builder stage so no earlier resolve can move it again. Gated by
+# TOKENIZERS_VERSION (empty = leave tokenizers as resolved, so every older
+# recipe is byte-identical). --no-deps, UNLIKE the hub floor above: this is an
+# exact downgrade of one leaf package whose only runtime dependency is
+# huggingface_hub>=0.16.4, already satisfied many times over by the floor
+# installed directly above, so --no-deps makes this step provably unable to
+# disturb it. Verified in the 2026-09-11 image: with deps it also moved filelock,
+# with --no-deps exactly one package changes and hub stays put.
+ARG TOKENIZERS_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$TOKENIZERS_VERSION" ]; then \
+        echo "=== Pinning tokenizers==${TOKENIZERS_VERSION} (CLIPTokenizer vs 0.23.0rc0) ==="; \
+        uv pip install --no-deps "tokenizers==${TOKENIZERS_VERSION}"; \
+        python3 -c "import tokenizers; print('tokenizers', tokenizers.__version__)"; \
+    fi
+
+# dgxarley: exact-pin xgrammar / sentencepiece; missing_deps.py checks presence only, so the unpinned install above wins.
+ARG XGRAMMAR_VERSION=""
+ARG SENTENCEPIECE_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$XGRAMMAR_VERSION" ]; then \
+        echo "=== Pinning xgrammar==${XGRAMMAR_VERSION} ==="; \
+        uv pip install --no-deps "xgrammar==${XGRAMMAR_VERSION}"; \
+        python3 -c "import importlib.metadata as m, xgrammar; print('xgrammar', m.version('xgrammar'))"; \
+    fi; \
+    if [ -n "$SENTENCEPIECE_VERSION" ]; then \
+        echo "=== Pinning sentencepiece==${SENTENCEPIECE_VERSION} ==="; \
+        uv pip install --no-deps "sentencepiece==${SENTENCEPIECE_VERSION}"; \
+        python3 -c "import importlib.metadata as m, sentencepiece; print('sentencepiece', m.version('sentencepiece'))"; \
+    fi
+
+# dgxarley: trtllm-gen cubins ship for sm100/sm103/sm107 only (~7 GB) and cannot load on sm121; drop them before the split.
+ARG PRUNE_FLASHINFER_TRTLLM_CUBINS=0
+RUN if [ "$PRUNE_FLASHINFER_TRTLLM_CUBINS" = "1" ] && [ -d /usr/local/lib/python3.12/dist-packages/flashinfer_cubin/cubins ]; then \
+        find /usr/local/lib/python3.12/dist-packages/flashinfer_cubin/cubins -mindepth 2 -maxdepth 2 -type d \
+            \( -name fmha -o -name 'batched_gemm-*' \) -print -exec rm -rf {} +; \
+    fi
+
+# dgxarley: pin triton to what torch requires (2.14.1: ~=3.8.0); the source-built torch declares no triton dep, so the latest wins.
+ARG TRITON_VERSION=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$TRITON_VERSION" ]; then \
+        echo "=== Pinning triton==${TRITON_VERSION} ==="; \
+        uv pip install --no-deps "triton==${TRITON_VERSION}"; \
+        python3 -c "import importlib.metadata as m, triton; print('triton', m.version('triton'))"; \
+    fi
+
+# dgxarley: orjson <=3.13.0 has unpatched RCE/cache-poisoning CVEs (VU#691395); meteorjson[orjson] aliases `import orjson` via a .pth finder.
+ARG METEORJSON_VERSION=""
+ARG METEORJSON_ORJSON_VERSION="0.1.0"
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$METEORJSON_VERSION" ]; then \
+        echo "=== Replacing orjson with meteorjson==${METEORJSON_VERSION} ==="; \
+        uv pip install "meteorjson==${METEORJSON_VERSION}" "meteorjson-orjson==${METEORJSON_ORJSON_VERSION}" && \
+        (uv pip uninstall orjson || true) && \
+        python3 -c "import importlib.metadata as m, orjson, meteorjson; assert orjson is meteorjson; assert not any(d.metadata['Name'] == 'orjson' for d in m.distributions()); print('orjson ->', orjson.__name__, orjson.__version__)"; \
+    fi
+
+# Break up dist-packages into smaller layers to avoid hitting Docker layer size limits
+COPY stages/directory_split2.sh /opt/directory_split2.sh
+RUN chmod +x /opt/directory_split2.sh && \
+    /opt/directory_split2.sh \
+      /usr/local/lib/python3.12/dist-packages \
+      4
+
+# =============================================================================
+# Runtime stage: clean image with installed packages
+# =============================================================================
+FROM ${BASE_IMAGE} AS runtime
+
+ARG TORCH_CUDA_ARCH_LIST="12.1a"
+ENV CUDA_HOME=/usr/local/cuda \
+    TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST} \
+    TRITON_PTXAS_PATH=/usr/local/cuda/bin/ptxas
+
+# runtime base installs
+# dgxarley: bounded retry loop around the RUNTIME apt step (the one that lands
+# in the final serving image) - same rationale + idiom as the builder loop
+# above (ForceIPv4 + ftp.fau.de mirror swap + apt_ok retry, up to 10 attempts,
+# fatal after exhaustion). The pip steps stay outside the loop (PyPI, not the
+# Ubuntu mirrors). tini/iproute2/iputils-ping/net-tools/ethtool are the
+# added in-pod init + network-debug tools; curl was already present.
+RUN echo 'Acquire::ForceIPv4 "true";' > /etc/apt/apt.conf.d/99force-ipv4 && \
+    sed -i 's|ports.ubuntu.com/ubuntu-ports|ftp.fau.de/ubuntu-ports|g' \
+      /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true; \
+    apt_ok=false; \
+    for i in $(seq 1 10); do \
+        apt-get update -qq 2>/dev/null || true; \
+        if apt-get install -y --no-install-recommends \
+               python3 \
+               python3-pip \
+               python3-dev \
+               vim \
+               curl \
+               git \
+               wget \
+               libcudnn9-cuda-13 \
+               libibverbs1 \
+               libibverbs-dev \
+               rdma-core \
+               libxcb1 \
+               tini \
+               iproute2 \
+               iputils-ping \
+               net-tools \
+               ethtool; then \
+            apt_ok=true; break; \
+        fi; \
+        echo "[build] runtime apt attempt ${i}/10 failed (lossy Ubuntu mirror), retrying in 5s..."; sleep 5; \
+    done; \
+    [ "$apt_ok" = true ] || { echo "ERROR: runtime apt failed after 10 attempts - no connectivity to Ubuntu package servers"; exit 1; }; \
+    rm -rf /var/lib/apt/lists/* && \
+    pip install uv && (pip uninstall -y flash-attn || true)
+
+# dgxarley: marks OUR custom image so the runtime launch script skips its apt
+# bootstrap (roles/k8s_dgx/files/sglang_launch.sh); runtime deps baked in above.
+ENV DGXARLEY_RUNTIME_LIBS_BAKED=1 PYTHONUNBUFFERED=1
+
+# Copy Python dependencies from builder (split into 4 layers for size management)
+COPY --from=builder /usr/local/lib/python3.12/dist-packages-1/ /usr/local/lib/python3.12/dist-packages/
+COPY --from=builder /usr/local/lib/python3.12/dist-packages-2/ /usr/local/lib/python3.12/dist-packages/
+COPY --from=builder /usr/local/lib/python3.12/dist-packages-3/ /usr/local/lib/python3.12/dist-packages/
+COPY --from=builder /usr/local/lib/python3.12/dist-packages-4/ /usr/local/lib/python3.12/dist-packages/
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Override some ENV variables for runtime use
+ENV CCACHE_DIR=/tmp/.ccache
+
+WORKDIR /data/sglang
+RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# dgxarley: build-time smoke test — FAIL the build (instead of shipping a broken
+# image) if the cutlass-dsl pin drops cutlass.cute. Its absence silently
+# unregisters every DeepSeek-V2-derived model (DeepSeek-V2/V3/V4,
+# GLM-5/glm_moe_dsa) -> forced Transformers backend -> MLA-TP crash at load.
+RUN python3 -c "import cutlass.cute; import sglang.srt.models.deepseek_v2, sglang.srt.models.glm4_moe; print('cutlass.cute + deepseek/glm registry import OK')"
+
+# =============================================================================
+# Wheel carrier stage: minimal image containing just the built wheels
+# Consumers use: COPY --from=ghcr.io/scitrera/sglang-nightly-wheels:tag /wheels/ /tmp/wheels/
+# =============================================================================
+FROM scratch AS wheels
+
+COPY --from=builder /data/wheels/ /wheels/

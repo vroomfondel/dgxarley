@@ -57,7 +57,7 @@
 #      MSCCLPP_VERSION to sglang-v0.10.1 and a GDRCopy libgdrapi glob; we build
 #      from scitrera's Dockerfile.sglang-nightly, so neither applies.
 #   7. NEW knobs XGRAMMAR_VERSION=0.2.7 / SENTENCEPIECE_VERSION=0.2.1 plus
-#      scripts/patches/dockerfile-xgrammar-sentencepiece-pin.patch, so the
+#      Dockerfile.sglang-nightly (xgrammar-sentencepiece-pin), so the
 #      image honours upstream's tightened pins (OPEN RISK H).
 #
 # ── PATCH VERIFY (2026-10-03, host-side, against raw v0.5.21 source) ─────────
@@ -313,7 +313,7 @@
 #      Likewise sentencepiece: v0.5.21 pins ==0.2.1 because 0.2.2 (current
 #      latest) rejects null pieces in InternVL tokenizers. HANDLED 2026-10-03
 #      by the new knobs XGRAMMAR_VERSION / SENTENCEPIECE_VERSION and
-#      scripts/patches/dockerfile-xgrammar-sentencepiece-pin.patch (same
+#      Dockerfile.sglang-nightly (xgrammar-sentencepiece-pin) (same
 #      mechanism as TOKENIZERS_VERSION, --no-deps, last pip action of the
 #      builder stage). NOT yet validated on a built image: check
 #      `pip list | grep -iE 'xgrammar|sentencepiece'` and that sglang still
@@ -402,7 +402,7 @@ HF_HUB_MIN_VERSION=1.26.0
 # still needed: missing_deps.py checks presence and not version, and the late
 # transformers step installs with --pre, so pip may otherwise resolve
 # 0.23.0rc0 inside transformers' own tokenizers>=0.22.0,<=0.23.0 range.
-# Enforced by scripts/patches/dockerfile-tokenizers-pin.patch as the last pip
+# Enforced by Dockerfile.sglang-nightly (tokenizers-pin) as the last pip
 # action of the builder stage.
 TOKENIZERS_VERSION=0.22.2
 
@@ -411,7 +411,7 @@ TOKENIZERS_VERSION=0.22.2
 # 0.2.2 rejects null pieces in InternVL tokenizers). Needed for the same reason
 # as TOKENIZERS_VERSION: the upstream Dockerfile installs xgrammar unpinned and
 # missing_deps.py checks presence only. Enforced by
-# scripts/patches/dockerfile-xgrammar-sentencepiece-pin.patch. See OPEN RISK H.
+# Dockerfile.sglang-nightly (xgrammar-sentencepiece-pin). See OPEN RISK H.
 XGRAMMAR_VERSION=0.2.7
 SENTENCEPIECE_VERSION=0.2.1
 
@@ -420,7 +420,7 @@ SGLANG_REF="v0.5.21"
 
 # main-ahead sgl-kernel patch variant. Kept at 1 for provenance (the -v0.5.21
 # files carry the mainahead content, the mscclpp link refactor is still in the
-# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in apply_patches(), so
+# tree), but SGL_KERNEL_PATCH_VARIANT takes precedence in stage_build_context(), so
 # the -mainahead siblings themselves are not used on this ref.
 SGL_KERNEL_MAINAHEAD=1
 

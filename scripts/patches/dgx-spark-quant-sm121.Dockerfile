@@ -42,7 +42,7 @@ FROM ${BASE_IMAGE}
 # non-serving extras below. Everything else is reused as-is.
 # NB: `accelerate` (device_map) USED to be missing, but since 0.5.15.post1 the sm121
 # recipes bake it into the base (`ACCELERATE_DEPS="accelerate"` via
-# dockerfile-accelerate.patch), so the install below is a no-op on such a base. It is
+# the ACCELERATE_DEPS build ARG), so the install below is a no-op on such a base. It is
 # kept deliberately: it still covers a base built with ACCELERATE_DEPS="" and costs
 # nothing under the freeze constraint.
 # NB: on the 0.5.15+ base transformers is 5.12.1 (not 5.8.1); the freeze constraint
