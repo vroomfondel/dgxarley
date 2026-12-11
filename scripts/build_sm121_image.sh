@@ -2128,6 +2128,17 @@ apply_patches() {
         echo "triton-pin Dockerfile patched"
     fi
 
+    # dgxarley: swap orjson for meteorjson (recipe METEORJSON_VERSION); MUST follow triton-pin (anchors on its block).
+    if [[ -f "${PATCHES_DIR}/dockerfile-meteorjson.patch" ]]; then
+        echo "Applying dockerfile-meteorjson.patch..."
+        patch --dry-run -p1 < "${PATCHES_DIR}/dockerfile-meteorjson.patch" \
+            || die "meteorjson Dockerfile patch dry-run failed, regenerate dockerfile-meteorjson.patch"
+        patch -p1 < "${PATCHES_DIR}/dockerfile-meteorjson.patch"
+        grep -q 'ARG METEORJSON_VERSION' container-build/Dockerfile.sglang-nightly \
+            || die "meteorjson Dockerfile patch verification failed"
+        echo "meteorjson Dockerfile patched"
+    fi
+
     # 3. Drop in the recipe file. run_build() parses it inline and calls
     #    `podman build` directly, bypassing container-build/build-image.sh
     #    (which uses `docker buildx build` — podman has no buildx subcommand).
@@ -2273,11 +2284,13 @@ run_build() {
     # host's local image store.
     echo "  PRUNE_FLASHINFER_TRTLLM_CUBINS = $(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)"
     echo "  TRITON_VERSION       = $(recipe_value TRITON_VERSION || true)"
+    echo "  METEORJSON_VERSION   = $(recipe_value METEORJSON_VERSION || true)"
     podman --connection "${PODMAN_CONNECTION}" build \
         -f "container-build/${R_DOCKERFILE}" \
         --target "${R_TARGET}" \
         --build-arg "PRUNE_FLASHINFER_TRTLLM_CUBINS=$(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)" \
         --build-arg "TRITON_VERSION=$(recipe_value TRITON_VERSION || true)" \
+        --build-arg "METEORJSON_VERSION=$(recipe_value METEORJSON_VERSION || true)" \
         --build-arg "BASE_IMAGE=${effective_base_image}" \
         --build-arg "FLASHINFER_VERSION=${R_FLASHINFER_VERSION}" \
         --build-arg "TRANSFORMERS_VERSION=${R_TRANSFORMERS_VERSION}" \

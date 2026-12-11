@@ -1,0 +1,51 @@
+Replace orjson with Trail of Bits' meteorjson fork (orjson import shim).
+
+orjson 2.0.10 through 3.13.0 carries five unpatched memory-safety flaws, disclosed
+2026-12-08/10 by Trail of Bits + OpenAI (CERT/CC VU#691395; CVE-2026-111182
+key-substitution cache poisoning in loads(), CVE-2026-111189 use-after-free in
+loads() on a released memoryview, CVE-2026-111186 / -120505 / -120506 heap
+overflows in dumps()). Upstream has not acknowledged them; there is no fixed
+orjson release. SGLang declares `orjson` as a direct dependency and parses
+request bodies with it, so every SGLang image built from this Dockerfile ships
+the vulnerable library.
+
+Fix: install meteorjson (drop-in fork, orjson 3.13.0 API) plus the
+meteorjson-orjson compat package, then uninstall orjson. meteorjson-orjson ships
+a .pth file that puts a sys.meta_path finder in front, so `import orjson`
+anywhere (SGLang, fastapi.ORJSONResponse, transitive deps) resolves to
+meteorjson; the native extension stays reachable as `orjson.orjson`. Removing
+the orjson dist keeps scanners quiet and avoids a silent fallback if the .pth is
+ever skipped (python -S). `pip check` will report sglang's unmet orjson
+requirement; that is expected. The block sits after every other uv install so
+nothing re-adds orjson before the dist-packages split, which carries the
+top-level .pth file into the runtime stage like any other file.
+
+METEORJSON_VERSION empty = no-op (upstream behaviour).
+
+Trail of Bits only maintains meteorjson until 2027-05-31, with no guaranteed
+handoff. Before then: move back to a fixed upstream orjson if one appears, or
+drop orjson for stdlib json / pydantic_core once SGLang does.
+
+Apply to: container-build/Dockerfile.sglang-nightly in the local clone of
+scitrera/cuda-containers, AFTER dockerfile-triton-pin.patch (anchors on its block).
+
+--- a/container-build/Dockerfile.sglang-nightly
++++ b/container-build/Dockerfile.sglang-nightly
+@@ -555,6 +555,17 @@
+         python3 -c "import importlib.metadata as m, triton; print('triton', m.version('triton'))"; \
+     fi
+ 
++# dgxarley: orjson <=3.13.0 has unpatched RCE/cache-poisoning CVEs (VU#691395); meteorjson[orjson] aliases `import orjson` via a .pth finder.
++ARG METEORJSON_VERSION=""
++ARG METEORJSON_ORJSON_VERSION="0.1.0"
++RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
++    if [ -n "$METEORJSON_VERSION" ]; then \
++        echo "=== Replacing orjson with meteorjson==${METEORJSON_VERSION} ==="; \
++        uv pip install "meteorjson==${METEORJSON_VERSION}" "meteorjson-orjson==${METEORJSON_ORJSON_VERSION}" && \
++        (uv pip uninstall orjson || true) && \
++        python3 -c "import importlib.metadata as m, orjson, meteorjson; assert orjson is meteorjson; assert not any(d.metadata['Name'] == 'orjson' for d in m.distributions()); print('orjson ->', orjson.__name__, orjson.__version__)"; \
++    fi
++
+ # Break up dist-packages into smaller layers to avoid hitting Docker layer size limits
+ COPY stages/directory_split2.sh /opt/directory_split2.sh
+ RUN chmod +x /opt/directory_split2.sh && \

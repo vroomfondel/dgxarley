@@ -93,6 +93,8 @@
       data:
         WEBUI_SECRET_KEY: "{{ openwebui_secret_key }}"
         ENABLE_LOGIN_FORM: "true"
+        # orjson ohne Upstream-Fix (CVE-2026-111182, CVE-2026-120506)
+        ENABLE_ORJSON: "false"
         SENTENCE_TRANSFORMERS_HOME: "/app/backend/data/cache/embedding/models"
         VECTOR_DB: "pgvector"
         RESET_CONFIG_ON_START: "true"

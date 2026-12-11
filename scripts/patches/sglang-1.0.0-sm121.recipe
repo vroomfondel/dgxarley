@@ -156,4 +156,6 @@ PRUNE_FLASHINFER_TRTLLM_CUBINS=1
 # resolved the latest triton (3.9.0), which removed tl.make_block_ptr: SGLang v0.5.23's FLA kernels
 # (kernels/ops/attention/fla/l2norm.py, migrated only on main by #47944) crash Qwen3.8 GDN prefill capture.
 TRITON_VERSION=3.8.0
+# dockerfile-meteorjson.patch: orjson <=3.13.0 has unpatched CVEs (VU#691395), meteorjson[orjson] replaces it; maintained only until 2027-05-31.
+METEORJSON_VERSION=3.13.0
 IMAGE_TAG=xomoxcc/dgx-spark-sglang:1.0.0-sm121
