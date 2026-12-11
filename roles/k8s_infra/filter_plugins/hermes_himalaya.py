@@ -9,6 +9,8 @@ Every account picks its backends explicitly: ``backend`` (reading: ``imap`` | ``
 for relays that authorize by source address (himalaya's own SMTP client refuses servers that offer no AUTH). Its
 ``host`` may be ``node`` (the Postfix of the pod's own node, ``$NODE_IP`` from the downward API) or a name of the
 ``relay_hosts`` filter argument (e.g. ``k3smaster``, address in ``$<NAME>_IP``, see ``hermes_himalaya_relay_env``).
+``reply_to`` (sendmail only, himalaya has no default headers) is added by an awk step in front of msmtp unless the
+message already carries a Reply-To.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -32,6 +34,7 @@ ACCOUNT_KEYS = frozenset(
         "default",
         "save_copy",
         "folder_aliases",
+        "reply_to",
         "backend",
         "send_backend",
         "imap",
@@ -40,6 +43,12 @@ ACCOUNT_KEYS = frozenset(
 )
 LOGIN_KEYS = frozenset({"host", "port", "encryption", "login", "password"})
 SENDMAIL_KEYS = frozenset({"host", "port", "encryption"})
+ADDRESS_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
+REPLY_TO_AWK = (
+    'BEGIN{h=1}h&&tolower(substr($0,1,9))=="reply-to:"{s=1}'
+    'h&&($0==""||$0=="\\r"){h=0;if(!s)print "Reply-To: " r $0}{print}'
+    'END{if(h&&!s)print "Reply-To: " r}'
+)
 MSMTP_TLS = {"tls": "--tls=on --tls-starttls=off", "start-tls": "--tls=on --tls-starttls=on", "none": "--tls=off"}
 
 
@@ -108,7 +117,21 @@ def _relays(relay_hosts: Mapping[str, str] | None) -> dict[str, str]:
     return relays
 
 
-def _sendmail(raw: Mapping[str, Any], email: str, relays: Mapping[str, str], at: str) -> dict[str, Any]:
+def _reply_to(value: Any, at: str) -> list[str]:
+    if value in (None, "", []):
+        return []
+    addresses = [value] if isinstance(value, str) else value
+    if not isinstance(addresses, Sequence) or not all(isinstance(a, str) for a in addresses):
+        raise AnsibleFilterError(f"{at}.reply_to: must be an address or a list of addresses")
+    for address in addresses:
+        if not ADDRESS_RE.match(address):
+            raise AnsibleFilterError(f"{at}.reply_to: {address!r} is not a plain address (no display name)")
+    return list(addresses)
+
+
+def _sendmail(
+    raw: Mapping[str, Any], email: str, reply_to: Sequence[str], relays: Mapping[str, str], at: str
+) -> dict[str, Any]:
     """Return the msmtp settings and command line; relay hosts (node, named relays) default to no TLS."""
     block = _block(raw, "sendmail", SENDMAIL_KEYS, at)
     host = str(block["host"])
@@ -125,6 +148,8 @@ def _sendmail(raw: Mapping[str, Any], email: str, relays: Mapping[str, str], at:
         f"msmtp --host={host_arg} --port={port} {MSMTP_TLS[encryption]} --auth=off"
         f" --from={shlex.quote(email)} --read-recipients"
     )
+    if reply_to:
+        cmd = f"awk -v r={shlex.quote(', '.join(reply_to))} {shlex.quote(REPLY_TO_AWK)} | {cmd}"
     return {"host": host, "port": port, "encryption": encryption, "cmd": cmd}
 
 
@@ -156,6 +181,9 @@ def _account(raw: object, at: str, relays: Mapping[str, str]) -> dict[str, Any]:
     save_copy = _as_bool(raw.get("save_copy", backend == "imap"))
     if save_copy and backend != "imap":
         raise AnsibleFilterError(f"{at}: save_copy needs backend: imap to store the copy")
+    reply_to = _reply_to(raw.get("reply_to"), at)
+    if reply_to and send_backend != "sendmail":
+        raise AnsibleFilterError(f"{at}: reply_to needs send_backend: sendmail")
     aliases = raw.get("folder_aliases") or {}
     if not isinstance(aliases, Mapping):
         raise AnsibleFilterError(f"{at}: folder_aliases must be a mapping")
@@ -163,6 +191,7 @@ def _account(raw: object, at: str, relays: Mapping[str, str]) -> dict[str, Any]:
         "name": name,
         "email": email,
         "display_name": str(raw.get("display_name") or ""),
+        "reply_to": reply_to,
         "default": _as_bool(raw.get("default", False)),
         "save_copy": save_copy,
         "folder_aliases": {"inbox": "INBOX"} | {str(k): str(v) for k, v in aliases.items()},
@@ -170,7 +199,7 @@ def _account(raw: object, at: str, relays: Mapping[str, str]) -> dict[str, Any]:
         "imap": _login_server(raw, "imap", 993, 993, email, at) if backend == "imap" else None,
         "send_backend": send_backend,
         "smtp": _login_server(raw, "smtp", 587, 465, email, at) if send_backend == "smtp" else None,
-        "sendmail": _sendmail(raw, email, relays, at) if send_backend == "sendmail" else None,
+        "sendmail": _sendmail(raw, email, reply_to, relays, at) if send_backend == "sendmail" else None,
     }
 
 

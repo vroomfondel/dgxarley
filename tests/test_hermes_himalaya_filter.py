@@ -1,6 +1,8 @@
 """Tests for roles/k8s_infra/filter_plugins/hermes_himalaya.py (himalaya accounts of the Hermes users)."""
 
 import importlib.util
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +77,7 @@ def test_imap_smtp_defaults() -> None:
         "name": "own",
         "email": "alice@own.example",
         "display_name": "",
+        "reply_to": [],
         "default": True,
         "save_copy": True,
         "folder_aliases": {"inbox": "INBOX"},
@@ -260,3 +263,58 @@ def test_list_filter() -> None:
     assert [u["himalaya"]["enabled"] for u in hermes_himalaya.hermes_resolve_himalaya(users, RELAYS)] == [False, True]
     with pytest.raises(AnsibleFilterError):
         hermes_himalaya.hermes_resolve_himalaya("nope")
+
+
+def _reply_to_cmd(reply_to: Any) -> str:
+    account = resolve(user(send_only(reply_to=reply_to)))["himalaya"]["accounts"][0]
+    assert isinstance(account["sendmail"], dict)
+    cmd: str = account["sendmail"]["cmd"]
+    return cmd
+
+
+def _run_reply_to(cmd: str, message: str, awk: str) -> str:
+    pipeline = cmd.split(" | msmtp ", 1)[0].replace("awk ", f"{awk} ", 1)
+    out = subprocess.run(["dash", "-c", pipeline], input=message.encode(), capture_output=True, check=True)
+    return out.stdout.decode()
+
+
+def test_reply_to_resolved() -> None:
+    assert resolve(user(send_only()))["himalaya"]["accounts"][0]["reply_to"] == []
+    assert resolve(user(send_only(reply_to="a@x.example")))["himalaya"]["accounts"][0]["reply_to"] == ["a@x.example"]
+    cmd = _reply_to_cmd(["a@x.example", "b@y.example"])
+    assert cmd.startswith("awk -v r='a@x.example, b@y.example' ")
+    assert cmd.endswith(
+        " | msmtp --host=$K3SMASTER_IP --port=25 --tls=off --auth=off --from=jst@example.org --read-recipients"
+    )
+    assert resolve(user(send_only()))["himalaya"]["accounts"][0]["sendmail"]["cmd"].startswith("msmtp ")
+
+
+@pytest.mark.parametrize(
+    ("account", "message"),
+    [
+        (send_only(reply_to="Jo <jo@x.example>"), "not a plain address"),
+        (send_only(reply_to="jo@x.example\nBcc: evil@x.example"), "not a plain address"),
+        (send_only(reply_to=["ok@x.example", 3]), "address or a list"),
+        (send_only(reply_to={"a": "b"}), "address or a list"),
+        (imap_smtp(reply_to="a@x.example"), "reply_to needs send_backend: sendmail"),
+    ],
+)
+def test_reply_to_errors(account: Any, message: str) -> None:
+    with pytest.raises(AnsibleFilterError, match=message):
+        resolve(user(account))
+
+
+@pytest.mark.skipif(shutil.which("dash") is None, reason="dash missing")
+@pytest.mark.parametrize("awk", [a for a in ("mawk", "gawk", "awk") if shutil.which(a)])
+@pytest.mark.parametrize("eol", ["\n", "\r\n"])
+def test_reply_to_injected(awk: str, eol: str) -> None:
+    cmd = _reply_to_cmd("o'neil@x.example")
+    msg = eol.join(["From: a@x.example", "Subject: s", "", "Reply-To: body@x.example", ""])
+    want = eol.join(
+        ["From: a@x.example", "Subject: s", "Reply-To: o'neil@x.example", "", "Reply-To: body@x.example", ""]
+    )
+    assert _run_reply_to(cmd, msg, awk) == want
+    kept = eol.join(["From: a@x.example", "reply-to: own@x.example", "", "body", ""])
+    assert _run_reply_to(cmd, kept, awk) == kept
+    headers_only = eol.join(["From: a@x.example", "Subject: s"]) + eol
+    assert _run_reply_to(cmd, headers_only, awk) == headers_only + "Reply-To: o'neil@x.example\n"

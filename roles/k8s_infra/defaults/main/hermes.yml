@@ -373,6 +373,7 @@ hermes:
 #                   name,       ([a-z0-9][a-z0-9_-]*, himalaya account name)
 #                   email,
 #                   display_name?,
+#                   reply_to?,  (address or list, no display name; sendmail only, added unless the mail sets one)
 #                   backend,    (reading: imap | none)
 #                   send_backend,  (smtp | sendmail; sendmail = msmtp without login, himalaya's SMTP client needs AUTH)
 #                   imap?: { host, password, port? (993), encryption? (tls on 993, else start-tls), login? (email) },
