@@ -110,6 +110,51 @@ hermes_users:
     gateway:                           # hermes-gateway sidecar (email + matrix); omit → 500m / 512Mi
       cpu_limit: "500m"
       memory_limit: "512Mi"
+    # The USER's own mailboxes for the himalaya CLI ($HIMALAYA_CONFIG); never the agent mailbox above (email:).
+    # On when accounts is non-empty, independent of email.enabled. Schema: roles/k8s_infra/defaults/main/hermes.yml.
+    himalaya:                          # omit block to skip
+      enabled: true                    # false keeps the accounts but deploys no config
+      accounts:
+        # Full mailbox: read via IMAP, send via SMTP with login.
+        - name: privat                 # himalaya account name ([a-z0-9][a-z0-9_-]*), `himalaya -a privat ...`
+          email: "owner@example.org"
+          display_name: "Example Owner"
+          default: true                # at most one; default: the first account
+          backend: imap                # imap | none
+          imap:
+            host: "imap.example.org"
+            password: "REPLACE-WITH-MAILBOX-PASSWORD"
+            port: 993                  # default 993
+            encryption: tls            # tls | start-tls | none; default tls on 993, else start-tls
+            # login: "owner"           # default: email
+          send_backend: smtp           # smtp | sendmail
+          smtp:
+            host: "smtp.example.org"
+            password: "REPLACE-WITH-MAILBOX-PASSWORD"
+            port: 587                  # default 587
+            encryption: start-tls      # default tls on 465, else start-tls
+          save_copy: true              # default true with backend imap: store sent mail in the sent folder
+          folder_aliases:              # server folder names, if they differ from himalaya's inbox/sent/drafts/trash
+            sent: "Gesendet"
+            drafts: "Entwürfe"
+            trash: "Papierkorb"
+        # Send-only, no inbox: msmtp without login through the k3smaster Postfix (relays by source address).
+        - name: send-only
+          email: "owner@example.net"
+          backend: none
+          send_backend: sendmail
+          sendmail:
+            host: k3smaster            # name from hermes_himalaya_relay_hosts → $K3SMASTER_IP, port 25, no TLS
+        # Read via IMAP, send through the Postfix of the pod's own node.
+        - name: work
+          email: "owner@work.example.com"
+          backend: imap
+          imap:
+            host: "imap.work.example.com"
+            password: "REPLACE-WITH-MAILBOX-PASSWORD"
+          send_backend: sendmail
+          sendmail:
+            host: node                 # $NODE_IP (downward API), port 25, no TLS; any other host: start-tls on port 25
     enabled: false
   # Minimal second user: the agent of the Outline admin (outline_admin.hermes_user in main/outline.yml).
   - username: example_outline_admin
