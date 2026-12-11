@@ -74,6 +74,7 @@ spec:
         # maildebug: rolls the pod when the `hermes-mail` launcher/rc changes
         # (subPath mounts don't surface ConfigMap updates without a restart).
         # Present in the agent + gateway containers whenever email is enabled.
+        checksum/shipped-skills: "{{ _hermes_shipped_skills | default({}) | to_json | hash('sha256') }}"
         checksum/maildebug: "{{ _email_enabled | bool }}:{{ (lookup('file', 'hermes_mail.sh') ~ lookup('file', 'hermes_neomuttrc')) | hash('sha256') }}"
         # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
         # seafile: rolls the pod to add/drop the seadrive sidecar and to pick up
@@ -176,6 +177,44 @@ spec:
 {% if _skills %}
 {% filter indent(8, true) %}{% include 'hermes/hermes_skills_init.yaml.j2' %}{% endfilter %}
 {%- endif %}
+        # Installs files/hermes_shipped_skills as skills/cluster/<name> (prunes removed ones), locked against agent edits.
+        - name: init-shipped-skills
+          image: "{{ item.image | default(hermes.image | default('xomoxcc/hermes-agent-tools')) }}:{{ item.image_tag | default(hermes.image_tag) }}"
+          imagePullPolicy: Always
+          env:
+            - name: TZ
+              value: "{{ hermes.timezone }}"
+            - name: HERMES_HOME
+              value: "/opt/data"
+            - name: HOME
+              value: "/opt/data/home"
+          command:
+            - sh
+            - -c
+            - |
+              set -u
+              d=/opt/data/skills
+              H=/opt/hermes/.venv/bin/hermes
+              lock() { "$H" curator "$1" "$2" >/dev/null 2>&1 || echo "WARN: hermes curator $1 $2 failed" >&2; }
+              mkdir -p "$d/cluster"
+              echo "Skills shipped by the cluster operator (reinstalled at every pod start)." > "$d/cluster/DESCRIPTION.md"
+              for f in /seed-skills/*.md; do
+                [ -e "$f" ] || continue
+                n=$$(basename "$f" .md)
+                mkdir -p "$d/cluster/$n" && cp -f "$f" "$d/cluster/$n/SKILL.md" && lock lock "$n"
+              done
+              for s in "$d"/cluster/*/; do
+                [ -d "$s" ] || continue
+                n=$$(basename "$s")
+                [ -e "/seed-skills/$n.md" ] || { lock unlock "$n"; rm -rf "$s"; echo "removed shipped skill $n"; }
+              done
+              exit 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: shipped-skills
+              mountPath: /seed-skills
+              readOnly: true
         # Install shipped dashboard themes into $HERMES_HOME/dashboard-themes/
         # where `_discover_user_themes()` reads them. We COPY (not subPath-mount
         # the ConfigMap onto the dir) so the directory stays writable and any
@@ -723,6 +762,9 @@ spec:
         - name: dashboard-themes
           configMap:
             name: hermes-dashboard-themes
+        - name: shipped-skills
+          configMap:
+            name: hermes-shipped-skills
         - name: seed-config
           configMap:
             name: "hermes-config-{{ item.username }}"

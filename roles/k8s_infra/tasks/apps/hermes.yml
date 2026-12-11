@@ -407,6 +407,26 @@
       data:
         cyberpunk-lg.yaml: "{{ lookup('file', 'hermes_dashboard_theme_cyberpunk_lg.yaml') }}"
 
+# files/hermes_shipped_skills/<name>.md (one SKILL.md each); init-shipped-skills installs them as skills/cluster/<name>.
+- name: Collect shipped hermes skills
+  ansible.builtin.set_fact:
+    _hermes_shipped_skills: "{{ _hermes_shipped_skills | default({}) | combine({(item | basename): lookup('file', item) ~ '\n'}) }}"
+  loop: "{{ lookup('fileglob', 'hermes_shipped_skills/*.md', wantlist=True) | sort }}"
+
+- name: Render hermes shipped-skills ConfigMap
+  kubernetes.core.k8s:
+    state: present
+    apply: true  # kubectl-apply three-way merge → prune renamed/removed data keys
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: hermes-shipped-skills
+        namespace: "{{ hermes.namespace }}"
+        labels:
+          app: hermes
+      data: "{{ _hermes_shipped_skills | default({}) }}"
+
 # === Derive the LiteLLM-alias context window from the active SGLang profile ===
 # hermes-default is a LiteLLM alias with no probe-able context metadata, so Hermes
 # would default to 256,000 ("probe-down" INFO). The single source of truth is the
