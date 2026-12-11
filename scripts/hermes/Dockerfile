@@ -24,13 +24,14 @@ ARG HIMALAYA_SHA256_ARM64=643020b220991fac67726f3be11310fcf806e757feadbbab3efbdd
 USER root
 
 RUN apt-get -o Acquire::Retries=3 update && \
-    apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+    DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
         tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng tesseract-ocr-osd \
         ocrmypdf unpaper pngquant \
         poppler-utils qpdf ghostscript \
         imagemagick \
         pandoc \
-        jq file unzip zip p7zip-full && \
+        jq file unzip zip p7zip-full \
+        msmtp && \
     rm -rf /var/lib/apt/lists/*
 
 RUN set -eu; \
@@ -82,5 +83,5 @@ ENV MAMBA_ROOT_PREFIX=/opt/data/.micromamba
 # /opt/data/.local/bin holds the console scripts the pip shim links (pip-wrapper.sh relink_bins).
 ENV PATH="${PATH}:/opt/data/.local/bin:/opt/data/.micromamba/bin"
 
-RUN tesseract --list-langs && ocrmypdf --version && pdftoppm -v && micromamba --version && himalaya --version && \
+RUN tesseract --list-langs && ocrmypdf --version && pdftoppm -v && micromamba --version && himalaya --version && msmtp --version && \
     /opt/hermes/.venv/bin/python -c 'import hermes_user_site' && test -s /usr/local/share/hermes-pip/constraints.txt
