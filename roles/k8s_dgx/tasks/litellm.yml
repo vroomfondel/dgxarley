@@ -102,6 +102,8 @@
         # Admin UI at /ui — login form credentials.
         UI_USERNAME: "{{ litellm_ui_username }}"
         UI_PASSWORD: "{{ litellm_ui_password }}"
+        # Referenced as os.environ/SGLANG_API_KEY by the in-cluster SGLang model entries.
+        SGLANG_API_KEY: "{{ sglang_api_key | default('') }}"
 
 
 # Generic, provider-agnostic context-window probe. ANY model_list entry (public
@@ -305,7 +307,7 @@
             labels:
               app: litellm
             annotations:
-              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string) ~ litellm_meteorjson_packages) | hash('sha256') }}"
+              checksum/config: "{{ (litellm_model_list | string ~ (litellm_settings | string) ~ (litellm_router_settings | string) ~ (litellm_enable_metrics | string) ~ (litellm_metrics_require_auth | string) ~ (litellm_callback_modules | string) ~ (_litellm_callback_files | default({}) | string) ~ litellm_meteorjson_packages ~ ((sglang_api_key | hash('sha256')) if (sglang_api_key | default('') | length) > 0 else '')) | hash('sha256') }}"
               # LiteLLM Prometheus annotation scrape — only when metrics are ON and
               # /metrics is OPEN (auth off). With auth on, the annotation job can't
               # send a bearer, so a dedicated scrape_config in prometheus.yml takes

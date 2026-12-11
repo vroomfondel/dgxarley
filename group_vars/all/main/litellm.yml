@@ -115,6 +115,8 @@ litellm_embed_model: "chroma-core/Qwen3-Embedding-4B-FP8-Dynamic"   # == served_
 # litellm_ocr_model == its served_model_name (the model id).
 litellm_ocr_alias_model: "{{ 'ocr-default' if (enable_ocr_model | default(false) | bool) else '' }}"
 litellm_ocr_model: "zai-org/GLM-OCR"   # == served_model_name of the sglang-ocr instance
+# api_key of every in-cluster SGLang backend; the key itself sits in the litellm-env Secret.
+_litellm_sglang_api_key: "{{ 'os.environ/SGLANG_API_KEY' if (sglang_api_key | default('') | length) > 0 else 'none' }}"
 # litellm_model_list_append / _exclude below are PUBLIC DUMMY values. The REAL
 # ones live in group_vars/all/vault/litellm.sops.yml (its cloud entry carries a secret
 # api_key); the vault copy loads AFTER main/ so it OVERRIDES these — the standard
@@ -131,7 +133,7 @@ _litellm_vision_model_list:
     litellm_params:
       model: "openai/{{ litellm_vision_model }}"
       api_base: "http://sglang-vision.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
-      api_key: "none"
+      api_key: "{{ _litellm_sglang_api_key }}"
       input_cost_per_token: "{{ (sglang_model_profiles[litellm_vision_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
       output_cost_per_token: "{{ (sglang_model_profiles[litellm_vision_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
     # Take the vision INSTANCE window (sglang_instances['vision'].context_length =
@@ -151,7 +153,7 @@ _litellm_coder_model_list:
     litellm_params:
       model: "openai/{{ litellm_coder_model }}"
       api_base: "http://sglang-coder.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
-      api_key: "none"
+      api_key: "{{ _litellm_sglang_api_key }}"
       input_cost_per_token: "{{ (sglang_model_profiles[litellm_coder_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
       output_cost_per_token: "{{ (sglang_model_profiles[litellm_coder_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
 
@@ -164,7 +166,7 @@ _litellm_embed_model_list:
     litellm_params:
       model: "openai/{{ litellm_embed_model }}"
       api_base: "http://sglang-embed.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
-      api_key: "none"
+      api_key: "{{ _litellm_sglang_api_key }}"
       input_cost_per_token: "{{ (sglang_model_profiles[litellm_embed_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
       output_cost_per_token: "{{ (sglang_model_profiles[litellm_embed_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
 
@@ -174,7 +176,7 @@ _litellm_ocr_model_list:
     litellm_params:
       model: "openai/{{ litellm_ocr_model }}"
       api_base: "http://sglang-ocr.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
-      api_key: "none"
+      api_key: "{{ _litellm_sglang_api_key }}"
       input_cost_per_token: "{{ (sglang_model_profiles[litellm_ocr_model] | default({})).litellm_input_cost_per_token | default(litellm_default_input_cost_per_token) }}"
       output_cost_per_token: "{{ (sglang_model_profiles[litellm_ocr_model] | default({})).litellm_output_cost_per_token | default(litellm_default_output_cost_per_token) }}"
     model_info:

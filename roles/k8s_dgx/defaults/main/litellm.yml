@@ -34,7 +34,7 @@ litellm_meteorjson_packages: "meteorjson==3.13.0 meteorjson-orjson==0.1.0"
 # litellm_port lifted to group_vars/all/main/litellm.yml (shared w/ k8s_infra)
 
 # Model list: each entry maps a model_name to a backend endpoint.
-# api_key defaults to "none" in the task template for local backends.
+# In-cluster SGLang entries use api_key _litellm_sglang_api_key ("none", or os.environ/SGLANG_API_KEY once sglang_api_key is set).
 # Sampling defaults are set per model here — LiteLLM passes them as request
 # defaults to the backend. Per-request params from the client override these.
 # This replaces the previous generation_config.json patching hack in launch.sh.
@@ -97,7 +97,7 @@ _litellm_model_list_base:
     litellm_params:
       model: "openai/{{ sglang_served_model_name }}"
       api_base: "http://sglang.{{ sglang_namespace }}.svc.cluster.local:{{ sglang_port }}/v1"
-      api_key: "none"
+      api_key: "{{ _litellm_sglang_api_key }}"
       # Sampling defaults from _sglang_sampling_defaults (recommended + overrides):
       temperature: "{{ _sglang_sampling_defaults.temperature | default(omit) }}"
       top_p: "{{ _sglang_sampling_defaults.top_p | default(omit) }}"
