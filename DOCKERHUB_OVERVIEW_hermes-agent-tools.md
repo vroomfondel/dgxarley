@@ -1,4 +1,4 @@
-<!-- short: nousresearch/hermes-agent + OCR/PDF/document CLI tools and rootless pip/micromamba. amd64+arm64 -->
+<!-- short: nousresearch/hermes-agent + OCR/PDF/document/mail CLI tools and rootless pip/micromamba. amd64+arm64 -->
 
 # hermes-agent-tools
 
@@ -14,7 +14,7 @@ bakes in the usual tools and gives the agent a rootless install path that surviv
   (see [`scripts/hermes/`](https://github.com/vroomfondel/dgxarley/tree/main/scripts/hermes) and
   [`repo_scripts/build-hermes-image.sh`](https://github.com/vroomfondel/dgxarley/blob/main/repo_scripts/build-hermes-image.sh))
 - **Platforms**: `linux/amd64`, `linux/arm64` (multi-arch manifest)
-- **License**: the upstream licenses of `nousresearch/hermes-agent`, the Debian packages and micromamba
+- **License**: the upstream licenses of `nousresearch/hermes-agent`, the Debian packages, micromamba and himalaya
 
 ## What's inside
 
@@ -24,6 +24,8 @@ On top of the unchanged upstream image (same `ENTRYPOINT`, s6-overlay, UID remap
 - **PDF**: `poppler-utils` (`pdftotext`, `pdftoppm`, `pdfimages`, ...), `qpdf`, `ghostscript`
 - **Images / documents**: `imagemagick`, `pandoc`
 - **Misc**: `jq`, `file`, `zip`/`unzip`, `p7zip-full` (`ffmpeg` already ships upstream)
+- **Mail**: [`himalaya`](https://github.com/pimalaya/himalaya) **1.2.0** (pinned, sha256-checked) for the upstream
+  bundled skill `email/himalaya`, plus `msmtp` as its sendmail backend
 - **`micromamba`** (pinned release, sha256-checked) for further CLI tools from conda-forge
 - **`pip`** for further Python packages, importable from the agent's own Python
 
@@ -39,7 +41,7 @@ pip install some-package                        # Python   -> /opt/data/.local/p
 
 - `pip` is a small wrapper around the `uv` that ships in the base image (`uv pip install --target`). A `.pth` hook
   appends the target to `sys.path` of the Hermes venv, so packages are importable in `execute_code` right away.
-  Console scripts are linked into `/opt/data/.local/bin`.
+  Console scripts are linked into `/opt/data/.local/bin`, which is on `PATH`.
 - Packages that Hermes itself ships keep their version: the install runs against a constraints file frozen at build
   time and fails with a resolver error on a conflict instead of shadowing Hermes' own dependencies. The target is
   appended **after** the venv's site-packages for the same reason.
@@ -51,12 +53,41 @@ pip install some-package                        # Python   -> /opt/data/.local/p
   micromamba/pip) and exit with 100, instead of failing on the dpkg lock. Root and read-only calls such as
   `apt list --installed` pass through unchanged.
 
+## Mail CLI: himalaya
+
+The upstream image bundles the skill `email/himalaya` but not the `himalaya` binary, so the skill cannot run. This
+image adds it, pinned to **1.x**: the bundled skill is written for the 1.x CLI (`template send`, `folder list`,
+`envelope list --folder`) and config schema (`backend.type = "imap"`). himalaya 2.x and 3.x no longer have
+`template` or `folder`; 2.x also ignores the 1.x config keys silently (the account ends up without backends), 3.x
+rejects them.
+
+Point it at a config file outside the home directory, e.g. a mounted secret:
+
+```sh
+HIMALAYA_CONFIG=/opt/himalaya/config.toml himalaya account list
+```
+
+himalaya's own SMTP client refuses servers that offer no `AUTH`. For a relay that authorizes by source address
+(e.g. a node-local Postfix), use the sendmail backend with `msmtp`; himalaya runs the command through a shell, so
+environment variables expand:
+
+```toml
+[accounts.example]
+email = "owner@example.org"
+default = true
+message.send.backend.type = "sendmail"
+message.send.backend.cmd = "msmtp --host=$NODE_IP --port=25 --tls=off --auth=off --from=owner@example.org --read-recipients"
+message.send.save-copy = false
+```
+
+himalaya 1.x silently ignores unknown config keys; check a config with `himalaya -c <file> account list`.
+
 ## How to use
 
 Swap the image name and keep the tag:
 
 ```yaml
-image: xomoxcc/hermes-agent-tools:v0.23.1   # instead of nousresearch/hermes-agent:v0.23.1
+image: xomoxcc/hermes-agent-tools:v1.0.2   # instead of nousresearch/hermes-agent:v1.0.2
 ```
 
 Use it for every container that runs agent sessions (dashboard, gateway). Nothing else changes: same environment
@@ -64,10 +95,12 @@ variables, same volumes, same arguments.
 
 ## Tags
 
-| Tag       | Notes                                                    |
-|-----------|----------------------------------------------------------|
-| `v0.23.1` | On `nousresearch/hermes-agent:v0.23.1`, amd64 + arm64    |
-| `latest`  | Most recent build, same as the newest version tag        |
+| Tag       | Notes                                                                         |
+|-----------|-------------------------------------------------------------------------------|
+| `v1.0.2`  | On `nousresearch/hermes-agent:v1.0.2`, amd64 + arm64; with himalaya and msmtp |
+| `v1.0.0`  | On `nousresearch/hermes-agent:v1.0.0`, amd64 + arm64                          |
+| `v0.23.x` | `v0.23.1`, `v0.23.3` to `v0.23.6`, on the matching upstream tags              |
+| `latest`  | Most recent build, same as the newest version tag                             |
 
 The tag follows the upstream tag it layers on; each upstream release needs its own rebuild. Pin a version tag in
 deployments rather than `latest`.
