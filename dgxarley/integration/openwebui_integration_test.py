@@ -784,15 +784,21 @@ def litellm_api_key() -> str:
     return os.environ.get("LITELLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
 
 
+def backend_api_key() -> str:
+    # SGLANG_API_KEY only on the direct path, so a LiteLLM key never reaches SGLang and vice versa.
+    if _use_litellm():
+        return litellm_api_key()
+    return os.environ.get("SGLANG_API_KEY", "")
+
+
 class SGLangClient(LLMClient):
     """LLM client speaking to SGLang directly or via the LiteLLM proxy (flattened extra_body).
 
     SGLang expects SGLang-native keys (``top_k``, ``min_p``, etc.) and
     ``chat_template_kwargs`` as top-level fields in the JSON body rather than
     nested under ``extra_body``.  This client flattens the ``extra_body`` dict
-    before sending. When ``LITELLM_API_KEY`` (or ``OPENAI_API_KEY``) is set, a
-    ``Bearer`` token is attached so the same client works behind the
-    auth-gated LiteLLM proxy; SGLang direct simply ignores it.
+    before sending. A ``Bearer`` token from :func:`backend_api_key` is attached
+    when set (LiteLLM proxy key, or ``SGLANG_API_KEY`` for an ``--api-key`` SGLang).
     """
 
     def _endpoint(self) -> str:
@@ -846,13 +852,12 @@ class SGLangClient(LLMClient):
     def _headers(self) -> dict[str, str]:
         """Return request headers, attaching a Bearer token when one is configured.
 
-        SGLang served directly needs no auth; the LiteLLM proxy does. The key is
-        read from ``LITELLM_API_KEY`` / ``OPENAI_API_KEY`` via
-        :func:`litellm_api_key`. When unset, only ``Content-Type`` is sent
-        (the SGLang-direct case, unchanged behaviour).
+        Proxy mode reads ``LITELLM_API_KEY`` / ``OPENAI_API_KEY``, SGLang direct
+        reads ``SGLANG_API_KEY`` (see :func:`backend_api_key`). When unset, only
+        ``Content-Type`` is sent.
         """
         headers = {"Content-Type": "application/json"}
-        key = litellm_api_key()
+        key = backend_api_key()
         if key:
             headers["Authorization"] = f"Bearer {key}"
         return headers

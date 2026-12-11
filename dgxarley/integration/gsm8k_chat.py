@@ -20,6 +20,7 @@ import asyncio
 import concurrent.futures
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -94,7 +95,10 @@ def chat_call(
         body["top_k"] = top_k
     if stream:
         body.update(stream=True, stream_options={"include_usage": True, "continuous_usage_stats": True})
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if api_key := os.environ.get("SGLANG_API_KEY") or os.environ.get("OPENAI_API_KEY"):
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = urllib.request.Request(url, json.dumps(body).encode(), headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         if not stream:
             data: dict[str, Any] = json.loads(resp.read())

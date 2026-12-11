@@ -158,6 +158,9 @@ def _run_one_capture(passthrough: list[str]) -> dict[str, Optional[float]]:
     # untranslated metric labels) and SUMMARY_PATTERNS keeps matching regardless of
     # the caller's LANG/LC_*.
     env = {**os.environ, "LANG": "C", "LC_ALL": "C"}
+    # bench_serving sends OPENAI_API_KEY as the bearer; an explicit OPENAI_API_KEY wins.
+    if os.environ.get("SGLANG_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+        env["OPENAI_API_KEY"] = os.environ["SGLANG_API_KEY"]
     proc = subprocess.Popen(
         [sys.executable, "-m", "sglang.bench_serving", *passthrough],
         stdout=subprocess.PIPE,

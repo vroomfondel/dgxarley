@@ -424,7 +424,9 @@ def stream_and_display(
     console.print(f"[bold]POST[/] {url}")
     console.print(f"[dim]{json.dumps({k: v for k, v in payload.items() if k != 'messages'}, indent=2)}[/]\n")
 
-    with requests.post(url, json=payload, stream=True, timeout=1800) as resp:
+    _key = os.environ.get("SGLANG_API_KEY", "")
+    _hdrs = {"Authorization": f"Bearer {_key}"} if _key else None
+    with requests.post(url, json=payload, stream=True, timeout=1800, headers=_hdrs) as resp:
         if resp.status_code != 200:
             console.print(f"[red]HTTP {resp.status_code}: {resp.text[:500]}[/]")
             return

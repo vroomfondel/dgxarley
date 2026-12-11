@@ -58,7 +58,7 @@ from .openwebui_integration_test import (
     _dgx_defaults,
     get_random_xkcd_image,
     get_random_xkcd_image_url,
-    litellm_api_key,
+    backend_api_key,
     load_sampling_presets,
     pick_default_preset,
     print_ascii_representation_of_image,
@@ -406,7 +406,7 @@ def validate_model(sglang_url: str, model_id: str) -> None:
         SystemExit: If the server responds but does not serve ``model_id``.
     """
     try:
-        _key = litellm_api_key()
+        _key = backend_api_key()
         _hdrs = {"Authorization": f"Bearer {_key}"} if _key else None
         resp = httplib.get(f"{sglang_url.rstrip('/')}/v1/models", timeout=5, headers=_hdrs)
         resp.raise_for_status()
@@ -603,9 +603,9 @@ async def stream_request(
         stats: The :class:`RequestStats` instance to update throughout
             streaming. Modified in place.
         headers: Request headers to send. When ``None``, only
-            ``Content-Type: application/json`` is sent (SGLang direct, no auth).
+            ``Content-Type: application/json`` is sent (no auth).
             Pass a dict carrying ``Authorization: Bearer …`` to reach the
-            auth-gated LiteLLM proxy.
+            auth-gated LiteLLM proxy or an ``--api-key`` SGLang.
     """
     _skip_content = no_guard in ("content", "both")
     _skip_reasoning = no_guard in ("reasoning", "both")
@@ -1200,10 +1200,9 @@ async def run_parallel_test(
         payloads.append(payload)
 
     url = f"{sglang_url.rstrip('/')}/v1/chat/completions"
-    # Auth header for the LiteLLM proxy (LITELLM_API_KEY / OPENAI_API_KEY);
-    # absent → plain Content-Type, i.e. the keyless SGLang-direct case.
+    # LiteLLM key in proxy mode, SGLANG_API_KEY direct; absent → plain Content-Type.
     req_headers = {"Content-Type": "application/json"}
-    _key = litellm_api_key()
+    _key = backend_api_key()
     if _key:
         req_headers["Authorization"] = f"Bearer {_key}"
     console = Console()

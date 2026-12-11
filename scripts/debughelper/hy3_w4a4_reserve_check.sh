@@ -18,11 +18,12 @@ set -uo pipefail
 EP="${EP:-https://sglang.dgx.example.com}"
 MODEL="${MODEL:-vroomfondel/Hy3-NVFP4-W4A4}"
 MAXTOK="${MAXTOK:-256}"
+AUTH=(); [ -n "${SGLANG_API_KEY:-}" ] && AUTH=(-H "Authorization: Bearer $SGLANG_API_KEY")
 
 echo ">>> endpoint=$EP  model=$MODEL"
 echo ">>> 1) waiting for /v1/models to return 200 (head Ready) ..."
 for i in $(seq 1 120); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "$EP/v1/models" 2>/dev/null)
+  code=$(curl -s -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$EP/v1/models" 2>/dev/null)
   [ "$code" = "200" ] && { echo "    ready (HTTP 200) after ~$((i*10))s"; break; }
   printf '    [%3ds] HTTP %s\r' "$((i*10))" "$code"; sleep 10
 done
@@ -30,7 +31,7 @@ done
 
 ask () {  # $1 = label, $2 = prompt
   echo; echo "=================== $1 ==================="
-  resp=$(curl -s "$EP/v1/chat/completions" -H 'Content-Type: application/json' -d "$(python3 -c '
+  resp=$(curl -s "${AUTH[@]}" "$EP/v1/chat/completions" -H 'Content-Type: application/json' -d "$(python3 -c '
 import json,sys
 print(json.dumps({"model":sys.argv[1],"messages":[{"role":"user","content":sys.argv[2]}],
                   "max_tokens":int(sys.argv[3]),"temperature":0.7,"top_p":1.0,"top_k":-1}))
