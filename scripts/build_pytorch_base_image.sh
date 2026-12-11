@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build_pytorch_base_image.sh — Build xomoxcc/dgx-spark-pytorch-dev:2.14.1-v1-cu132.
+# build_pytorch_base_image.sh — Build xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132.
 #
 # Produces the PyTorch 2.14.1 + CUDA 13.2.1 + NCCL 2.30.7 base image that our
 # custom sgl-kernel sm121 sglang image builds on top of. This replaces the
@@ -107,8 +107,10 @@ BRANCH_NAME="sm121"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v1-cu132"
 #RECIPE_NAME="pytorch-2.14.1-dev-v2"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132"
-RECIPE_NAME="pytorch-2.14.1-dev-v3"
-IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132"
+#RECIPE_NAME="pytorch-2.14.1-dev-v3"
+#IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132"
+RECIPE_NAME="pytorch-2.14.1-dev-v4"
+IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
 
 # Remote build host. Defaults match build_sm121_image.sh so the same
 # registered podman connection can be reused.

@@ -82,7 +82,8 @@ BRANCH_NAME="sm121"
 # Current line (v1.0.0 - SELECTED 2026-12-07, NOT YET BUILT):
 #   sglang-1.0.0-sm121.recipe          - SGLang v1.0.0 (released 2026-12-04).
 #                                        Same torch 2.14.1 as v0.5.23; base
-#                                        2.14.1-v3-cu132 (v2 + NCCL 2.32.7).
+#                                        2.14.1-v4-cu132 (v2 + NCCL 2.32.7 +
+#                                        CUDA/nvJPEG torchvision).
 #                                        Pins: flashinfer 0.7.3 -> 0.7.4 (the
 #                                        upstream pin), cutlass-dsl 4.8.0,
 #                                        transformers 5.19.0, tokenizers 0.23.3.
@@ -751,9 +752,10 @@ NO_LOCAL_COPY=0
 # rewritten every time we cut a new base. Use `--base recipe` to build an old
 # line on exactly the base its recipe names. Supported aliases:
 #
-#   xomoxcc   xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132
-#             Our locally-built SLIM 2.14/cu132 base (pytorch-2.14.1-dev-v3.recipe: pytorch_slim, squashed,
-#             v2 + NCCL 2.30.7 -> 2.32.7 built from source; set default 2026-12-07).
+#   xomoxcc   xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132
+#             Our locally-built SLIM 2.14/cu132 base (pytorch-2.14.1-dev-v4.recipe: pytorch_slim, squashed,
+#             v2 + NCCL 2.30.7 -> 2.32.7 built from source; v3 set default 2026-12-07; v4 = v3 + torchvision
+#             built with FORCE_CUDA=1 (CUDA ops + nvJPEG), set default 2026-12-11).
 #             Bumped 2026-11-10 from 2.13.0-v1-cu132 to match upstream SGLang
 #             v0.5.23's torch 2.14.1 pin (2.13.0 before that, since v0.5.18).
 #             Only present on spark5's podman store — never published.
@@ -778,7 +780,7 @@ NO_LOCAL_COPY=0
 #
 # Any other --base VALUE is passed through verbatim as the BASE_IMAGE.
 # BUILD_SM121_BASE_IMAGE env var overrides --base for scripting.
-BASE_XOMOXCC_IMAGE="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132"
+BASE_XOMOXCC_IMAGE="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
 BASE_SCITRERA_IMAGE="scitrera/dgx-spark-pytorch-dev:2.12.0-v1-cu132"
 BASE_IMAGE_ALIAS=""
 BASE_IMAGE_OVERRIDE="${BUILD_SM121_BASE_IMAGE:-}"
@@ -1308,7 +1310,7 @@ EOF
 # ============================================================================
 #
 # The default base is a locally-built xomoxcc image,
-#   ${BASE_XOMOXCC_IMAGE} = xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132
+#   ${BASE_XOMOXCC_IMAGE} = xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132
 # which is NOT on Docker Hub — it's built locally via
 # scripts/build_pytorch_base_image.sh and kept in the build host's podman store.
 # If the sglang build runs before the base image exists, podman will try
