@@ -42,7 +42,7 @@ litellm_forwarded_allow_ips: "{{ cluster_cidr }}"
 # `migrate` initContainer. The limit is litellm_users[].max_parallel_requests. Over the limit: 429 at once, no queue.
 # Keys without a user row and the master key stay unlimited. If the package cannot be installed or imported the pod
 # starts plain litellm WITHOUT the limit (WARN in the container log).
-# Turning it off again leaves the two extra initContainers behind (strategic merge): delete the Deployment, then re-run.
+# Turning it off again recreates the Deployment once and removes the two ConfigMaps.
 litellm_parallel_limit_enabled: false
 # true = 503 when the limit lookup fails; false = request passes with a warning.
 litellm_parallel_limit_fail_closed: false

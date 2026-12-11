@@ -300,6 +300,39 @@
   loop_control:
     label: "{{ item.name }}"
 
+# Strategic merge keeps removed initContainers, volumes and `command`, so a Deployment from the parallel-limit mode is recreated.
+- name: Remove litellm deployment left over from the parallel-limit mode
+  when: not litellm_parallel_limit_enabled | bool
+  block:
+    - name: Read litellm deployment
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: litellm
+        namespace: "{{ litellm_namespace }}"
+      register: _litellm_deploy_live
+
+    - name: Delete litellm deployment that still carries the littlessollm initContainer
+      kubernetes.core.k8s:
+        state: absent
+        api_version: apps/v1
+        kind: Deployment
+        name: litellm
+        namespace: "{{ litellm_namespace }}"
+        wait: true
+      when: >-
+        'install-littlessollm' in (_litellm_deploy_live.resources | map(attribute='spec.template.spec.initContainers', default=[])
+                                   | flatten | map(attribute='name') | list)
+
+    - name: Remove littlessollm ConfigMaps
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: ConfigMap
+        name: "{{ item }}"
+        namespace: "{{ litellm_namespace }}"
+      loop: [litellm-idp-mapping, litellm-start]
+
 - name: Create litellm deployment
   vars:
     _litellm_pl: "{{ litellm_parallel_limit_enabled | bool }}"
