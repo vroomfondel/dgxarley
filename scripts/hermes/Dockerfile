@@ -16,7 +16,7 @@ ARG TARGETARCH
 ARG MICROMAMBA_VERSION=2.10.0-0
 ARG MICROMAMBA_SHA256_AMD64=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
 ARG MICROMAMBA_SHA256_ARM64=3bb56786e21b9b24024f599fe9185b4a59dc3f9f59937a42311ee583adbbb23c
-# Bundled hermes skill email/himalaya targets the 1.x CLI and config schema; v2+/v3 reject both.
+# Bundled hermes skill email/himalaya targets the 1.x CLI and config schema; 2.x/3.x lack template/folder, 2.x ignores 1.x keys, 3.x rejects them.
 ARG HIMALAYA_VERSION=v1.2.0
 ARG HIMALAYA_SHA256_AMD64=e04e6382e3e664ef34b01afa1a2216113194a2975d2859727647b22d9b36d4e4
 ARG HIMALAYA_SHA256_ARM64=643020b220991fac67726f3be11310fcf806e757feadbbab3efbddd713597872
