@@ -1,0 +1,34 @@
+{# himalaya 1.x config (HIMALAYA_CONFIG) from himalaya.accounts as resolved by filter_plugins/hermes_himalaya.py; empty when himalaya is off. #}
+{%- set hcfg = item.himalaya | default({}) -%}
+{%- if hcfg.enabled | default(false) -%}
+{%- for a in hcfg.accounts %}
+[accounts.{{ a.name }}]
+email = {{ a.email | to_json }}
+{% if a.display_name %}
+display-name = {{ a.display_name | to_json }}
+{% endif %}
+default = {{ a.default | string | lower }}
+
+backend.type = "imap"
+backend.host = {{ a.imap_host | to_json }}
+backend.port = {{ a.imap_port }}
+backend.encryption.type = "{{ a.imap_encryption }}"
+backend.login = {{ a.login | to_json }}
+backend.auth.type = "password"
+backend.auth.raw = {{ a.password | to_json }}
+
+message.send.backend.type = "smtp"
+message.send.backend.host = {{ a.smtp_host | to_json }}
+message.send.backend.port = {{ a.smtp_port }}
+message.send.backend.encryption.type = "{{ a.smtp_encryption }}"
+message.send.backend.login = {{ a.login | to_json }}
+message.send.backend.auth.type = "password"
+message.send.backend.auth.raw = {{ a.password | to_json }}
+message.send.save-copy = {{ a.save_copy | string | lower }}
+
+{% for k, v in a.folder_aliases | dictsort %}
+folder.aliases.{{ k }} = {{ v | to_json }}
+{% endfor %}
+
+{% endfor %}
+{%- endif -%}

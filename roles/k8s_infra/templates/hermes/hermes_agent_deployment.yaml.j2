@@ -12,6 +12,8 @@
     it and loops on reconnect otherwise. -#}
 {%- set _email = item.email | default({}) -%}
 {%- set _email_enabled = _email.get('enabled', hermes.email.enabled_default) -%}
+{#- Resolved by filter_plugins/hermes_himalaya.py: the user's own mailboxes, independent of the email gateway. -#}
+{%- set _himalaya = ((item.himalaya | default({})).enabled | default(false)) | bool -%}
 {%- set _gateway_enabled = true -%}
 {%- set _skills = _hermes_skills_by_user.get(item.username) -%}
 apiVersion: apps/v1
@@ -75,6 +77,7 @@ spec:
         # (subPath mounts don't surface ConfigMap updates without a restart).
         # Present in the agent + gateway containers whenever email is enabled.
         checksum/shipped-skills: "{{ _hermes_shipped_skills | default({}) | to_json | hash('sha256') }}"
+        checksum/himalaya: "{{ _himalaya }}:{{ lookup('template', 'hermes/hermes_himalaya.toml.j2') | hash('sha256') }}"
         checksum/maildebug: "{{ _email_enabled | bool }}:{{ (lookup('file', 'hermes_mail.sh') ~ lookup('file', 'hermes_neomuttrc')) | hash('sha256') }}"
         # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
         # seafile: rolls the pod to add/drop the seadrive sidecar and to pick up
@@ -177,7 +180,8 @@ spec:
 {% if _skills %}
 {% filter indent(8, true) %}{% include 'hermes/hermes_skills_init.yaml.j2' %}{% endfilter %}
 {%- endif %}
-        # Installs files/hermes_shipped_skills as skills/cluster/<name> (prunes removed ones), locked against agent edits.
+        # Installs files/hermes_shipped_skills as skills/cluster/<name> (prunes removed ones) and, with himalaya accounts,
+        # restores the bundled email/himalaya skill if the curator archived it; all of them locked against agent edits.
         - name: init-shipped-skills
           image: "{{ item.image | default(hermes.image | default('xomoxcc/hermes-agent-tools')) }}:{{ item.image_tag | default(hermes.image_tag) }}"
           imagePullPolicy: Always
@@ -188,6 +192,8 @@ spec:
               value: "/opt/data"
             - name: HOME
               value: "/opt/data/home"
+            - name: INSTALL_HIMALAYA
+              value: "{{ _himalaya | string | lower }}"
           command:
             - sh
             - -c
@@ -208,6 +214,12 @@ spec:
                 n=$$(basename "$s")
                 [ -e "/seed-skills/$n.md" ] || { lock unlock "$n"; rm -rf "$s"; echo "removed shipped skill $n"; }
               done
+              if [ "$INSTALL_HIMALAYA" = true ]; then
+                if ! grep -rlqs --include=SKILL.md --exclude-dir=.archive '^name: himalaya$' "$d"; then
+                  mkdir -p "$d/email" && cp -r /opt/hermes/skills/email/himalaya "$d/email/" && echo "himalaya skill installed"
+                fi
+                lock lock himalaya
+              fi
               exit 0
           volumeMounts:
             - name: data
@@ -431,6 +443,10 @@ spec:
             # warning fires because config.yaml still declares terminal.cwd.
             - name: TERMINAL_CWD
               value: "{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
+{% if _himalaya %}
+            - name: HIMALAYA_CONFIG
+              value: "/opt/himalaya/config.toml"
+{% endif %}
             # Unset, the dashboard Files page locks to /opt/data (web_server_files.py _managed_files_policy).
             - name: HERMES_DASHBOARD_FILES_ROOT
               value: "{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
@@ -518,6 +534,11 @@ spec:
 {% else %}
             - name: files
               mountPath: /workspace
+{% endif %}
+{% if _himalaya %}
+            - name: himalaya
+              mountPath: /opt/himalaya
+              readOnly: true
 {% endif %}
 {% if _email_enabled %}
             # `hermes-mail` debug client (see the maildebug ConfigMap): rc dir +
@@ -646,6 +667,10 @@ spec:
             # agent file-tools to /workspace, not the process cwd.
             - name: TERMINAL_CWD
               value: "{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
+{% if _himalaya %}
+            - name: HIMALAYA_CONFIG
+              value: "/opt/himalaya/config.toml"
+{% endif %}
             # Image bakes HERMES_WRITE_SAFE_ROOT=/opt/data; agent/file_safety.py denies writes outside it (os.pathsep list).
             - name: HERMES_WRITE_SAFE_ROOT
               value: "/opt/data:{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
@@ -683,6 +708,11 @@ spec:
 {% else %}
             - name: files
               mountPath: /workspace
+{% endif %}
+{% if _himalaya %}
+            - name: himalaya
+              mountPath: /opt/himalaya
+              readOnly: true
 {% endif %}
             # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
 {% if _email_enabled %}
@@ -771,6 +801,15 @@ spec:
         - name: seed-secret
           secret:
             secretName: "hermes-env-{{ item.username }}"
+{% if _himalaya %}
+        - name: himalaya
+          secret:
+            secretName: "hermes-env-{{ item.username }}"
+            defaultMode: 0440
+            items:
+              - key: himalaya.toml
+                path: config.toml
+{% endif %}
 {% if _skills %}
 {% filter indent(8, true) %}{% include 'hermes/hermes_skills_volumes.yaml.j2' %}{% endfilter %}
 {% endif %}

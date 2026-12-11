@@ -11,11 +11,11 @@
 #   tenant            (optional)      → extra <username>.hermes.<tenants[tenant].domain> routes,
 #                                        wildcard cert per tenant via tenant_tls_issuer (tag hermes_tenant)
 
-# email blocks are resolved here (address, hosts, ports from hermes_mail_*), everything below reads item.email.*.
+# email and himalaya blocks are resolved here, everything below reads item.email.* / item.himalaya.*.
 - name: Filter enabled hermes users
   tags: [hermes_tenant]
   ansible.builtin.set_fact:
-    _hermes_active_users: "{{ hermes_users | hermes_resolve_email(hermes_mail_settings) | selectattr('enabled', 'true') | list }}"
+    _hermes_active_users: "{{ hermes_users | hermes_resolve_email(hermes_mail_settings) | hermes_resolve_himalaya | selectattr('enabled', 'true') | list }}"
 
 # enabled: false only stops a user: existing Deployments go to 0 replicas, nothing is rendered, created or deleted.
 - name: Find Deployments of disabled hermes users
@@ -513,6 +513,8 @@
         # each profile's vars into /opt/data/profiles/<name>/.env and injects the
         # model.api_key from them. Empty `{}` when no profile brings its own key.
         "profiles-secrets.json": "{{ lookup('template', 'hermes/hermes_profiles_secrets.json.j2') }}"
+        # Mounted at /opt/himalaya/config.toml when the himalaya gate is on; empty otherwise.
+        "himalaya.toml": "{{ lookup('template', 'hermes/hermes_himalaya.toml.j2') }}"
         # hermes' built-in BasicAuthProvider (the dashboard's own auth) —
         # password = per-user basicauth_password, falling back to litellm_token
         # (same value the retired Caddy users.json used). Consumed by the

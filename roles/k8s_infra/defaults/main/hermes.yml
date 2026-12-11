@@ -359,6 +359,21 @@ hermes:
 #               allowed_users?, allowed_rooms?,  (lists or comma strings)
 #               home_room?      (room for cron/notification delivery)
 #           },
+#           himalaya?: {        (the user's own mailboxes for the himalaya CLI, never the agent mailbox;
+#                               resolved by filter_plugins/hermes_himalaya.py, on when accounts is non-empty)
+#               enabled?,       (default true; false keeps the accounts but deploys no config)
+#               accounts?: [{
+#                   name,       ([a-z0-9][a-z0-9_-]*, himalaya account name)
+#                   email, password, imap_host, smtp_host,
+#                   login?,     (default email)
+#                   display_name?,
+#                   imap_port?, smtp_port?,  (default 993 / 587)
+#                   imap_encryption?, smtp_encryption?,  (tls|start-tls|none; default tls on 993/465, else start-tls)
+#                   default?,   (one account at most; default: the first)
+#                   save_copy?, (default true: sent mail is stored in the sent folder)
+#                   folder_aliases?  (e.g. {sent: "Gesendet", drafts: "Entwürfe"}; inbox preset)
+#               }]
+#           },
 #           gateway?: {         (hermes-gateway sidecar, serves email + matrix)
 #               cpu_limit?,     (default '500m')
 #               memory_limit?   (default '512Mi')
