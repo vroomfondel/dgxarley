@@ -61,7 +61,8 @@ image adds it, pinned to **1.x**: the bundled skill is written for the 1.x CLI (
 `template` or `folder`; 2.x also ignores the 1.x config keys silently (the account ends up without backends), 3.x
 rejects them.
 
-Point it at a config file outside the home directory, e.g. a mounted secret:
+Point it at a config file outside the home directory (Hermes gives terminal subprocesses their own `HOME`), e.g. a
+mounted secret:
 
 ```sh
 HIMALAYA_CONFIG=/opt/himalaya/config.toml himalaya account list
@@ -78,6 +79,16 @@ default = true
 message.send.backend.type = "sendmail"
 message.send.backend.cmd = "msmtp --host=$NODE_IP --port=25 --tls=off --auth=off --from=owner@example.org --read-recipients"
 message.send.save-copy = false
+```
+
+The image does not set `NODE_IP`; in Kubernetes, pass the node address through the downward API:
+
+```yaml
+env:
+  - name: NODE_IP
+    valueFrom:
+      fieldRef:
+        fieldPath: status.hostIP
 ```
 
 himalaya 1.x silently ignores unknown config keys; check a config with `himalaya -c <file> account list`.
