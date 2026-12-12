@@ -200,6 +200,10 @@ hermes:
   approvals_mode: "off"                 # "off" skips the dangerous-command prompt; hardline blocklist still applies
   approvals_timeout: 600
   allow_lazy_installs: true              # security.allow_lazy_installs; false = no catalog default plugins or lazy PyPI extras. Per-user: item.allow_lazy_installs
+  # Nous Portal off: nous.guest, onboarding.run, telemetry.shared_metrics, updates.check, tools.connectors,
+  # "nous" in model_catalog.excluded_providers, dashboard_auth/nous in plugins.disabled. Per-user: item.nous_portal_disabled
+  nous_portal_disabled: true
+  browser_cloud_provider: "local"       # browser.cloud_provider while nous_portal_disabled; "local" blocks the Nous/Browser Use gateway auto-detect. Per-user: item.browser_cloud_provider
   default_model: "{{ litellm_hermes_alias_model }}"  # stable alias → current SGLang model
   # Explicit OVERRIDE for the LiteLLM-alias context window, rendered as
   # model.context_length in config.yaml. hermes-default is a LiteLLM alias, so

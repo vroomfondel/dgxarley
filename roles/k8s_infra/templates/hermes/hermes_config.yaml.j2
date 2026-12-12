@@ -89,10 +89,34 @@ dashboard:
   sessions: "{{ item.dashboard_sessions | default(hermes.dashboard_sessions) }}"
   trusted_proxies: {{ hermes_dashboard_trusted_proxies | to_json }}
 
+{% set _nous_off = (item.nous_portal_disabled | default(hermes.nous_portal_disabled)) | bool %}
+{% set _excluded_providers = item.model_catalog_excluded_providers | default(hermes.model_catalog_excluded_providers) %}
 # Hide built-in provider catalogs from the model picker; see
 # hermes.model_catalog_excluded_providers. A list, so ops replaces the user's.
 model_catalog:
-  excluded_providers: {{ (item.model_catalog_excluded_providers | default(hermes.model_catalog_excluded_providers)) | to_json }}
+  excluded_providers: {{ ((_excluded_providers + ['nous']) | unique | list if _nous_off else _excluded_providers) | to_json }}
+{% if _nous_off %}
+
+# Nous Portal off (hermes.nous_portal_disabled); plugins.disabled is unioned with the user's list by hermes_merge_config.py.
+nous:
+  guest: false
+onboarding:
+  run: false
+telemetry:
+  shared_metrics:
+    enabled: false
+    send: false
+    offer_version: 2
+updates:
+  check: false
+tools:
+  connectors:
+    enabled: false
+browser:
+  cloud_provider: "{{ item.browser_cloud_provider | default(hermes.browser_cloud_provider) }}"
+plugins:
+  disabled: ["dashboard_auth/nous"]
+{% endif %}
 
 # approvals.mode must stay a quoted string: bare off is YAML false and falls back to manual.
 approvals:

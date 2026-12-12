@@ -84,7 +84,14 @@ except FileNotFoundError:
 # merge BY NAME after: our ops-managed entries win, user-added ones are kept.
 _user_cps_raw = user.get("custom_providers")
 _user_cps = _user_cps_raw if isinstance(_user_cps_raw, list) else []
+_user_plugins_raw = user.get("plugins")
+_user_disabled_raw = _user_plugins_raw.get("disabled") if isinstance(_user_plugins_raw, dict) else None
+_user_disabled = [d for d in _user_disabled_raw if isinstance(d, str)] if isinstance(_user_disabled_raw, list) else []
 deep_override(user, ops)
+_ops_plugins_raw = ops.get("plugins")
+_ops_disabled = _ops_plugins_raw.get("disabled") if isinstance(_ops_plugins_raw, dict) else None
+if isinstance(_ops_disabled, list):
+    user["plugins"]["disabled"] = list(dict.fromkeys(_ops_disabled + _user_disabled))
 _ops_cps = ops.get("custom_providers") if isinstance(ops.get("custom_providers"), list) else []
 if _ops_cps:
     _ops_names = {cp.get("name") for cp in _ops_cps if isinstance(cp, dict)}
