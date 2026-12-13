@@ -61,24 +61,12 @@ qsfp_sriov_assignments:
     worker_ip1: "10.10.10.062"
     worker_ip2: "10.10.10.063"
     worker_ip3: "10.10.10.064"
-  vllm:
-    vf: 1
-    head_ip: "10.10.10.205"
-    worker_ip1: "10.10.10.206"
-    worker_ip2: "10.10.10.207"
-    worker_ip3: "10.10.10.208"
   sglang_shard:
     vf: 2
     head_ip: "10.10.10.209"
     worker_ip1: "10.10.10.210"
     worker_ip2: "10.10.10.211"
     worker_ip3: "10.10.10.212"
-  vllm_shard:
-    vf: 3
-    head_ip: "10.10.10.213"
-    worker_ip1: "10.10.10.214"
-    worker_ip2: "10.10.10.215"
-    worker_ip3: "10.10.10.216"
   iperf_test:
     vf: 7
     server_ip: "10.10.10.241"

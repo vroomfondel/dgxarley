@@ -20,7 +20,6 @@
 #   Allows multiple pods to use QSFP simultaneously on different VFs.
 #
 # Both sets are always created — unused NADs are harmless.
-# NADs are created in both sglang and vllm namespaces so either engine can use QSFP.
 
 - name: Apply Multus CNI thick DaemonSet
   kubernetes.core.k8s:
@@ -69,7 +68,6 @@
           }
   loop:
     - "{{ sglang_namespace }}"
-    - "{{ vllm_namespace }}"
 
 # Migration: remove old unnumbered qsfp-direct-worker NAD
 - name: Remove legacy qsfp-direct-worker NAD (pre-multi-worker)
@@ -81,10 +79,8 @@
     namespace: "{{ item }}"
   loop:
     - "{{ sglang_namespace }}"
-    - "{{ vllm_namespace }}"
 
 # Dynamic per-worker PF NADs: qsfp-direct-worker1, qsfp-direct-worker2, ...
-# max(sglang_nnodes, vllm_nnodes) determines how many NADs to create.
 - name: Create NADs for QSFP direct workers (PF, per-worker IPs)
   kubernetes.core.k8s:
     state: present
@@ -109,7 +105,7 @@
               ]
             }
           }
-  loop: "{{ [sglang_namespace, vllm_namespace] | product(range(1, [sglang_nnodes | int, vllm_nnodes | int] | max) | list) | list }}"
+  loop: "{{ [sglang_namespace] | product(range(1, sglang_nnodes | int) | list) | list }}"
   loop_control:
     label: "{{ item.0 }}/qsfp-direct-worker{{ item.1 }}"
 
@@ -134,7 +130,7 @@
               "type": "static"
             }
           }
-  loop: "{{ [sglang_namespace, vllm_namespace] | product(range(0, qsfp_sriov_numvfs | default(8) | int)) | list }}"
+  loop: "{{ [sglang_namespace] | product(range(0, qsfp_sriov_numvfs | default(8) | int)) | list }}"
 
 # Rail-2 twins (qsfp-r2-vf0 .. N): same VF index on the second PCIe x4 link of the cage
 # (qsfp_dualrail_enabled). A pod attaches qsfp-vfN as net1 and qsfp-r2-vfN as net2, see
@@ -158,4 +154,4 @@
               "type": "static"
             }
           }
-  loop: "{{ [sglang_namespace, vllm_namespace] | product(range(0, qsfp_sriov_numvfs | default(8) | int)) | list }}"
+  loop: "{{ [sglang_namespace] | product(range(0, qsfp_sriov_numvfs | default(8) | int)) | list }}"

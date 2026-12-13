@@ -1,7 +1,7 @@
 ---
 # HuggingFace cache paths on DGX nodes
 hf_cache_path: "/var/lib/hf-cache"
-# When true, SGLang/vLLM pods consume the HuggingFace HUB model cache (hub/) from
+# When true, SGLang pods consume the HuggingFace HUB model cache (hub/) from
 # the shared JuiceFS mount (hf_cache_juicefs_root, mapped onto /root/.cache/huggingface)
 # instead of per-node local NVMe (hf_cache_path), and the manual rsync fan-out in
 # hf_preload / sglang_tune_moe is disabled (JuiceFS is one shared namespace, so

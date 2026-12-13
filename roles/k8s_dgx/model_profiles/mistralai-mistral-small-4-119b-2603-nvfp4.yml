@@ -48,9 +48,8 @@
 #   >>> SGLang loadability is UNCONFIRMED here <<< — the adapt_config_dict trigger
 #   (moe.num_shared_experts>0 AND llama_4_scaling present) IS satisfied, so IF the
 #   name-dispatch matches, it should route MLA/MoE correctly; probe before trusting it.
-#   The CONFIRMED path is vLLM (card-recommended): mistral_format below drives
-#   --config-format mistral / --load-format mistral / --tokenizer-mode mistral
-#   (vllm_launch.sh). Card serve flags: --attention-backend TRITON_MLA
+#   The card's confirmed engine is vLLM (not deployable from this repo). Card serve
+#   flags: --attention-backend TRITON_MLA
 #   --reasoning-parser mistral --tool-call-parser mistral (card example uses TP=2;
 #   we run TP=4 on the fixed 4-node topology — memory is not the constraint here).
 #   compressed-tensors NVFP4 survives the parse (params.json carries
@@ -60,7 +59,7 @@
 #   accepts 2d tensors" crash if SGLang wrongly quantizes the BF16 vision tower;
 #   fixed for the RecViking Medium-3.5 sibling by `_sgl_vlm_ignore_fix` in
 #   sglang_launch.sh (see reference_vlm_compressed_tensors_ignore_mismatch). Verify
-#   the multimodal path end-to-end on first SGLang boot. Not a vLLM-path concern.
+#   the multimodal path end-to-end on first SGLang boot.
 #   SHARED-EXPERT LOADER-NAME risk (the ACTUAL demonstrated GB10 failure class for
 #   experts-only-FP4 MoE, NOT a W4A4-on-attention numerics issue — see
 #   reference_qwen35moe_linear_attn_nvfp4_unloadable + reference_hybrid_uniform_w4a4_nan):
@@ -70,7 +69,7 @@
 #   degenerate scale → NaN on the FIRST request (exactly the Hy3 shared_experts→
 #   shared_mlp gap). On first SGLang boot, if inference NaNs after a clean weight
 #   load, --debug-tensor-dump the first forward and check the shared-expert down_proj
-#   before suspecting the FP4 kernels. Not a vLLM-path concern.
+#   before suspecting the FP4 kernels.
 _model_profile:
   "mistralai/Mistral-Small-4-119B-2603-NVFP4":
     knowledge_cutoff: null  # not officially disclosed (Mistral Small 4 card silent)
@@ -80,16 +79,12 @@ _model_profile:
     litellm_output_cost_per_token: 0.0000006  # $0.60 per 1M, OpenRouter list price (mistral-small-2603; batch $0.30), checked 2026-10-10
     # SM121 sgl-kernel build required for NVFP4 on GB10 (the default scitrera 0.5.12
     # lacks it). Pinned so the profile resolves without a -e override IF/WHEN the
-    # SGLang name-dispatch lands for this model. Inert on the vLLM path.
+    # SGLang name-dispatch lands for this model.
     # sglang_image: "xomoxcc/dgx-spark-sglang:0.5.17-sm121"
     nccl_transport: "roce"
     # ~68 GB / TP=4 → ~17 GB/GPU. TP=4 valid: n_heads 32 % 4 == 0. Card example runs
     # TP=2; we standardize on TP=4 across spark1-4. Huge weight headroom either way.
     tp_size: 4
-    # >>> MISTRAL-NATIVE FORMAT — drives vLLM's --config-format mistral /
-    # --load-format mistral / --tokenizer-mode mistral trio (vllm_launch.sh). Inert
-    # on the SGLang path (name-based dispatch there, no such flags).
-    mistral_format: true
     # FULL 256K window (Option B). The Mistral-native checkpoint (params.json, no
     # config.json) carries a YaRN block (verified against HF params.json 2026-07-11:
     # yarn factor 128 over original_max_position_embeddings 8192 → real ceiling
@@ -107,8 +102,7 @@ _model_profile:
     # verify long-context coherence on first boot; raise toward 1M only after a sweep.
     context_length: 262144
     json_model_override_args: '{"max_position_embeddings": 262144}'
-    # compressed-tensors NVFP4 — autodetected from the checkpoint metadata. On the
-    # vLLM path leave VLLM_QUANTIZATION empty (autodetect); do NOT force modelopt_fp4
+    # compressed-tensors NVFP4 — autodetected from the checkpoint metadata; do NOT force modelopt_fp4
     # (this is llm-compressor / compressed-tensors, NOT a ModelOpt export).
     quantization: ""
     trust_remote_code: true
@@ -117,10 +111,9 @@ _model_profile:
     # 0.85 here buys a large KV pool on top of the already-tiny MLA KV. Tune if a
     # sweep shows benefit; too low → KV pool underfilled, not negative like the 675B.
     mem_fraction_static: "0.85"
-    # 128 routed experts. On the vLLM path EP is the boolean --enable-expert-parallel
-    # (VLLM_ENABLE_EP); 128 % 4 == 0 so EP=TP=4 is valid. Seed EP off (TP-sharded
+    # 128 routed experts; 128 % 4 == 0 so EP=TP=4 is valid. Seed EP off (TP-sharded
     # experts) for first contact; flip on after a clean boot if MoE all-reduce
-    # dominates. (SGLang-style moe_runner_backend keys are inert on the vLLM path.)
+    # dominates.
     num_experts: 128
     ep_size: 1
     # REASONING — Small 4 unifies instruct + reasoning + coding. Thinking is OFF by
@@ -175,7 +168,7 @@ _model_profile:
     #        the draft an HF config.json). See reference_mistral_native_draft_context_fallback.
     #   The ONE genuine reason to validate before trusting it: SGLang is WIP for the
     #   TARGET itself (see FORMAT header) — the base path isn't confirmed to load, so
-    #   validate spec on the vLLM path first, then re-check on SGLang.
+    #   validate the base model on SGLang first.
     # TO ENABLE (after a positive accept-rate bench, no NaN storm): flip
     # speculative_enabled true, cap context_length to 128000, AND add dtype: "bfloat16"
     # (the fp8 draft's params.json has no dtype → --dtype auto → fp32→fp16 fallback →

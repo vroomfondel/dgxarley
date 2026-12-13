@@ -77,11 +77,6 @@
 #   multimodal wrap" note was WRONG for the dedicated v0.5.14 class — removed.)
 #   Confirm at first boot that the unused vision shards are skipped cleanly.
 #
-#   vLLM is a SECOND path (model card's documented engine): the `mistral_format`
-#   key + VLLM_MISTRAL_FORMAT (vllm.yml / vllm_launch.sh) add --config-format
-#   mistral --load-format mistral --tokenizer-mode mistral. Use it as a fallback
-#   or for the :8001 lane; not required for SGLang.
-#
 # Image: default is 0.5.14-sm121 (xomoxcc/dgx-spark-sglang:0.5.14-sm121), which
 #   carries mistral_large_3.py natively. (The 2026-06-20 draft was probed against
 #   the older scitrera:0.5.12 image — now superseded.)
@@ -98,11 +93,8 @@ _model_profile:
     tp_size: 4
     ep_size: 1
     num_experts: 128
-    # Mistral-native format (params.json/tekken.json, no config.json). On SGLang
-    # this is NAME-auto-detected (is_mistral_model → adapt_config), so the key is
-    # INERT on the SGLang path. It DOES drive the vLLM fallback's
-    # --config-format/--load-format/--tokenizer-mode mistral trio (vllm_launch.sh).
-    mistral_format: true
+    # Mistral-native format (params.json/tekken.json, no config.json): SGLang
+    # NAME-auto-detects it (is_mistral_model → adapt_config), no flag needed.
     # trust_remote_code: harmless but likely unnecessary — MistralLarge3ForCausalLM
     # is a BUILT-IN SGLang class (no custom model .py in the mistral-native repo).
     trust_remote_code: true
@@ -116,8 +108,7 @@ _model_profile:
     # --- Quantization: compressed-tensors NVFP4, AUTODETECTED ---
     # params.json carries quantization_config (nvfp4-pack-quantized), so SGLang
     # auto-detects compressed-tensors → leave `quantization` empty. Do NOT force
-    # modelopt_fp4 (wrong loader for this checkpoint). On the vLLM path likewise
-    # leave VLLM_QUANTIZATION empty (autodetect).
+    # modelopt_fp4 (wrong loader for this checkpoint).
     quantization: ""
 
     # --- KV cache: fp8 is a RUNTIME fit choice, NOT from the checkpoint ---

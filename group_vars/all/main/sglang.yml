@@ -5,7 +5,7 @@
 # roles)
 # ----------------------------------------------------------------------------
 # These namespaces / ports / model selectors are referenced by BOTH the
-# inference layer (k8s_dgx: sglang, vllm, ollama, litellm, docling) AND the
+# inference layer (k8s_dgx: sglang, ollama, litellm, docling) AND the
 # app/infra layer (k8s_infra: openwebui, pipelines, searxng, honcho, hindsight,
 # hermes). Since k8s_dgx.yml and k8s_infra.yml are SEPARATE playbook runs, role
 # defaults do NOT cross over — so the shared coordinates live here in

@@ -513,7 +513,7 @@ sglang_nccl_env_extra: "{{ dict((sglang_model_profiles[_sglang_active_model].ncc
 # GB10/sm_121 + ConnectX-7 RoCE — exactly our hardware and our models
 # (DeepSeek V4, Qwen3.5-397B-A17B-NVFP4, Minimax-M2.x). See NVIDIA/nccl#2167.
 # 2.29.7 and 2.30.3 are unaffected; our pytorch base images now build 2.30.4-1.
-# Applies to both sglang and vllm (the upstream repro was vLLM TP=8 weight load).
+# The upstream repro was a vLLM TP=8 weight load.
 # Set to "" to omit the env var entirely (let NCCL auto-decide) once running a
 # NCCL build without the regression.
 nccl_nvls_enable: "0"

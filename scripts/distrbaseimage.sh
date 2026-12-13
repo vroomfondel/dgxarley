@@ -69,7 +69,7 @@ Examples:
   $(basename "$0") --source spark3.local --registry-host 10.10.10.3
 
   # Distribute a different image
-  $(basename "$0") --image scitrera/dgx-spark-vllm:0.17.0-t5
+  $(basename "$0") --image xomoxcc/dgx-spark-sglang:1.0.0-sm121
 EOF
 }
 

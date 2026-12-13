@@ -1241,19 +1241,25 @@
                     path: /ready
                     port: "{{ inst.port }}"
                   periodSeconds: 15
+                  timeoutSeconds: 5
                   failureThreshold: 3
+                startupProbe:
+                  httpGet:
+                    path: /health
+                    port: "{{ inst.port }}"
+                  # cold JuiceFS blockcache load of the big NVFP4 checkpoints can take ~1h
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 125
                 livenessProbe:
                   httpGet:
                     # Exempt from --api-key; no generation (launch.sh), 503 only while starting or shutting down.
                     path: /health
                     port: "{{ inst.port }}"
-                  # 1h startup grace (3600 + 3×30s ≈ 61 min): a COLD per-node JuiceFS
-                  # blockcache pulls the big NVFP4 checkpoints (e.g. glm-5.2-reap-504B,
-                  # 63 shards) from the single backend at ~117 MB/s, which can exceed the
-                  # old 1800s before the server binds :port. Once the NVMe cache is warm
-                  # the load is fast again (juicefs warmup or one full load). remote-control 2026-07-15.
-                  initialDelaySeconds: 3600
+                  # explicit 0: the strategic-merge patch would keep a previously set 3600
+                  initialDelaySeconds: 0
                   periodSeconds: 30
+                  timeoutSeconds: 5
                   failureThreshold: 3
                 volumeMounts:
                   - name: hf-cache

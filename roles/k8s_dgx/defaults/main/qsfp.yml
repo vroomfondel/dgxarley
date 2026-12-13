@@ -20,24 +20,12 @@ qsfp_sriov_assignments:
     worker_ip1: "10.10.10.202"
     worker_ip2: "10.10.10.203"
     worker_ip3: "10.10.10.204"
-  vllm:
-    vf: 1
-    head_ip: "10.10.10.205"
-    worker_ip1: "10.10.10.206"
-    worker_ip2: "10.10.10.207"
-    worker_ip3: "10.10.10.208"
   sglang_shard:
     vf: 2
     head_ip: "10.10.10.209"
     worker_ip1: "10.10.10.210"
     worker_ip2: "10.10.10.211"
     worker_ip3: "10.10.10.212"
-  vllm_shard:
-    vf: 3
-    head_ip: "10.10.10.213"
-    worker_ip1: "10.10.10.214"
-    worker_ip2: "10.10.10.215"
-    worker_ip3: "10.10.10.216"
   iperf_test:
     vf: 7
     server_ip: "10.10.10.241"
@@ -62,10 +50,9 @@ qsfp_nccl_extra_env: {}
 # both RDMA devices (one PCIe x4 link each, ~100 Gbit/s apiece). Bootstrap/socket stay on net1.
 # The helpers below are evaluated lazily in the calling task, which sets _qsfp_net_vf (VF index)
 # and _qsfp_net_ip (the pod's rail-1 IP) as task vars.
-# TODO(revisit): only sglang_instance.yml and the NCCL tests are wired for dual-rail. vllm.yml,
-# vllm_shard.yml and sglang_shard.yml still attach the rail-1 VF only and set no NCCL_IB_HCA
-# (NCCL picks devices itself), i.e. at most ~100 Gbit/s; switch them to _qsfp_sriov_networks +
-# _qsfp_sriov_ib_hca if they are ever used again.
+# TODO(revisit): only sglang_instance.yml and the NCCL tests are wired for dual-rail. sglang_shard.yml
+# still attaches the rail-1 VF only and sets no NCCL_IB_HCA (NCCL picks devices itself), i.e. at
+# most ~100 Gbit/s; switch it to _qsfp_sriov_networks + _qsfp_sriov_ib_hca if it is ever used again.
 # Rail-2 IP = rail-1 IP with the third octet + qsfp_rail2_octet3_offset (matches dgx_prepare netplan).
 _qsfp_net_ip2: "{{ _qsfp_net_ip.split('.')[:2] | join('.') }}.{{ _qsfp_net_ip.split('.')[2] | int + qsfp_rail2_octet3_offset | default(1) | int }}.{{ _qsfp_net_ip.split('.')[3] | int }}"
 # Multus k8s.v1.cni.cncf.io/networks value for an SR-IOV pod.
@@ -106,12 +93,6 @@ _sglang_qsfp_ips_sriov:
   - "{{ qsfp_sriov_assignments[_sglang_active_sriov_key].worker_ip3 }}"
 _sglang_qsfp_ips: "{{ (_sglang_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[:_sglang_active_nnodes | int] }}"
 
-_vllm_qsfp_ips_sriov:
-  - "{{ qsfp_sriov_assignments.vllm.head_ip }}"
-  - "{{ qsfp_sriov_assignments.vllm.worker_ip1 }}"
-  - "{{ qsfp_sriov_assignments.vllm.worker_ip2 }}"
-  - "{{ qsfp_sriov_assignments.vllm.worker_ip3 }}"
-_vllm_qsfp_ips: "{{ (_vllm_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[:vllm_nnodes | int] }}"
 
 _sglang_shard_qsfp_ips_sriov:
   - "{{ qsfp_sriov_assignments.sglang_shard.head_ip }}"
@@ -120,9 +101,3 @@ _sglang_shard_qsfp_ips_sriov:
   - "{{ qsfp_sriov_assignments.sglang_shard.worker_ip3 }}"
 _sglang_shard_qsfp_ips: "{{ (_sglang_shard_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[:sglang_nnodes | int] }}"
 
-_vllm_shard_qsfp_ips_sriov:
-  - "{{ qsfp_sriov_assignments.vllm_shard.head_ip }}"
-  - "{{ qsfp_sriov_assignments.vllm_shard.worker_ip1 }}"
-  - "{{ qsfp_sriov_assignments.vllm_shard.worker_ip2 }}"
-  - "{{ qsfp_sriov_assignments.vllm_shard.worker_ip3 }}"
-_vllm_shard_qsfp_ips: "{{ (_vllm_shard_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[:vllm_nnodes | int] }}"

@@ -1,7 +1,7 @@
 ---
 # ============================================================================
 # LiteLLM — OpenAI-compatible proxy aggregating multiple LLM backends.
-# Routes requests to SGLang, vLLM, and Ollama via unified API.
+# Routes requests to SGLang and Ollama via unified API.
 # ============================================================================
 
 # Merged sampling defaults for the active SGLang model: recommended + overrides.
@@ -306,14 +306,13 @@ litellm_settings:
   num_retries: 2
   # End-to-end timeout (seconds) for the full upstream response — NOT an idle
   # timeout. Covers the entire request lifecycle from send to final byte.
-  # Must be >= the longest backend timeout (SGLang HAProxy: {{ sglang_haproxy_timeout }}s,
-  # vLLM: no proxy, but long-running thinking requests can take minutes).
+  # Must be >= the longest backend timeout (SGLang HAProxy: {{ sglang_haproxy_timeout }}s).
   # Kept in lockstep with sglang_haproxy_timeout (raised 4000 -> 8000 for long
   # reasoning traces).
   request_timeout: 8000
   # drop_params: false — pass through backend-specific params (top_k, min_p,
   # chat_template_kwargs, thinking_budget, custom logit processors, etc.)
-  # so clients can use SGLang/vLLM-native features via extra_body.
+  # so clients can use SGLang-native features via extra_body.
   drop_params: false
   # ssl_verify: false — global override for the ollama/ embedding provider bug.
   # The ollama/ embedding codepath uses a module-level HTTP singleton that reads

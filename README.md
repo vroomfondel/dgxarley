@@ -213,7 +213,7 @@ All persistent data uses hostPath volumes under `/var/lib/k8s-data/` on k3smaste
 
 FQDNs follow the pattern `<service>.<domain-suffix>` (configured via `dns_external_domain_suffix` in vault).
 
-## K8s Workloads (namespaces: `sglang`, `vllm`, `openwebui`)
+## K8s Workloads (namespaces: `sglang`, `openwebui`)
 
 ![K9s workload pods](media/Bildschirmfoto_2026-03-16_09-06-17_blurred.png)
 
