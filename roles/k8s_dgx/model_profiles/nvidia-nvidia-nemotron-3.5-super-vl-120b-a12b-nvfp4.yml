@@ -1,0 +1,61 @@
+---
+# Model profile: nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4
+# Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
+#
+# FIRST CONTACT 2026-12-13, untested on the cluster. Facts from HF config.json /
+# hf_quant_config.json (sha ae13683) and the model card:
+#   arch NemotronH_Omni_Reasoning_V3 (model_type nemotron_h_omni), text core
+#   NemotronHForCausalLM: 88 layers (Mamba-2 / MoE / attention), hidden 4096,
+#   512 routed experts + 1 shared, top-22, latent MoE (moe_latent_size 1024),
+#   32 attn heads / 2 KV heads, max_position_embeddings 1048576, vocab 131072,
+#   num_nextn_predict_layers 1 (native shared MTP head). Vision: C-RADIO (BF16).
+#   No audio (sound_config null). ~75 GB weights.
+# Quant: modelopt 0.37 MIXED_PRECISION, 41043 NVFP4 layers (routed experts incl.
+#   the MTP experts) + 113 FP8 (Mamba in/out_proj), FP8 KV scheme; embeddings,
+#   MTP attention, vision tower and projector unquantized.
+# SGLang: the arch is registered natively in v1.0.0 (models/nano_nemotron_vl.py,
+#   listed in the nemotron_h overrides + mamba extra_buffer arch sets), so the
+#   cluster default image needs no extra patch; p59 handles the older Omni names.
+# Card SGLang recipe (GB200 / 2x H100): fp8_e4m3 KV, flashinfer attn + mamba,
+#   mamba_ssm_dtype bfloat16, extra_buffer, nemotron_3 / qwen3_coder parsers,
+#   EAGLE 5 steps / topk 1 / 6 draft tokens. The DGX-Spark recipe uses the
+#   LiLiCorr DFLASH drafter (separate repo, arch LiLiCorrDraftModel) on the
+#   lmsysorg/sglang:nemotron3-5-super image; not wired here.
+_model_profile:
+  "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4":
+    knowledge_cutoff: "2025-12"  # foundation data collection period end (HF card); post-training cutoff not published
+    release_date: "2026-10-15"
+    info_url: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4"
+    load_format: "auto"
+    nccl_transport: "roce"
+    tp_size: 4
+    context_length: 524288  # native 1M; 512K matches the validated Nemotron-3 Super sibling
+    quantization: ""  # MIXED_PRECISION is auto-mapped to modelopt_mixed; forcing modelopt_fp4 mislabels the FP8 layers
+    trust_remote_code: true
+    moe_runner_backend: "flashinfer_cutlass"
+    kv_cache_dtype: "fp8_e4m3"
+    mem_fraction_static: "0.75"
+    attention_backend: "flashinfer"  # triton is asserted against on NemotronH
+    fp4_gemm_backend: "flashinfer_cutlass"
+    jit_max_jobs: 4
+    disable_piecewise_cuda_graph: true
+    disable_cuda_graph: false
+    cuda_graph_max_bs: 32
+    mamba_ssm_dtype: "bfloat16"
+    mamba_scheduler_strategy: extra_buffer
+    # mamba_backend: flashinfer  # card value; was 4-5 % slower than triton on the Nano-Omni sibling
+    pp_async_batch_depth: 0
+    disable_deep_gemm: true
+    reasoning_parser: "nemotron_3"
+    tool_call_parser: "qwen3_coder"
+    num_experts: 512
+    ep_size: 4
+    recommended_sampling:
+      temperature: 1.0  # card: text 1.0 / top_p 0.95, vision 0.6 / top_p 0.95
+      top_p: 0.95
+    speculative_enabled: true
+    speculative_algo: EAGLE
+    speculative_num_steps: 5
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 6
+    # speculative_draft_model_quantization stays unset: the in-checkpoint MTP experts are NVFP4
