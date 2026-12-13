@@ -37,13 +37,17 @@ def _cache_size(path: str) -> int:
 
     Returns:
         Sum of ``os.path.getsize`` for every regular file found via
-        ``os.walk``.  Returns ``0`` if *path* does not exist or any
-        OS-level error occurs.
+        ``os.walk``.  Returns ``0`` if *path* does not exist.  Files that
+        vanish or become unreadable during the walk are skipped.
     """
-    try:
-        return sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fns in os.walk(path) for f in fns)
-    except Exception:
-        return 0
+    total = 0
+    for dp, _, fns in os.walk(path):
+        for f in fns:
+            try:
+                total += os.path.getsize(os.path.join(dp, f))
+            except OSError:
+                pass  # renamed/removed by huggingface_hub between listdir and stat
+    return total
 
 
 def _blob_lock_held(lock_path: str) -> bool:
