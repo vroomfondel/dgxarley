@@ -103,6 +103,27 @@
       no_log: true
       notify: restart hostapd for the iot ap
 
+    - name: Ensure the hostapd drop-in directory of the AP interface
+      ansible.builtin.file:
+        path: "/etc/systemd/system/hostapd@{{ iot_ap_interface }}.service.d"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # USB sticks appear after hostapd starts at boot; without the device binding it fails and stays down.
+    - name: Bind hostapd to the AP network device
+      ansible.builtin.copy:
+        content: |
+          # Managed by Ansible (roles/iot_ap)
+          [Unit]
+          BindsTo=sys-subsystem-net-devices-%i.device
+          After=sys-subsystem-net-devices-%i.device
+        dest: "/etc/systemd/system/hostapd@{{ iot_ap_interface }}.service.d/10-iot-ap-device.conf"
+        owner: root
+        group: root
+        mode: "0644"
+
     - name: Ensure /etc/iot-ap
       ansible.builtin.file:
         path: /etc/iot-ap
@@ -206,6 +227,7 @@
         state: absent
       loop:
         - "/etc/hostapd/{{ iot_ap_interface }}.conf"
+        - "/etc/systemd/system/hostapd@{{ iot_ap_interface }}.service.d"
         - /etc/iot-ap
         - /etc/systemd/system/iot-ap-dnsmasq.service
         - /etc/systemd/network/10-iot-ap.network

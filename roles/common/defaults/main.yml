@@ -147,3 +147,14 @@ iptables_drop_tcp_ip_options: true
 
 # 00- drop-in wins via sshd first-match over installer drop-ins
 common_ssh_password_auth: false
+
+# Upstream stable kernel (Zabbly, newest line only) next to the distro kernel, tasks/kernel_mainline.yml; never on isdgxspark hosts.
+kernel_mainline_enabled: false
+kernel_mainline_repo_base: "https://pkgs.zabbly.com/kernel/stable"
+kernel_mainline_repo_origin: pkgs.zabbly.com
+kernel_mainline_releases: [bookworm, trixie, jammy, noble, resolute]
+kernel_mainline_key_url: "https://pkgs.zabbly.com/key.asc"
+kernel_mainline_key_sha256: "f1adb44fdf82083f983a392b5b406d34e473dce3d66a51de3118cdc1f51d3f87"  # gitleaks:allow
+kernel_mainline_keyring: /etc/apt/keyrings/zabbly.asc
+# latest = every common run installs the newest build; present = first install only.
+kernel_mainline_package_state: latest

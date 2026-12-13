@@ -1,0 +1,133 @@
+---
+# file: roles/common/tasks/kernel_mainline.yml
+# Upstream stable kernel from the Zabbly repo next to the distro kernel; active only after a REBOOT.
+
+- name: refuse the mainline kernel on DGX Spark hosts
+  ansible.builtin.assert:
+    that:
+      - not (isdgxspark | default(false) | bool)
+    fail_msg: >-
+      kernel_mainline_enabled must not be set on {{ inventory_hostname }} (isdgxspark): the NVIDIA kernel
+      (7.0.0-*-nvidia) and its GPU driver modules are tied to the distro kernel.
+    quiet: true
+
+- name: check for GRUB
+  ansible.builtin.stat:
+    path: /etc/default/grub
+  register: _kernel_mainline_grub
+
+- name: read the Secure Boot state
+  ansible.builtin.shell: >-
+    f=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c;
+    if [ -r "$f" ]; then od -An -t u1 "$f" | awk '{print $NF}'; else echo 0; fi
+  register: _kernel_mainline_sb
+  changed_when: false
+  check_mode: false
+
+- name: assert the preconditions for the mainline kernel
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution_release in kernel_mainline_releases
+      - ansible_architecture in ['aarch64', 'x86_64']
+      - _kernel_mainline_grub.stat.exists
+      - _kernel_mainline_sb.stdout | trim == '0'
+    fail_msg: >-
+      kernel_mainline_enabled on {{ inventory_hostname }} needs a release from
+      {{ kernel_mainline_releases | join(', ') }} (got {{ ansible_distribution_release }}), amd64/arm64
+      (got {{ ansible_architecture }}), GRUB and Secure Boot off
+      (Zabbly kernels are not shim-signed; SecureBoot={{ _kernel_mainline_sb.stdout | trim }}).
+    quiet: true
+
+- name: Install python3-debian for deb822_repository
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Create the apt keyring directory
+  ansible.builtin.file:
+    path: "{{ kernel_mainline_keyring | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Key 4EFC590696CB15B87C73A3AD82CC8797C838DCFD expires 2030-08-17; a new key fails here until the hash is bumped.
+- name: Place the signing key of the Zabbly kernel repository
+  ansible.builtin.get_url:
+    url: "{{ kernel_mainline_key_url }}"
+    dest: "{{ kernel_mainline_keyring }}"
+    checksum: "sha256:{{ kernel_mainline_key_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the apt source for the Zabbly kernel
+  ansible.builtin.deb822_repository:
+    name: kernel-mainline
+    types: deb
+    uris: "{{ kernel_mainline_repo_base }}"
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: "{{ kernel_mainline_keyring }}"
+    enabled: true
+  register: _kernel_mainline_source
+
+# Without the -10 pin apt pulls linux-libc-dev from this repo and replaces the distro's.
+- name: Restrict the Zabbly repository to its kernel packages
+  ansible.builtin.copy:
+    content: |
+      Package: linux-zabbly linux-image-zabbly linux-headers-zabbly /^linux-(image|headers)-.*-zabbly\+$/
+      Pin: release o={{ kernel_mainline_repo_origin }}
+      Pin-Priority: 500
+
+      Package: *
+      Pin: release o={{ kernel_mainline_repo_origin }}
+      Pin-Priority: -10
+    dest: /etc/apt/preferences.d/kernel-mainline
+    owner: root
+    group: root
+    mode: "0644"
+
+# The distro kernel stays installed; GRUB boots the highest version, the old one is under "Advanced options".
+- name: Install the mainline kernel
+  ansible.builtin.apt:
+    name: linux-zabbly
+    state: "{{ kernel_mainline_package_state }}"
+    update_cache: true
+  register: _kernel_mainline_install
+  when: not (ansible_check_mode and _kernel_mainline_source is changed)
+
+- name: find the installed mainline kernels
+  ansible.builtin.find:
+    paths: /boot
+    patterns: "vmlinuz-*-zabbly+"
+  register: _kernel_mainline_vmlinuz
+
+- name: find the initramfs images of the mainline kernels
+  ansible.builtin.find:
+    paths: /boot
+    patterns: "*-zabbly+*"
+    excludes: "vmlinuz-*,System.map-*,config-*"
+  register: _kernel_mainline_initrd
+
+- name: assert that every mainline kernel has an initramfs
+  ansible.builtin.assert:
+    that:
+      - >-
+        _kernel_mainline_initrd.files | map(attribute='path') | select('search', 'initrd|initramfs')
+        | select('search', item.path | basename | regex_replace('^vmlinuz-', '') | regex_escape) | list | length > 0
+    fail_msg: >-
+      No initramfs in /boot for {{ item.path }} on {{ inventory_hostname }}: do not reboot. On dracut hosts
+      (clevis keyfile) build it with `dracut -f /boot/initrd.img-<version> <version>`.
+    quiet: true
+  loop: "{{ _kernel_mainline_vmlinuz.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: not ansible_check_mode
+
+- name: warn that a reboot is required for the new kernel
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: new mainline kernel installed on {{ inventory_hostname }}, active only after a REBOOT.
+      Afterwards check that `uname -r` ends in `-zabbly+`.
+  when: _kernel_mainline_install is changed

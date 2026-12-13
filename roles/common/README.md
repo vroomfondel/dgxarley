@@ -89,6 +89,13 @@ ansible-playbook common.yml --tags netplan
 - Keeps the console output enabled (and a synthetic EDID usable) when no monitor/KVM is attached at boot
 - Takes effect after the next reboot; snippet is removed when the list is empty
 
+### Mainline kernel (`kernel_mainline`)
+- Installs `linux-zabbly` (upstream stable) from `pkgs.zabbly.com` next to the distro kernel: deb822 source, key pinned by sha256, apt pin limited to kernel packages
+- Off by default; enable with `kernel_mainline_enabled: true`. **Needs a reboot**; GRUB boots the highest version, the distro kernel stays under "Advanced options"
+- Asserts: Ubuntu/Debian release in `kernel_mainline_releases`, amd64/arm64, GRUB, Secure Boot off; **fails on `isdgxspark` hosts** (NVIDIA kernel + GPU driver)
+- Fails if a `-zabbly+` kernel has no initramfs in `/boot` afterwards (dracut hosts: see the clevis role)
+- Before enabling on dracut hosts remove orphaned `rc` kernel packages (`dpkg -l | grep '^rc.*linux-'`), otherwise `dracut --regenerate-all` aborts on their depmod leftovers
+
 ### Podman (`podman`)
 - Installs Podman and enables the system-level `podman.socket`
 - Enables linger for root
@@ -146,6 +153,7 @@ ansible-playbook common.yml --tags netplan
 | `wantspodman`                 | bool       | Install and configure Podman (optional)                                                                                                   |
 | `wantsclevis`                 | bool       | Enable clevis/tang NBDE auto-decryption (optional)                                                                                        |
 | `clevis_luks_device_override` | string     | Override auto-detected LUKS device (optional)                                                                                             |
+| `kernel_mainline_enabled`     | bool       | Zabbly mainline kernel, default `false`, needs reboot, never on `isdgxspark` hosts                                                        |
 
 ## Defaults
 
@@ -174,7 +182,7 @@ ansible-playbook common.yml --tags netplan
 
 ## Tags
 
-`installbasicpackages`, `avahi`, `netplan`, `fortune`, `sshconfig`, `postfix`, `fail2ban`, `iptables`, `crontab`, `sysstat`, `locale`, `sysctl`, `usb_autosuspend`, `podman`, `blacklist_simpledrm`, `drm_edid_firmware`, `drm_force_connector`, `upgradestuff`, `clevis`
+`installbasicpackages`, `avahi`, `netplan`, `fortune`, `sshconfig`, `postfix`, `fail2ban`, `iptables`, `crontab`, `sysstat`, `locale`, `sysctl`, `usb_autosuspend`, `podman`, `blacklist_simpledrm`, `drm_edid_firmware`, `drm_force_connector`, `upgradestuff`, `kernel_mainline`, `clevis`
 
 ## Handlers
 

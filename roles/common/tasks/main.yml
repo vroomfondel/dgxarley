@@ -239,6 +239,12 @@
     - armbian_ramlog
   import_tasks: armbian_ramlog.yml
 
+- name: upstream stable kernel from the Zabbly repository
+  import_tasks: kernel_mainline.yml
+  tags:
+    - kernel_mainline
+  when: kernel_mainline_enabled | default(false) | bool
+
 - name: upgrade pkgs and autoremove
   tags:
     - upgradestuff
