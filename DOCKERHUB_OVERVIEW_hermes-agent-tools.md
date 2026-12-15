@@ -98,7 +98,7 @@ himalaya 1.x silently ignores unknown config keys; check a config with `himalaya
 Swap the image name and keep the tag:
 
 ```yaml
-image: xomoxcc/hermes-agent-tools:v1.0.2   # instead of nousresearch/hermes-agent:v1.0.2
+image: xomoxcc/hermes-agent-tools:v1.0.4   # instead of nousresearch/hermes-agent:v1.0.4
 ```
 
 Use it for every container that runs agent sessions (dashboard, gateway). Nothing else changes: same environment
@@ -108,6 +108,7 @@ variables, same volumes, same arguments.
 
 | Tag       | Notes                                                                         |
 |-----------|-------------------------------------------------------------------------------|
+| `v1.0.4`  | On `nousresearch/hermes-agent:v1.0.4`, amd64 + arm64; with himalaya and msmtp |
 | `v1.0.2`  | On `nousresearch/hermes-agent:v1.0.2`, amd64 + arm64; with himalaya and msmtp |
 | `v1.0.0`  | On `nousresearch/hermes-agent:v1.0.0`, amd64 + arm64                          |
 | `v0.23.x` | `v0.23.1`, `v0.23.3` to `v0.23.6`, on the matching upstream tags              |
