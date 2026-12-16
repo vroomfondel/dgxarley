@@ -369,8 +369,7 @@ class RepetitionGuard:
         return FeedResult(
             should_stop=True,
             reason=StopReason.NGRAM_FLOOD,
-            detail=f"N-Gram '{worst_gram[0]}' appeared {worst_gram[1]}× "
-            f"(limit: {effective_max}, ratio: {ratio:.1%})",
+            detail=f"N-Gram '{worst_gram[0]}' appeared {worst_gram[1]}× (limit: {effective_max}, ratio: {ratio:.1%})",
             tokens_seen=self._token_count,
             worst_ngram_count=self._worst_ngram_count,
             loop_confidence=1.0,
@@ -452,7 +451,7 @@ class RepetitionGuard:
                 return FeedResult(
                     should_stop=True,
                     reason=StopReason.SUFFIX_LOOP,
-                    detail=f"Loop detected: {best_pat_len} char pattern × {best_reps} " f"(tail of {tail_len} chars)",
+                    detail=f"Loop detected: {best_pat_len} char pattern × {best_reps} (tail of {tail_len} chars)",
                     tokens_seen=self._token_count,
                     worst_ngram_count=self._worst_ngram_count,
                     loop_confidence=self._loop_confidence,

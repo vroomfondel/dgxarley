@@ -73,13 +73,11 @@ patch_overrides = Patch(
     alt_targets=("sglang/srt/arg_groups/overrides.py",),
 )
 
-_OUR_WRAPPER_ARCHS = '    "NemotronH_Nano_VL_V2",\n' '    "NemotronH_Nano_Omni_Reasoning_V3",\n'
+_OUR_WRAPPER_ARCHS = '    "NemotronH_Nano_VL_V2",\n    "NemotronH_Nano_Omni_Reasoning_V3",\n'
 
 OLD_1A = '@_register_for("NemotronHForCausalLM", "NemotronHPuzzleForCausalLM")\n'
 NEW_1A = (
-    "@_register_for(\n"
-    '    "NemotronHForCausalLM",\n'
-    '    "NemotronHPuzzleForCausalLM",\n' + _OUR_WRAPPER_ARCHS + ")\n"
+    '@_register_for(\n    "NemotronHForCausalLM",\n    "NemotronHPuzzleForCausalLM",\n' + _OUR_WRAPPER_ARCHS + ")\n"
 )
 
 # >= v0.5.20: upstream registered ONE wrapper arch itself ("NemotronH_Omni_Reasoning_V3",

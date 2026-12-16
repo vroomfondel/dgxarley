@@ -403,13 +403,16 @@ def _backend_init_variant(ctor: str, arg_read: str) -> tuple[str, str]:
     different source than the indexer would defeat the point.
     """
     old = ctor
-    new = ctor + """
+    new = (
+        ctor
+        + """
         # Independent resolve mirroring dsa_indexer.py's Indexer.__init__ (both must agree
         # on the backend so the eager metadata precompute here and the indexer's dispatch
         # don't disagree about whether DeepGEMM is being used).
         self.paged_mqa_logits_backend = DSAPagedMQALogitsBackend.resolve(
             {arg_read}
         )""".format(arg_read=arg_read)
+    )
     return old, new
 
 

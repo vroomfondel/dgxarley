@@ -69,8 +69,7 @@ OLD1_V1 = (
     "        pg = SingleGroup()\n"
 )
 NEW1_V1 = (
-    "    # dgxarley: per-rank independent load (no WORLD collective), nogds streaming below.\n"
-    "    pg = SingleGroup()\n"
+    "    # dgxarley: per-rank independent load (no WORLD collective), nogds streaming below.\n    pg = SingleGroup()\n"
 )
 MARKER1 = "# dgxarley: per-rank independent load"
 

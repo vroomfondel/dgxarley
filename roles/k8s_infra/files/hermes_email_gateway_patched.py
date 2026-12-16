@@ -275,9 +275,7 @@ def _tls_context(verify: bool, host: str) -> ssl.SSLContext:
         return ssl.create_default_context()
     if host not in ("127.0.0.1", "::1", "localhost"):
         logger.warning("TLS verification disabled for non-loopback host %s", host)
-    return (
-        ssl._create_unverified_context()
-    )  # noqa: S323 -- explicit per-account verify opt-out (self-signed local bridges); non-loopback use is warned above
+    return ssl._create_unverified_context()  # noqa: S323 -- explicit per-account verify opt-out (self-signed local bridges); non-loopback use is warned above
 
 
 def _close_imap(imap: imaplib.IMAP4) -> None:
@@ -1297,7 +1295,7 @@ class EmailAdapter(BasePlatformAdapter):
         try:
             with self._inbox() as imap:
                 status, data = imap.uid("search", None, "UNSEEN")
-                for uid in (data[0].split() if status == "OK" and data and data[0] else []):
+                for uid in data[0].split() if status == "OK" and data and data[0] else []:
                     if uid in self._seen_uids:
                         continue
                     header_status, header_data = imap.uid("fetch", uid, _PREAUTH_FETCH)
@@ -1521,7 +1519,9 @@ class EmailAdapter(BasePlatformAdapter):
                 message_type=(
                     MessageType.DOCUMENT
                     if "document" in kinds
-                    else MessageType.PHOTO if "image" in kinds else MessageType.TEXT
+                    else MessageType.PHOTO
+                    if "image" in kinds
+                    else MessageType.TEXT
                 ),
                 source=self.build_source(
                     chat_id=sender_addr,
@@ -1989,8 +1989,9 @@ async def _standalone_send(pconfig, chat_id, message, *, thread_id=None, media_f
     """Out-of-process Email delivery via SMTP (one-shot); standalone_sender_fn contract."""
     extra = getattr(pconfig, "extra", {}) or {}
     address, password = extra.get("address") or _get_secret("EMAIL_ADDRESS", ""), _get_secret("EMAIL_PASSWORD", "")
-    smtp_host, smtp_port = extra.get("smtp_host") or _get_secret("EMAIL_SMTP_HOST", ""), _esecret_int(
-        "EMAIL_SMTP_PORT", 587
+    smtp_host, smtp_port = (
+        extra.get("smtp_host") or _get_secret("EMAIL_SMTP_HOST", ""),
+        _esecret_int("EMAIL_SMTP_PORT", 587),
     )
     smtp_security = _normalize_security(
         _get_secret("EMAIL_SMTP_SECURITY", "") or extra.get("smtp_security"),

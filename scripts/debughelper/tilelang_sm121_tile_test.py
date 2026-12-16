@@ -49,8 +49,8 @@ def smem_from_source(src: str) -> list[str]:
 
 
 def run_one(kern: str, block_i: int, stages: int, threads: int, heads: int) -> dict[str, Any]:
-    import torch
     import tilelang  # type: ignore[import-not-found]
+    import torch
     from sglang.kernels.ops.attention.dsa import tilelang_kernel as tk
 
     out: dict[str, Any] = {"kernel": kern, "block_I": block_i, "num_stages": stages, "threads": threads, "H": heads}
@@ -125,7 +125,7 @@ def main() -> None:
     import tilelang
 
     print(
-        f"tilelang {tilelang.__version__}  device {p.name} sm_{p.major}{p.minor}  smem_optin {getattr(p, "shared_memory_per_block_optin")}"
+        f"tilelang {tilelang.__version__}  device {p.name} sm_{p.major}{p.minor}  smem_optin {getattr(p, 'shared_memory_per_block_optin')}"
     )
     results = []
     for h in HEADS:

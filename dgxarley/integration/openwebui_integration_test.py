@@ -51,6 +51,7 @@ from pathlib import Path
 
 import requests
 import yaml
+
 from dgxarley import configure_logging, glogger, print_banner
 from dgxarley.integration.thinking_parser import ThinkingParser
 
@@ -124,9 +125,7 @@ for _env_file in _env_files:
 # ---------------------------------------------------------------------------
 
 if not (_defaults_path.is_file() or _defaults_path.is_dir()):
-    logger.warning(
-        f"Ansible defaults not found: {_defaults_path} " "(set DGXARLEY_ROOT or DGXARLEY_DEFAULTS to override)"
-    )
+    logger.warning(f"Ansible defaults not found: {_defaults_path} (set DGXARLEY_ROOT or DGXARLEY_DEFAULTS to override)")
     _dgx_defaults: dict[str, object] = {}
 else:
     _dgx_defaults = _load_vars_path(_defaults_path)
@@ -1014,7 +1013,7 @@ def test_sampling_params_passthrough(client: LLMClient) -> None:
                 "max_tokens": 20,
                 "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
             }
-            print(f"    Run {i+1}: ", end="")
+            print(f"    Run {i + 1}: ", end="")
             client.stream_chat(client._prepare_payload(payload), print_thinking=False)  # type: ignore[arg-type]
 
     print("\n  (Low temp should produce similar/identical words, high temp should vary)")
@@ -1070,7 +1069,7 @@ def create_openwebui_client(verbose: bool = False) -> OpenWebUIClient:
     api_key: str = os.environ.get("OPENWEBUI_API_KEY", os.environ.get("API_KEY", ""))
     if not api_key:
         raise ValueError(
-            "Set OPENWEBUI_API_KEY environment variable. " "Generate at: OpenWebUI -> User -> Account -> API Keys"
+            "Set OPENWEBUI_API_KEY environment variable. Generate at: OpenWebUI -> User -> Account -> API Keys"
         )
     print(f"[OpenWebUI] {owui_url} model={model_id}")
     return OpenWebUIClient(owui_url, model_id, api_key, verbose=verbose)

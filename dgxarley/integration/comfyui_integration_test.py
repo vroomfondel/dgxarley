@@ -285,7 +285,7 @@ def test_queue() -> TestResult:
         resp.raise_for_status()
         data = resp.json()
         ok = "queue_running" in data and "queue_pending" in data
-        detail = f"running={len(data.get('queue_running', []))}, " f"pending={len(data.get('queue_pending', []))}"
+        detail = f"running={len(data.get('queue_running', []))}, pending={len(data.get('queue_pending', []))}"
         return TestResult("queue", ok, time.monotonic() - t0, detail)
     except Exception as e:
         return TestResult("queue", False, time.monotonic() - t0, str(e))

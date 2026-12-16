@@ -12,10 +12,10 @@ import json
 import os
 import sys
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from zoneinfo import ZoneInfo
 
 import requests
-from http.server import HTTPServer, BaseHTTPRequestHandler
 
 GOTIFY_URL = os.environ.get("GOTIFY_URL", "https://gotify.example.com")
 GOTIFY_TOKEN = os.environ.get("GOTIFY_TOKEN", "")

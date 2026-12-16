@@ -43,9 +43,9 @@ import re
 import sys
 import time
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import TypedDict, cast
@@ -1250,9 +1250,7 @@ def main(
     unknown = [item for item in findings if item.status == DriftStatus.UNKNOWN]
 
     console.print(
-        f"{len(findings)} containers checked, "
-        f"[bold red]{len(stale)} stale[/], "
-        f"[yellow]{len(unknown)} unclear[/]"
+        f"{len(findings)} containers checked, [bold red]{len(stale)} stale[/], [yellow]{len(unknown)} unclear[/]"
     )
 
     if fix_command and stale:

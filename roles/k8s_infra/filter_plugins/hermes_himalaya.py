@@ -13,9 +13,9 @@ for relays that authorize by source address (himalaya's own SMTP client refuses 
 message already carries a Reply-To.
 """
 
-from collections.abc import Callable, Mapping, Sequence
 import re
 import shlex
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from ansible.errors import AnsibleFilterError  # type: ignore[import-untyped]

@@ -16,10 +16,16 @@ Environment variables:
         ``/data/huggingface``).
 """
 
-import fcntl, glob, os, sys, threading, time
+import fcntl
+import glob
+import os
+import sys
+import threading
+import time
 from typing import IO
-from huggingface_hub import snapshot_download, HfApi
+
 import huggingface_hub
+from huggingface_hub import HfApi, snapshot_download
 
 huggingface_hub.logging.set_verbosity_info()  # type: ignore[no-untyped-call]
 
@@ -133,7 +139,7 @@ def _monitor(path: str, interval: int = 10) -> None:
         if total_size > 0:
             pct = min(downloaded / total_size * 100, 100)
             print(
-                f"  [progress] {downloaded / 1e9:.1f} / {total_size / 1e9:.1f} GB" f" ({pct:.0f}%)",
+                f"  [progress] {downloaded / 1e9:.1f} / {total_size / 1e9:.1f} GB ({pct:.0f}%)",
                 flush=True,
             )
         else:
@@ -193,7 +199,7 @@ monitor = threading.Thread(target=_monitor, args=(cache_dir,), daemon=True)
 monitor.start()
 
 for model_id in models:
-    print(f"\n{'='*60}", flush=True)
+    print(f"\n{'=' * 60}", flush=True)
     print(f"Model: {model_id}", flush=True)
     try:
         info = api.model_info(model_id, files_metadata=True)
@@ -266,7 +272,7 @@ for model_id in models:
             failed.append(model_id)
 
 _stop_monitor.set()
-print(f"\n{'='*60}", flush=True)
+print(f"\n{'=' * 60}", flush=True)
 if failed:
     print(f"Failed models: {failed}", flush=True)
     sys.exit(1)

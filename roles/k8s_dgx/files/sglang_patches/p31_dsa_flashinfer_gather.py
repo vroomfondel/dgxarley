@@ -69,7 +69,9 @@ OLD_A = """DSA_CHOICES = [
     "trtllm",
 ]"""
 
-NEW_A = MARKER_A + """
+NEW_A = (
+    MARKER_A
+    + """
 DSA_CHOICES = [
     "flashmla_sparse",
     "flashmla_kv",
@@ -80,6 +82,7 @@ DSA_CHOICES = [
     "trtllm",
     "flashinfer_gather",
 ]"""
+)
 
 
 @patch_server_args.run

@@ -208,7 +208,7 @@ def apply_dsa_backend(p: Patch) -> None:
     # the fp8 branch below it. Both spellings must keep working (one ConfigMap,
     # instances on different pinned images), hence replace_any.
     def _merge_query_variant(head: str) -> tuple[str, str]:
-        old = f"        merge_query = {head}\n" "        if self.kv_cache_dtype == torch.float8_e4m3fn:\n"
+        old = f"        merge_query = {head}\n        if self.kv_cache_dtype == torch.float8_e4m3fn:\n"
         new = (
             f"        merge_query = {head}\n"
             "        if self.kv_cache_dtype == torch.float8_e4m3fn and not _sparse_sm120:\n"

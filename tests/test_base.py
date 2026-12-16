@@ -51,7 +51,7 @@ def test_ngram_no_repetition() -> None:
 
 def test_ngram_detects_repeated_phrase() -> None:
     """Repeated phrase should be detected."""
-    text = "This is a test sentence. This is a test sentence. " "This is a test sentence. This is a test sentence."
+    text = "This is a test sentence. This is a test sentence. This is a test sentence. This is a test sentence."
     score, hits = detect_ngram_repetition(text, ns=(4,), min_count=2)
     assert score > 0.0
     assert len(hits) > 0

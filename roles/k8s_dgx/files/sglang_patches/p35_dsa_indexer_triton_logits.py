@@ -193,7 +193,9 @@ def apply_torch_dispatch(p: Patch) -> None:
     # Import + env gate at module level (after the FP8_DTYPE line p30 writes).
     p.replace(
         "FP8_DTYPE = torch.float8_e4m3fnuz if is_fp8_fnuz() else torch.float8_e4m3fn\n",
-        "FP8_DTYPE = torch.float8_e4m3fnuz if is_fp8_fnuz() else torch.float8_e4m3fn\n\n" + MARKER + """
+        "FP8_DTYPE = torch.float8_e4m3fnuz if is_fp8_fnuz() else torch.float8_e4m3fn\n\n"
+        + MARKER
+        + """
 # Triton fused fast path (bit-exact, 61x at the live decode shape). Env
 # SGLANG_DSA_INDEXER_TRITON=0 reverts to the pure-torch path without a code
 # change. Guarded import: no triton -> silently stay on torch.

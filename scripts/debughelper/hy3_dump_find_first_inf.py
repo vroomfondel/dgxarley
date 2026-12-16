@@ -10,7 +10,10 @@
 # Run inside a pod/box that has torch AND the dump mounted, e.g.:
 #   python3 hy3_dump_find_first_inf.py /root/.cache/huggingface/tensor_dump
 # ============================================================================
-import sys, os, glob
+import glob
+import os
+import sys
+
 import torch
 
 base = sys.argv[1] if len(sys.argv) > 1 else "/root/.cache/huggingface/tensor_dump"

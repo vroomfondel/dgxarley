@@ -65,7 +65,8 @@ OLD_ARM = """        else:
                 kv_cache_fp8,
                 weights,
                 pool_context_lens,"""
-NEW_ARM = """        elif self.paged_mqa_logits_backend.value == "torch":  # dgxarley p69 torch arm
+NEW_ARM = (
+    """        elif self.paged_mqa_logits_backend.value == "torch":  # dgxarley p69 torch arm
             from sglang.srt.layers.attention.dsa.torch_paged_mqa_logits import (
                 fp8_paged_mqa_logits_torch_dsa,
             )
@@ -80,7 +81,9 @@ NEW_ARM = """        elif self.paged_mqa_logits_backend.value == "torch":  # dgx
                 pool_max_seq_len,
                 clean_logits=False,
             )
-""" + OLD_ARM
+"""
+    + OLD_ARM
+)
 
 
 @patch_indexer.run

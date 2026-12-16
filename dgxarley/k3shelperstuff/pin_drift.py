@@ -637,7 +637,7 @@ def github_token() -> str | None:
         return None
     try:
         result = subprocess.run([gh, "auth", "token"], capture_output=True, text=True, timeout=5, check=False)
-    except OSError, subprocess.SubprocessError:
+    except (OSError, subprocess.SubprocessError):
         return None
     return result.stdout.strip() or None
 

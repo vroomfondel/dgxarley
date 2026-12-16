@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import sys
 import tomllib  # py3.11+
-
 from importlib import metadata
+
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 

@@ -28,7 +28,6 @@ from pathlib import Path
 from typing import cast
 
 import requests
-
 from rich.console import Console
 from rich.layout import Layout
 from rich.live import Live
@@ -37,12 +36,12 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
+from dgxarley import configure_logging, glogger, print_banner
+
 from .openwebui_integration_test import _dgx_defaults, load_sampling_presets, pick_default_preset
 from .sglang_integration_test import _THINKING_BUDGET_PROCESSORS
-from .streaming_repetition_guard import RepetitionGuard, GuardConfig, FeedResult
+from .streaming_repetition_guard import FeedResult, GuardConfig, RepetitionGuard
 from .thinking_parser import ThinkingParser
-
-from dgxarley import configure_logging, glogger, print_banner
 
 os.environ.setdefault("LOGURU_LEVEL", "DEBUG")
 configure_logging()

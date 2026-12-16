@@ -117,7 +117,7 @@ def main() -> None:
     ep = int(os.environ.get("EP", "1"))
     nnodes = int(os.environ.get("NNODES", "2"))
     node_rank = int(os.environ.get("NODE_RANK", "0"))
-    nccl_init_addr = f"{os.environ.get('QSFP_IP_SPARK1', '10.10.10.101')}" f":{os.environ.get('NCCL_PORT', '50000')}"
+    nccl_init_addr = f"{os.environ.get('QSFP_IP_SPARK1', '10.10.10.101')}:{os.environ.get('NCCL_PORT', '50000')}"
 
     if not model_id:
         print("ERROR: SGLANG_MODEL not set", flush=True)
@@ -129,7 +129,7 @@ def main() -> None:
     print(f"[rank {node_rank}] Model:        {model_id}", flush=True)
     print(f"[rank {node_rank}] Quantization: {quantization or '(none)'}", flush=True)
     print(
-        f"[rank {node_rank}] TP size:      {tp}, EP size: {ep}," f" nnodes: {nnodes}, rank: {node_rank}",
+        f"[rank {node_rank}] TP size:      {tp}, EP size: {ep}, nnodes: {nnodes}, rank: {node_rank}",
         flush=True,
     )
     print(f"[rank {node_rank}] NCCL init:    {nccl_init_addr}", flush=True)

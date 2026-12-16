@@ -1529,14 +1529,7 @@ EDITS: dict[str, list[tuple[str, str]]] = {
     ],
     "sglang/srt/function_call/parser_names.py": [
         (
-            (
-                '    "pythonic",\n'
-                '    "qwen",\n'
-                '    "qwen3_coder",\n'
-                '    "spark25",\n'
-                '    "step3",\n'
-                '    "step3p5",\n'
-            ),
+            ('    "pythonic",\n    "qwen",\n    "qwen3_coder",\n    "spark25",\n    "step3",\n    "step3p5",\n'),
             (
                 '    "pythonic",\n'
                 '    "qwen",\n'
@@ -2212,14 +2205,7 @@ EDITS: dict[str, list[tuple[str, str]]] = {
             ),
         ),
         (
-            (
-                "def _pack_qsa_prefill_kv(\n"
-                "    k,\n"
-                "    v,\n"
-                "    packed_k,\n"
-                "    packed_v,\n"
-                "    req_to_token,\n"
-            ),
+            ("def _pack_qsa_prefill_kv(\n    k,\n    v,\n    packed_k,\n    packed_v,\n    req_to_token,\n"),
             (
                 "def _pack_qsa_prefill_kv(\n"
                 "    k,\n"
@@ -2357,7 +2343,7 @@ EDITS: dict[str, list[tuple[str, str]]] = {
             ),
         ),
         (
-            ("def _compact_kv(\n" "    k,\n" "    v,\n" "    req_to_token,\n" "    req_indices,\n" "    indices,\n"),
+            ("def _compact_kv(\n    k,\n    v,\n    req_to_token,\n    req_indices,\n    indices,\n"),
             (
                 "def _compact_kv(\n"
                 "    k,\n"

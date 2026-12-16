@@ -25,8 +25,9 @@ import os
 from datetime import datetime
 from pprint import pprint
 from typing import List, Optional
-from pydantic import BaseModel, Field
+
 import aiohttp
+from pydantic import BaseModel, Field
 
 # Read SGLang endpoint from environment (set via pipelines-config ConfigMap).
 # Fallback to a sensible cluster-internal default.
@@ -401,8 +402,7 @@ class Pipeline:
             reflection_prompt = "Überprüfe die folgende Antwort:\n\n"
             if has_web_sources:
                 reflection_prompt += (
-                    "Die Antwort basiert auf einer Live-Websuche. Folgende Quellen wurden abgerufen:\n"
-                    f"{sources_text}\n"
+                    f"Die Antwort basiert auf einer Live-Websuche. Folgende Quellen wurden abgerufen:\n{sources_text}\n"
                 )
             reflection_prompt += (
                 f"FRAGE: {user_question}\n\n"

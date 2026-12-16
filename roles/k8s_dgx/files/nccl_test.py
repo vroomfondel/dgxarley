@@ -105,7 +105,7 @@ def main() -> None:
         results.append((nbytes, latency_us, busbw))
 
         if rank == 0:
-            print(f"{human_bytes(nbytes):>12}  " f"{latency_us:>8.0f}us  " f"{busbw / 1e9:>9.2f} GB/s  " f"OK")
+            print(f"{human_bytes(nbytes):>12}  {latency_us:>8.0f}us  {busbw / 1e9:>9.2f} GB/s  OK")
 
     dist.barrier()
 

@@ -35,9 +35,7 @@ patch = Patch(
 
 MARKER = "# [patch] _sgl_hy3_nextn_bf16_head_"
 
-ANCHOR = (
-    "        nn.Module.__init__(self)\n" "        self.config = config\n" "        self.quant_config = quant_config\n"
-)
+ANCHOR = "        nn.Module.__init__(self)\n        self.config = config\n        self.quant_config = quant_config\n"
 
 INJECT = (
     "        nn.Module.__init__(self)\n"

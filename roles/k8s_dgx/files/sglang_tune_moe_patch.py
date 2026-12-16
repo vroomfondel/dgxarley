@@ -155,9 +155,10 @@ def patch_tuner(path: Path) -> None:
         "existing-check",
         "_tune_banner",
         r"^(?P<i>[ ]*)ray\.init\(",
-        lambda i: _block(
-            i,
-            """
+        lambda i: (
+            _block(
+                i,
+                """
             _tune_existing_dir = _tune_os.environ.get("MOE_TUNE_EXISTING_DIR", "")
             if args.tune and _tune_existing_dir:
                 _tune_target = get_config_filename(
@@ -213,9 +214,10 @@ def patch_tuner(path: Path) -> None:
                     else:
                         print(f"FORCE_RETUNE: re-tuning {_tune_target_path}; the old file is backed up (.bak-<ts>)", flush=True)
             """,
-        )
-        + i
-        + "ray.init(",
+            )
+            + i
+            + "ray.init("
+        ),
     )
     src = _apply(
         src,

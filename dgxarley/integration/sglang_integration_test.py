@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import aiohttp
+import requests as httplib
 from rich.columns import Columns
 from rich.console import Console
 from rich.live import Live
@@ -48,17 +49,14 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-import requests as httplib
-
-from .streaming_repetition_guard import RepetitionGuard, GuardConfig, FeedResult, StopReason
-from .thinking_parser import ThinkingParser
+from dgxarley import configure_logging, glogger, print_banner
 
 from .openwebui_integration_test import (
     SGLangClient,
     _dgx_defaults,
+    backend_api_key,
     get_random_xkcd_image,
     get_random_xkcd_image_url,
-    backend_api_key,
     load_sampling_presets,
     pick_default_preset,
     print_ascii_representation_of_image,
@@ -68,8 +66,8 @@ from .openwebui_integration_test import (
     test_thinking_coding,
     test_thinking_mode,
 )
-
-from dgxarley import configure_logging, glogger, print_banner
+from .streaming_repetition_guard import FeedResult, GuardConfig, RepetitionGuard, StopReason
+from .thinking_parser import ThinkingParser
 
 os.environ.setdefault("LOGURU_LEVEL", "DEBUG")
 configure_logging()
@@ -1242,7 +1240,8 @@ async def run_parallel_test(
     loop = asyncio.get_event_loop()
     # Only register stdin reader if stdin is a TTY (not piped)
     if sys.stdin.isatty():
-        import tty, termios
+        import termios
+        import tty
 
         old_settings = termios.tcgetattr(sys.stdin)
         tty.setcbreak(sys.stdin.fileno())  # char-at-a-time, no echo

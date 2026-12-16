@@ -170,10 +170,13 @@ NEW_ROUTE = """        elif forward_mode.is_target_verify():
 
 # >= v1.0: the routing expression moved into target_verify_backend()
 OLD_ROUTE_V1 = "        return self.decode_backend if self.spec_attn_is_decode else self.prefill_backend"
-NEW_ROUTE_V1 = """        if getattr(self.decode_backend, "decode_uses_native_fp4", False):
+NEW_ROUTE_V1 = (
+    """        if getattr(self.decode_backend, "decode_uses_native_fp4", False):
             # [dgxarley-nvfp4-spec] the decode kernel reads the FP4 cache natively under speculation.
             return self.decode_backend
-""" + OLD_ROUTE_V1
+"""
+    + OLD_ROUTE_V1
+)
 
 
 @route.run
@@ -359,7 +362,8 @@ OLD_CALL_V0521 = """                mask = (
 """
 
 NEW_CALL_V0521 = (
-    OLD_CALL_V0521 + """                if (  # [dgxarley-nvfp4-call] XQA needs the mask for draft-extend-v2 too
+    OLD_CALL_V0521
+    + """                if (  # [dgxarley-nvfp4-call] XQA needs the mask for draft-extend-v2 too
                     mask is None
                     and self.is_nvfp4_kvcache
                     and self.forward_metadata.max_seq_len_q > 1
