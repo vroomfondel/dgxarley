@@ -746,6 +746,10 @@ if [ -n "$SGLANG_PLE_OFFLOAD_DIR" ] && [ "$SGLANG_PLE_OFFLOAD_BACKEND" = "file" 
   mkdir -p "$SGLANG_PLE_OFFLOAD_DIR"
   args+=(--ple-offload-dir "$SGLANG_PLE_OFFLOAD_DIR")
 fi
+# DeepSeek V4.1 Engram placement; SGLANG_ENGRAM_FILE_DIR itself is read by patch p74.
+if [ -n "$SGLANG_ENGRAM_CONFIG" ]; then
+  args+=(--engram-config "$SGLANG_ENGRAM_CONFIG")
+fi
 # KV-cache page size (tokens per page). Empty/0 → no flag → SGLang default.
 # Some attention backends / hybrid-SWA paths want a larger page (MiMoV2 card: 64).
 if [ -n "$SGLANG_PAGE_SIZE" ] && [ "$SGLANG_PAGE_SIZE" != "0" ]; then
