@@ -1,0 +1,62 @@
+---
+# Model profile: canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4
+# Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
+#
+# UNTESTED on this cluster (created 2026-12-16, never booted).
+# Checkpoint: community modelopt MIXED_PRECISION repack of deepseek-ai/DeepSeek-V4.1-Flash-1214,
+# 399.51 GiB in 48 shards: routed experts NVFP4 group 16 with calibrated input scales (W4A4),
+# Engram tables (layers 1 and 14) MXFP4 97.57 GiB, attention/shared experts FP8, DSpark draft
+# experts MXFP4. The card validates vLLM only; SGLang loads NVIDIA's 1017 NVFP4 layout since #47935.
+# Engram: p74 maps each rank's shard from node-local NVMe (about 24 GiB per node at TP4).
+# Known v1.0.0 gaps on SM121: #45261 (not in v1.0.0), #42368 (open).
+_model_profile:
+  "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4":
+    release_date: "2026-12-14"  # deepseek-ai/DeepSeek-V4.1-Flash-1214 base
+    info_url: "https://huggingface.co/canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
+    nccl_transport: "roce"
+    tp_size: 4
+    ep_size: 4
+    context_length: 262144  # model supports 1M
+    trust_remote_code: true
+    kv_cache_dtype: "fp8_e4m3"
+    load_format: "auto"
+    weight_loader_disable_mmap: false
+    weight_loader_drop_cache_after_load: true
+    mem_fraction_static: "0.70"  # card: 77.56 GiB weights per GPU at TP4 with Engram off-GPU
+    moe_runner_backend: "flashinfer_cutlass"
+    attention_backend: "dsv4"
+    fp8_gemm_runner_backend: "cutlass"
+    fp4_gemm_backend: "flashinfer_cutlass"
+    opt_fp8_wo_a_gemm: false
+    opt_deepgemm_hc_prenorm: false
+    opt_use_tilelang_indexer: true
+    fp8_paged_mqa_logits_torch: false  # "0" is the #45261 workaround for the first SM12x boot failure
+    topk_transform_512_torch: false
+    disable_deep_gemm: true
+    disable_cuda_graph: false
+    disable_piecewise_cuda_graph: true
+    cuda_graph_max_bs: 32
+    jit_max_jobs: 1
+    pp_async_batch_depth: 0
+    chunked_prefill_size: 4096
+    num_experts: 384
+    enable_eplb: false
+    enable_expert_distribution_metrics: false
+    # p74 requires placement cpu + replication none, else it falls back to pinned RAM.
+    engram_config:
+      placement: "cpu"
+      replication: "none"
+      lookup: "auto"
+    engram_file_dir: "/root/.cache/sglang/ple/engram"  # ple-cache hostPath, node-local NVMe
+    engram_file_rss_budget_gb: 8  # per table, 2 tables per rank
+    reasoning_parser: "auto"
+    tool_call_parser: "auto"
+    recommended_sampling:
+      temperature: 1.0
+      top_p: 1.0
+    speculative_enabled: false
+    speculative_algo: DSPARK
+    speculative_num_steps: 1  # v1.0.0 rejects any other value for DSPARK
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 6  # dspark_block_size 5 + 1
+    speculative_moe_runner_backend: marlin  # draft experts are MXFP4, trtllm path is SM100-only
