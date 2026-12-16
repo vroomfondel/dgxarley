@@ -22,7 +22,7 @@ _model_profile:
     load_format: "auto"
     weight_loader_disable_mmap: false
     weight_loader_drop_cache_after_load: true
-    mem_fraction_static: "0.70"  # card: 77.56 GiB weights per GPU at TP4 with Engram off-GPU
+    mem_fraction_static: "0.60"  # card: 77.56 GiB weights per GPU at TP4; Engram page cache comes on top
     moe_runner_backend: "flashinfer_cutlass"
     attention_backend: "dsv4"
     fp8_gemm_runner_backend: "cutlass"
@@ -54,9 +54,10 @@ _model_profile:
     recommended_sampling:
       temperature: 1.0
       top_p: 1.0
-    speculative_enabled: false
+    speculative_enabled: true  # V4.1 accepts DSPARK only
+    draft_mxfp4_moe_marlin: true  # p75, needed until the image carries upstream #55712
     speculative_algo: DSPARK
     speculative_num_steps: 1  # v1.0.0 rejects any other value for DSPARK
     speculative_eagle_topk: 1
     speculative_num_draft_tokens: 6  # dspark_block_size 5 + 1
-    speculative_moe_runner_backend: marlin  # draft experts are MXFP4, trtllm path is SM100-only
+    speculative_moe_runner_backend: marlin  # inert for DSPARK on v1.0.0, p75 does the work

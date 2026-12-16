@@ -295,6 +295,7 @@
       SGLANG_PLE_OFFLOAD_EMBEDDING: "{{ sglang_ple_offload_embedding }}"
       SGLANG_PLE_OFFLOAD_BACKEND: "{{ sglang_ple_offload_backend }}"
       SGLANG_PLE_OFFLOAD_DIR: "{{ sglang_ple_offload_dir }}"
+      SGLANG_DRAFT_MXFP4_MOE_MARLIN: "{{ '1' if (sglang_draft_mxfp4_moe_marlin | bool) else '0' }}"
       SGLANG_ENGRAM_CONFIG: "{{ sglang_engram_config }}"
       SGLANG_ENGRAM_FILE_DIR: "{{ sglang_engram_file_dir }}"
       SGLANG_ENGRAM_FILE_RSS_BUDGET_GB: "{{ sglang_engram_file_rss_budget_gb | string }}"

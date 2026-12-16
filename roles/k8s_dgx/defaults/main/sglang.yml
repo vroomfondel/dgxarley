@@ -671,6 +671,8 @@ sglang_ple_offload_dir: "{{ sglang_model_profiles[_sglang_active_model].ple_offl
 sglang_engram_config: "{{ (sglang_model_profiles[_sglang_active_model].engram_config | default('')) if (sglang_model_profiles[_sglang_active_model].engram_config | default('')) is string else (sglang_model_profiles[_sglang_active_model].engram_config | to_json) }}"
 # Gate of patch p74 (file-backed host tables); needs placement cpu + replication none, must be node-local NVMe.
 sglang_engram_file_dir: "{{ sglang_model_profiles[_sglang_active_model].engram_file_dir | default('') }}"
+# Gate of patch p75: marlin for the MXFP4 DSPARK draft experts on SM12x (v1.0.0 lacks upstream #55712).
+sglang_draft_mxfp4_moe_marlin: "{{ sglang_model_profiles[_sglang_active_model].draft_mxfp4_moe_marlin | default(false) }}"
 # Resident budget per table in GiB for the p74 trimmer; empty = patch default (8), 0 = no trim.
 sglang_engram_file_rss_budget_gb: "{{ sglang_model_profiles[_sglang_active_model].engram_file_rss_budget_gb | default('') }}"
 # KV-cache page size (tokens per page). Empty/0 → SGLang default. Some attention
