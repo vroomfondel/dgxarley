@@ -31,8 +31,8 @@
 #      on drift, test-unlocks via the new slot and then unbinds the stale tang slots
 #   5. Configures initrd networking, depending on the generator (fact clevis_initramfs_generator,
 #      detect_generator.yml):
-#        initramfs-tools: interface driver, DEVICE=, optional VLAN= + 8021q + init-premount clevis-vlan, IP=, netplan cleanup,
-#          dhcp-release; rebuild with update-initramfs
+#        initramfs-tools: interface driver, DEVICE=, optional VLAN= + 8021q + init-premount clevis-vlan +
+#          init-bottom clevis-vlan-cleanup, IP=, netplan cleanup, dhcp-release; rebuild with update-initramfs
 #        dracut (systemd-cryptsetup, e.g. Ubuntu 26.04): /etc/dracut.conf.d/90-clevis.conf (modules
 #          clevis + network, kernel_cmdline rd.neednet=1 ip=<iface>:dhcp, NIC driver); rebuild with
 #          dracut_rebuild.yml. clevis-luks-askpass answers systemd-cryptsetup's ask-password
@@ -365,6 +365,19 @@
         - clevis_initramfs_vlan_line | length > 0
       register: clevis_vlan_premount_changed
 
+    - name: deploy initramfs init-bottom clevis-vlan-cleanup script (initrd VLAN)
+      copy:
+        src: initramfs_init-bottom_clevis-vlan-cleanup
+        dest: /etc/initramfs-tools/scripts/init-bottom/clevis-vlan-cleanup
+        owner: root
+        group: root
+        mode: '0755'
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+        - clevis_initramfs_vlan_line | length > 0
+      register: clevis_vlan_cleanup_changed
+
     - name: remove initramfs init-premount clevis-vlan script (no initrd VLAN)
       file:
         path: /etc/initramfs-tools/scripts/init-premount/clevis-vlan
@@ -374,6 +387,16 @@
         - wantsclevis_initramfs | default(true)
         - clevis_initramfs_vlan_line | length == 0
       register: clevis_vlan_premount_removed
+
+    - name: remove initramfs init-bottom clevis-vlan-cleanup script (no initrd VLAN)
+      file:
+        path: /etc/initramfs-tools/scripts/init-bottom/clevis-vlan-cleanup
+        state: absent
+      when:
+        - clevis_has_luks | bool
+        - wantsclevis_initramfs | default(true)
+        - clevis_initramfs_vlan_line | length == 0
+      register: clevis_vlan_cleanup_removed
 
     # --- Clean up stale initramfs netplan artifacts ---
     # The initramfs init script calls configure_networking() AFTER local-bottom,
@@ -490,6 +513,8 @@
           (clevis_initramfs_vlan_module_changed is changed) or
           (clevis_vlan_premount_changed is changed) or
           (clevis_vlan_premount_removed is changed) or
+          (clevis_vlan_cleanup_changed is changed) or
+          (clevis_vlan_cleanup_removed is changed) or
           (clevis_cleanup_netplan_changed is changed) or
           (clevis_cleanup_old_removed is changed) or
           (clevis_dhcp_release_changed is changed) or

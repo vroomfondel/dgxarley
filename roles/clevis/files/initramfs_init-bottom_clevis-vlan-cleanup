@@ -1,0 +1,32 @@
+#!/bin/sh
+# Managed by Ansible
+#
+# Delete the VLAN= interfaces from initramfs.conf before switch_root. A leftover
+# kernel VLAN device on an OVS port takes that VLAN's frames before OVS sees them.
+# Runs after dhcp-release, which still needs the VLAN device.
+
+PREREQ="dhcp-release"
+prereqs()
+{
+	echo "$PREREQ"
+}
+
+case $1 in
+prereqs)
+	prereqs
+	exit 0
+	;;
+esac
+
+[ -r /conf/initramfs.conf ] && . /conf/initramfs.conf
+for f in /conf/conf.d/*; do
+	[ -r "$f" ] && . "$f"
+done
+
+for v in ${VLAN-}; do
+	vname=${v%:*}
+	[ -e "/sys/class/net/$vname" ] || continue
+	ip link delete dev "$vname" || true
+done
+
+exit 0
