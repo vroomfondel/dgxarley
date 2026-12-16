@@ -72,17 +72,22 @@ def main() -> None:
 
     # Alte Historie vom Gist holen
     gist = g_gist.get_gist(gist_id)
-    history = {}
+    history: dict[str, dict[str, int]] = {}
 
-    try:
-        if history_filename in gist.files:
-            content = gist.files[history_filename].content
-            history = json.loads(content)
-            print("Bestehende Historie geladen.")
-        else:
-            print("Keine Historie gefunden, starte neu.")
-    except Exception as e:
-        print(f"Fehler beim Laden der Historie: {e}")
+    # Nur eine wirklich fehlende Datei darf zu einem Neustart führen. Ist die Historie vorhanden, aber nicht
+    # lesbar (leer/abgeschnitten/kaputtes JSON), wird abgebrochen - sonst würde gist.edit() unten die gespeicherte
+    # Gesamtsumme mit den Daten der letzten 14 Tage überschreiben.
+    if history_filename in gist.files:
+        content = gist.files[history_filename].content
+        if not content:
+            raise RuntimeError(f"Historie {history_filename} ist im Gist vorhanden, aber ohne Inhalt - Abbruch.")
+        loaded = json.loads(content)
+        if not isinstance(loaded, dict):
+            raise RuntimeError(f"Historie {history_filename} hat ein unerwartetes Format ({type(loaded).__name__}).")
+        history = loaded
+        print(f"Bestehende Historie geladen ({len(history)} Einträge).")
+    else:
+        print("Keine Historie gefunden, starte neu.")
 
     # --- 3. DATEN MERGEN (Zusammenführen) ---
     # Wir nutzen den Timestamp als Key, um Duplikate zu vermeiden
