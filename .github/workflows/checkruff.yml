@@ -1,4 +1,4 @@
-name: black-lint
+name: ruff-lint
 
 on:
   workflow_dispatch:
@@ -31,9 +31,10 @@ jobs:
       - name: installing pip-packages
         run: |
           python -m pip install --upgrade pip
-          pip install black
+          pip install ruff
 
-      - name: "linting with black :: check only"
-        run: black --check  .
+      - name: "ruff check (import order)"
+        run: ruff check .
 
-
+      - name: "ruff format :: check only"
+        run: ruff format --diff .

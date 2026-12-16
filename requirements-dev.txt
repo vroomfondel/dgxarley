@@ -2,8 +2,7 @@
 
 
 pre-commit
-black
-isort
+ruff
 mypy
 pytest
 Pillow

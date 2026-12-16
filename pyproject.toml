@@ -47,8 +47,7 @@ dev = [
     "pre-commit",
     "pytest",
     "mypy",
-    "black",
-    "isort",
+    "ruff",
     "types-requests",
     "types-PyYAML",
     # "sglang" — REMOVED 2026-08-02, see the note in requirements-dev.txt.
@@ -129,19 +128,21 @@ include = [
 [tool.hatch.build.targets.wheel]
 packages = ["dgxarley"]
 
-[tool.isort]
-profile = "black"
-line_length = 120
-
-[tool.black]
+[tool.ruff]
 line-length = 120
-target-version = ["py313"]
-#extend-exclude = '''
-#(?x)(
-#    automowerclient
-#    | husqvarnaauth
-#)
-#'''
+# py314 would strip the parentheses in `except (A, B):`, a SyntaxError in the older-Python containers these files run in.
+target-version = "py313"
+extend-exclude = ["*.md"]
+
+[tool.ruff.format]
+exclude = ["roles/k8s_dgx/files/sglang_cpu_shard.py"]
+
+[tool.ruff.lint]
+select = ["I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Import order must stay that of the upstream adapter, else every re-sync merge conflicts.
+"roles/k8s_infra/files/hermes_email_gateway_patched.py" = ["I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

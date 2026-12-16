@@ -5,15 +5,15 @@ SHELL := /usr/bin/bash
 # Every tool is invoked through .venv/bin/* explicitly. The former
 # `source .venv/bin/activate` guard keyed on $$VIRTUAL_ENV, which a parent
 # shell can export without putting .venv/bin on PATH. The activation was
-# then skipped and black/mypy/pytest/hatch resolved to ~/.local/bin instead.
+# then skipped and ruff/mypy/pytest/hatch resolved to ~/.local/bin instead.
 VENV := .venv
 VENV_BIN := $(VENV)/bin
 PYTHON := $(VENV_BIN)/python
 
 help:
 	@printf "\ninstall\n\tinstall requirements\n"
-	@printf "\nisort\n\tmake isort import corrections\n"
-	@printf "\nlint\n\tmake linter check with black\n"
+	@printf "\nisort\n\tsort imports with ruff\n"
+	@printf "\nlint\n\tsort imports and format with ruff\n"
 	@printf "\ntcheck\n\tmake static type checks with mypy\n"
 	@printf "\ntests\n\tLaunch tests\n"
 	@printf "\nprepare\n\tLaunch tests and commit-checks\n"
@@ -30,7 +30,7 @@ install: .venv
 
 # requirements-build.txt pulls requirements-dev.txt (and that requirements.txt),
 # so the venv gets the tools every target below invokes as .venv/bin/<tool>:
-# black, isort, mypy, pytest, pre-commit, hatch. A venv built from
+# ruff, mypy, pytest, pre-commit, hatch. A venv built from
 # requirements.txt alone left all of them missing.
 # TORCH_REQUIREMENTS picks the torch build mypy resolves its stubs from
 # (roles/k8s_dgx/files/*.py and scripts/debughelper/*.py import torch, and torch
@@ -53,10 +53,10 @@ tests: .venv
 	$(VENV_BIN)/pytest
 
 lint: .venv
-	$(VENV_BIN)/black .
+	$(VENV_BIN)/ruff check --fix . && $(VENV_BIN)/ruff format .
 
 isort: .venv
-	$(VENV_BIN)/isort .
+	$(VENV_BIN)/ruff check --select I --fix .
 
 tcheck: .venv
 	$(VENV_BIN)/mypy .

@@ -132,10 +132,10 @@ before the defaults move, and a `--tags hermes` run with the old pin rolls the p
    Also check `plugin.yaml` / `__init__.py` in the same directory (the mount target depends on
    the layout).
 2. Byte-identical: only update the "synced to upstream tag" line in the patch header.
-3. Changed: 3-way merge (`git merge-file`) of the black-formatted old baseline, our file and
-   the black-formatted new baseline; re-apply conflicting `[PATCH-N]` sections by hand. Record
+3. Changed: 3-way merge (`git merge-file`) of the ruff-formatted old baseline, our file and
+   the ruff-formatted new baseline; re-apply conflicting `[PATCH-N]` sections by hand. Record
    what moved in the patch header.
-4. Verify: `black --check`, `ast.parse`, pyflakes, diff vs the new baseline shows only
+4. Verify: `ruff format --check`, `ast.parse`, pyflakes, diff vs the new baseline shows only
    `[PATCH-N]` sections. The patch must add no non-stdlib import beyond upstream's own.
 5. Build and push `xomoxcc/hermes-agent-tools:<tag>` with `repo_scripts/build-hermes-image.sh` before the
    rollout: the pods run `hermes.image`, so a tag missing there ends in ImagePullBackOff.

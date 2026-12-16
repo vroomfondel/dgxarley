@@ -333,7 +333,7 @@ Zusätzlich zwei billige Dauerchecks:
 * **Idempotenz-Test:** Runner zweimal laufen lassen, der zweite Lauf darf keine Datei mehr ändern
   (`diff -r` gegen den Zwischenstand leer) und muss für jeden Patch "already applied" loggen. Genau
   der Bug-Typ vom 2026-07-16, jetzt automatisch geprüft.
-* **Lint:** die Patch-Dateien liegen als echtes Python im Repo, also greifen `make lint` (black,
+* **Lint:** die Patch-Dateien liegen als echtes Python im Repo, also greifen `make lint` (ruff,
   line-length 120) und `make tcheck` künftig darauf. `_patchlib.py` bekommt Typannotationen,
   kein `from __future__ import annotations` (Python 3.14+).
 

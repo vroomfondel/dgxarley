@@ -10,9 +10,15 @@ repos:
 
   - repo: local
     hooks:
-      - id: black
-        name: black
-        entry: .venv/bin/black --diff --check .
+      - id: ruff-check
+        name: ruff check
+        entry: .venv/bin/ruff check .
+        language: system
+        pass_filenames: false
+        types: [ python ]
+      - id: ruff-format
+        name: ruff format
+        entry: .venv/bin/ruff format --diff .
         language: system
         pass_filenames: false
         types: [ python ]
