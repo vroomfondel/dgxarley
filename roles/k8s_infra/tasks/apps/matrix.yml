@@ -19,7 +19,7 @@
 # Design decisions:
 #   - server_name == the public ingress host (matrix.<base_domain>): no split
 #     between identity domain and server host, so NO .well-known delegation is
-#     needed and federation "just works" by connecting to matrix.<base>:443.
+#     needed. Federation is off (federation_domain_whitelist: []).
 #     User IDs are @user:matrix.<base_domain>.
 #   - Domain is split main.yml/vault: matrix.base_domain holds ONLY the dummy
 #     (example.eu) in group_vars/all/main + role defaults; the real one is in

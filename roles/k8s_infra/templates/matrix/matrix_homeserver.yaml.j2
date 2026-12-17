@@ -17,8 +17,12 @@ listeners:
     type: http
     x_forwarded: true
     resources:
-      - names: [client, federation]
+      # openid: token check for matrix-uvs (Jitsi), otherwise only part of "federation"
+      - names: [client, openid]
         compress: false
+
+# Empty list = federation off in both directions
+federation_domain_whitelist: []
 
 database:
   name: psycopg2
