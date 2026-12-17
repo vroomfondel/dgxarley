@@ -392,7 +392,7 @@ hermes:
 #           },
 #           gateway?: {         (hermes-gateway sidecar, serves email + matrix)
 #               cpu_limit?,     (default '500m')
-#               memory_limit?   (default '512Mi')
+#               memory_limit?   (default '1Gi')
 #           },
 #           replicas?           (default hermes_agent_replicas),
 #           enabled }

@@ -712,7 +712,7 @@ spec:
               memory: "128Mi"
             limits:
               cpu: "{{ (item.gateway | default({})).get('cpu_limit', '500m') }}"
-              memory: "{{ (item.gateway | default({})).get('memory_limit', '512Mi') }}"
+              memory: "{{ (item.gateway | default({})).get('memory_limit', '1Gi') }}"
           volumeMounts:
             - name: data
               mountPath: /opt/data

@@ -107,9 +107,9 @@ hermes_users:
       allowed_rooms:                   # rooms the bot responds in (list or comma string)
         - "!roomid:example.org"
       home_room: "!roomid:example.org" # room for cron/notification delivery
-    gateway:                           # hermes-gateway sidecar (email + matrix); omit → 500m / 512Mi
+    gateway:                           # hermes-gateway sidecar (email + matrix); omit → 500m / 1Gi
       cpu_limit: "500m"
-      memory_limit: "512Mi"
+      memory_limit: "1Gi"
     # The USER's own mailboxes for the himalaya CLI ($HIMALAYA_CONFIG); never the agent mailbox above (email:).
     # On when accounts is non-empty, independent of email.enabled. Schema: roles/k8s_infra/defaults/main/hermes.yml.
     himalaya:                          # omit block to skip
