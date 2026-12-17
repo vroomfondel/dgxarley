@@ -22,3 +22,6 @@ podman_apt_purge: true
 # new config, (3) a Burstable consumer pod with a memory request — the
 # sglang_shard Job sets sglang_shard_memory_request for exactly this.
 k3s_node_swap_enabled: false
+
+# mlx5_core (QSFP) hard-depends on tls and does not load with the block.
+ktls_module_blocked: false

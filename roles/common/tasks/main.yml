@@ -194,6 +194,11 @@
     - mptcp
   when: mptcp_sysctls | default({}) | length > 0
 
+- name: block the kTLS module (CVE-2026-145930)
+  import_tasks: ktls_block.yml
+  tags:
+    - ktls_block
+
 - name: disable USB autosuspend (GRUB + udev)
   tags:
     - usb_autosuspend

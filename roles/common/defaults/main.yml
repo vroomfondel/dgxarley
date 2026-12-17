@@ -142,6 +142,10 @@ mptcp_sysctls:
   net.mptcp.enabled: 0
   net.ipv4.tcp_migrate_req: 0
 
+# true blocks the tls kernel module via modprobe.d (CVE-2026-145930, fixed in 6.12.122 / 6.18.68 / 7.3.9), false removes the block.
+# mlx5_core hard-depends on tls and does not load with the block (measured on a GB10 2026-12-17).
+ktls_module_blocked: true
+
 # iptables.sh: raw/PREROUTING drop of IPv4 TCP carrying IP options (CVE-2026-98432, Red Hat mitigation)
 iptables_drop_tcp_ip_options: true
 

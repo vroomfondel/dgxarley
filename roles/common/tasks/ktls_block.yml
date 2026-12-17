@@ -1,0 +1,45 @@
+---
+# file: roles/common/tasks/ktls_block.yml
+#
+# CVE-2026-145930 (Dirty Wrap): `blacklist` only blocks aliases, request_module("tls") needs an install rule.
+
+- name: check whether mlx5_core is loaded
+  ansible.builtin.stat:
+    path: /sys/module/mlx5_core
+  register: ktls_mlx5_stat
+  when: ktls_module_blocked | bool
+
+- name: refuse the tls block on hosts with mlx5_core
+  ansible.builtin.assert:
+    that:
+      - not ktls_mlx5_stat.stat.exists
+    fail_msg: "mlx5_core depends on tls: the block keeps the driver from loading, set ktls_module_blocked: false"
+  when: ktls_module_blocked | bool
+
+- name: block loading of the tls module
+  ansible.builtin.copy:
+    content: "install tls /bin/false\n"
+    dest: /etc/modprobe.d/dirtywrap.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: ktls_module_blocked | bool
+
+- name: allow loading of the tls module
+  ansible.builtin.file:
+    path: /etc/modprobe.d/dirtywrap.conf
+    state: absent
+  when: not (ktls_module_blocked | bool)
+
+- name: check whether the tls module is loaded
+  ansible.builtin.stat:
+    path: /sys/module/tls
+  register: ktls_module_stat
+  when: ktls_module_blocked | bool
+
+- name: unload the tls module
+  ansible.builtin.command: rmmod tls
+  changed_when: true
+  when:
+    - ktls_module_blocked | bool
+    - ktls_module_stat.stat.exists
