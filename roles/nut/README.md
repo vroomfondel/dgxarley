@@ -18,7 +18,7 @@ Conditional on `wantsnut: true` in the host inventory.
 ### NUT server (`nut-server`, `nut-driver`, `nut-monitor`)
 
 - Installs `nut`, `nut-client`, `nut-server` packages
-- Deploys udev rule to unbind the kernel USB HID driver from the UPS device, allowing NUT's `blazer_usb` driver to take over
+- Deploys udev rule to unbind the kernel USB HID driver from the UPS device, allowing NUT's `nutdrv_qx` driver to take over
 - Configures NUT in `netserver` mode (listens on `0.0.0.0:3493`) so remote clients (nut-exporter in K8s) can query UPS status
 - Deploys all NUT config files from templates: `nut.conf`, `ups.conf`, `upsd.conf`, `upsd.users`, `upsmon.conf`
 - Configures two upsd users: `admin` (full access) and `monuser` (read-only, used by nut-exporter)
@@ -28,10 +28,10 @@ Conditional on `wantsnut: true` in the host inventory.
 
 Default configuration targets a Green Cell UPS 600W (Megatec protocol, USB VID `0001` / PID `0000`):
 
-- Uses `blazer_usb` driver with `langid_fix` for USB communication
+- Uses the `nutdrv_qx` driver (subdriver and protocol auto-detected, no `langid_fix` needed)
 - Battery voltage thresholds calibrated for 2 batteries in series (27.6V full / 21.0V empty)
 - Runtime calibration (`runtimecal`) estimates runtime from 2x12V/7Ah batteries
-- Overrides `device.mfr`, `device.model`, and `ups.realpower.nominal` (not provided by `blazer_usb` with `novendor`)
+- Overrides `device.mfr`, `device.model`, and `ups.realpower.nominal` (not provided by `nutdrv_qx` with `novendor`)
 
 ### Cluster shutdown script
 
@@ -60,12 +60,12 @@ A Grafana dashboard ([ID 19308](https://grafana.com/grafana/dashboards/19308)) i
 | Variable                   | Default               | Purpose                                                                         |
 |----------------------------|-----------------------|---------------------------------------------------------------------------------|
 | `nut_ups_name`             | `greencell`           | UPS identifier in NUT                                                           |
-| `nut_ups_driver`           | `blazer_usb`          | NUT driver for Megatec protocol                                                 |
+| `nut_ups_driver`           | `nutdrv_qx`           | NUT driver for Megatec protocol                                                 |
 | `nut_ups_port`             | `auto`                | USB port auto-detection                                                         |
 | `nut_ups_desc`             | `Green Cell UPS 600W` | Human-readable description                                                      |
 | `nut_ups_vendorid`         | `0001`                | USB vendor ID                                                                   |
 | `nut_ups_productid`        | `0000`                | USB product ID                                                                  |
-| `nut_ups_extra_options`    | *(see defaults)*      | Driver-specific options (langid_fix, voltage thresholds, runtimecal, overrides) |
+| `nut_ups_extra_options`    | *(see defaults)*      | Driver-specific options (voltage thresholds, runtimecal, overrides)             |
 | `nut_mode`                 | `netserver`           | NUT operating mode                                                              |
 | `nut_listen_address`       | `0.0.0.0`             | upsd listen address                                                             |
 | `nut_listen_port`          | `3493`                | upsd listen port                                                                |

@@ -6,9 +6,9 @@
 # Specs:   1000VA / 600W, Line-Interactive AVR, modified sine
 # Battery: 2×12V/7Ah AGM in series → 24V nominal, 168Wh
 # USB:     MEC/MEC0003, vendor:product 0001:0000 (Megatec/Q1 protocol)
-# Driver:  blazer_usb (ignores "port" — uses libusb with vendorid/productid/busport)
+# Driver:  nutdrv_qx (ignores "port" — uses libusb with vendorid/productid/busport; subdriver + protocol auto-detected)
 # nut_ups_name — defined in group_vars/all/main/nut.yml (shared with k8s_infra)
-nut_ups_driver: "blazer_usb"
+nut_ups_driver: "nutdrv_qx"
 nut_ups_port: "auto"
 nut_ups_desc: "Green Cell UPS 1000VA 600W"
 nut_ups_vendorid: "0001"
@@ -16,7 +16,6 @@ nut_ups_productid: "0000"
 # busport = site-specific USB topology → real value in group_vars/all/vault/nut.sops.yml
 # (nut_ups_bus stays undefined here — the template only emits "bus =" if it is defined)
 nut_ups_busport: "001"              # DUMMY — see vault (nut-scanner -U → busport)
-# langid_fix: required for Green Cell USB communication
 # norating/novendor: suppress garbage USB queries, use overrides instead
 # Voltage thresholds for 2×12V AGM in series:
 #   high = 2×13.8V = 27.6V (fully charged)
@@ -26,7 +25,6 @@ nut_ups_busport: "001"              # DUMMY — see vault (nut-scanner -U → bu
 #   168Wh @ 300W half → ~1200s (85% inverter eff, Peukert losses)
 #   Tune after a real battery discharge test.
 nut_ups_extra_options:
-  - "langid_fix = 0x409"
   - "norating"
   - "novendor"
   - "default.battery.voltage.high = 27.6"
@@ -43,7 +41,7 @@ nut_ups_extra_options:
 # USB:     identical to primary (MEC/MEC0003, 0001:0000) — distinguished by busport
 # Determine busport: nut-scanner -U → busport field
 # nut_ups_secondary_name — defined in group_vars/all/main/nut.yml (shared with k8s_infra)
-nut_ups_secondary_driver: "blazer_usb"
+nut_ups_secondary_driver: "nutdrv_qx"
 nut_ups_secondary_port: "auto"
 # bus/busport = site-specific USB topology → real values in group_vars/all/vault/nut.sops.yml
 nut_ups_secondary_bus: "001"        # DUMMY — see vault
@@ -57,7 +55,6 @@ nut_ups_secondary_productid: "0000"
 #   216Wh @  600W half → ~780s (vs 1200s @ 300W for 7Ah)
 #   Tune after a real battery discharge test.
 nut_ups_secondary_extra_options:
-  - "langid_fix = 0x409"
   - "norating"
   - "novendor"
   - "default.battery.voltage.high = 27.6"
