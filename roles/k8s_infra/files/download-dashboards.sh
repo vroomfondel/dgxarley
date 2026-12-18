@@ -145,6 +145,9 @@ done
 #   can display the mfr/model Prometheus label as a field value. Values come
 #   from NUT overrides (override.device.mfr/model in ups.conf).
 # - Beeper: remove misleading noValue="0" default
+# - Status Change: one query per flag with value mappings (text + color),
+#   extra rows for RB/OVER/BYPASS, ups selector; header tiles re-spaced so
+#   Status/Beeper get 3 columns.
 # - Power/Runtime/realpower.nominal all work natively via NUT config.
 # - ups template variable: enable includeAll + multi for "All" dropdown option
 # - Query selectors: ups="$ups" → ups=~"$ups" for multi-value/All regex matching
@@ -163,8 +166,38 @@ raw nut-ups-19308.json "https://grafana.com/api/dashboards/19308/revisions/lates
         | .options.textMode = "value"
       elif .title == "Status" then
         .targets[0].legendFormat = "{{ups}}: {{flag}}"
+        | .gridPos += {"w": 3, "x": 0}
       elif .title == "Beeper Status" then
         .fieldConfig.defaults |= del(.noValue)
+        | .gridPos += {"w": 3, "x": 3}
+      elif .title == "Input Voltage" then .gridPos += {"w": 3, "x": 6}
+      elif .title == "Charge" then .gridPos += {"x": 9}
+      elif .title == "Load" then .gridPos += {"x": 13}
+      elif .title == "Runtime" then .gridPos += {"x": 17}
+      elif .title == "Power" then .gridPos += {"w": 3, "x": 21}
+      elif .title == "Status Change" then
+        .targets = ([
+          ["OL", "Online"], ["OB", "On Battery"], ["LB", "Low Battery"],
+          ["RB", "Replace Battery"], ["OVER", "Overload"], ["BYPASS", "Bypass"]
+        ] | to_entries | map({
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "editorMode": "code", "range": true,
+          "refId": ("ABCDEF"[.key:.key+1]),
+          "expr": "network_ups_tools_ups_status{ups=~\"$ups\", flag=\"\(.value[0])\"}",
+          "legendFormat": "{{ups}}: \(.value[1])"
+        }))
+        | .options.showValue = "auto"
+        | .fieldConfig.defaults.color = {"mode": "fixed", "fixedColor": "green"}
+        | .fieldConfig.defaults.thresholds.steps = [{"color": "green", "value": null}]
+        | .fieldConfig.defaults.mappings = [{"type": "value", "options": {
+            "0": {"text": "nein", "color": "green", "index": 0},
+            "1": {"text": "ja", "color": "red", "index": 1}}}]
+        | .fieldConfig.overrides = [{
+            "matcher": {"id": "byRegexp", "options": "/: Online$/"},
+            "properties": [{"id": "mappings", "value": [{"type": "value", "options": {
+              "0": {"text": "Netz weg", "color": "red", "index": 0},
+              "1": {"text": "Netz ok", "color": "green", "index": 1}}}]}]
+          }]
       else . end
     )
     | .templating.list |= map(
