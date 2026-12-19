@@ -1,0 +1,851 @@
+nr	sha	class	group	in_stable_tag	subject
+1	af3088c73d64d556c63971d881becbd9c2797a1e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [debian] Initial debian and ubuntu directories
+2	e924b569c1a1fcf2c5e8ec9833ce75e77251df67	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Add support for ubuntu/ dir
+3	096580614357fdaa50a032d2ed69bdbac1584770	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) add support for installed header files to ubuntu directory
+4	dd259f70887fbd79743015f9e50e21c386559221	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) version: Implement version_signature proc file.
+5	d1a87f938bc29a8e0e694d7ed7d0c4b46dda72ed	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) cdrom -- default to not locking the tray when in use
+6	7f6d446b9e9452ef9214dd1843f3e916d329d4bf	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) tools/hv: add basic manual pages
+7	184b568f630cbd752a5d040d789f3a5c537cb0d5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) tools/hv/lsvmbus -- add manual page
+8	cf20888a0af4f636358e4d4b5bfc19ae238678bb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) kconfig: in debug mode some 0 length message prints occur
+9	087654ca70b767ec544c09398e0bf7648dd09610	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) rds_ib_send() -- prevent local pings triggering BUG_ON()
+10	ecdd4841bbaff59eec05ca8cd8707d62b1f05ff0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Revert "VFS: don't do protected {sym,hard}links by default"
+11	0bc30f9e0b7565f503c9b2d29f9a275214c9d3c9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Input: Cypress PS/2 Trackpad simulated multitouch
+12	deab9063957f1f20f091a951277c475d23cb3af2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) add compat_uts_machine= kernel command line override
+13	81f5f09a2399f2c56cb5feea2f20f0d51914157a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) cgroup: Add documentation for cgroup namespaces
+14	f0b40c2cb486fb76ab6ccfd4bd6720552dd0ebb2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) KEYS: Support for inserting a certificate into x86 bzImage
+15	c16371843af18db9069b2c15e1f565edff6e7961	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) hv: Supply vendor ID and package ABI
+16	149f929218bb504be777f467616acb986e02e21d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Makefile: replace rsync with tar
+17	5182c51b76fcf81a51830547523a8ca1fbd73094	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) do not remove debian directory by 'make mrproper'
+18	b58d448a9e197217b9fe05cfc15d11076075c383	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) export some symbols for powerpc
+19	6519a2a9764246f1a9b187377dfcf2d7d29a631a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Add vmlinux.strip to BOOT_TARGETS1
+20	7b14184bbc4704e26b88734c38588705ba9e67d8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: add a sysctl to disable unprivileged user namespace unsharing
+21	e187fdf10105295613196bbd317c47974bb122ef	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Dump stack when X.509 certificates cannot be loaded
+22	fe12d5918ad264c1349b03d209fb908f1d13e45c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Clear Linux: i8042: decrease debug message level to info
+23	2bfbb924b0dcf1efc2cb2f8680dbd76b8b1aa5aa	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Clear Linux: ksm-wakeups
+24	f57e80e11fe85811f32def50885abe2dc65cc5a5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Clear Linux: Initialize ata before graphics
+25	0194e20d31bad563e8e9750c03d371420beb37fd	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Clear Linux: init: do_mounts: recreate /dev/root
+26	96afdb1618a1886331ee664a6a61456874a11d32	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ima: Downgrade error to warning
+27	7208acc36a70739d35fafa912927ddf20488ca3c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: tools -- add ability to disable libbfd
+28	14830b22c62cdca0f1a49fbbdc872dfc5599c512	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: mwifiex: Switch WiFi LED state according to the device status
+29	e3b7bddaaf5b2d37f729c502a6a7c8eed06c94d6	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Bluetooth: Support for LED on Edge Gateways
+30	46d85a1b92893b28d6bd15ed96700c25cb7c7db4	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: binder: turn into module
+31	d1ce41fde98317b09e46321552986430d50d9f95	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: binder: give binder_alloc its own debug mask file
+32	5f4ff70667804b5732b1af027f7ff04f393d7869	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests: net: replace AF_MAX with INT_MAX in socket.c
+33	27a0430b034f33535f3173bc09f8d5bf1ef74338	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests/ftrace: Fix tab expansion in trace_marker snapshot trigger test
+34	7bb3380cab7fb9826d5a1e26301dd7362641e782	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: prevent a glibc test failure when looking for obsolete types on headers
+35	46554a7028a73a139ebd5ae419c13b00439c26a3	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: integrity: downgrade error to warning
+36	aaf1afb7a2a88848e216a9c1761bdcf379ecd1d1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: usbip: add -Wno-address-of-packed-member to EXTRA_CFLAGS
+37	d013557d906e4ef4304bef3c49ed872027eadea2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests/powerpc/ptrace: fix build failure
+38	5f264972ded7016896f52cec3299f4bf08b8ada8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: powerpc/vio: drop bus_type from parent device
+39	fd6c3f329860e8a402beedf05fdb8948623d0457	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: net: ena: fix too long default tx interrupt moderation interval
+40	48297cfa47471704eb3ae4ea4cb879c372fcffc2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Input: i8042 - fix the selftest retry logic
+41	e9ab228b73b543fb6660d5e76cdcf20773e28c13	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: kselftest/runner: avoid using timeout if timeout is disabled
+42	8e00655e7b3093495688b4c9c201146f6ff82230	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests/net -- disable timeout
+43	016232bf2c5f5dbfa98832bab119abf6911211a0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: security,perf: Allow further restriction of perf_event_open
+44	5206abfabc39511bb9be867f8b939d42e5d92fc2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apply a workaround to re-enable CONFIG_CRYPTO_AEGIS128_SIMD
+45	fe705ad993c40ff60da0c10edd14b58aa4fc454f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Add ubuntu-host module
+46	fc290c9e304385bf110ff26b74181dec0dbb4001	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests: memory-hotplug: bump timeout to 10min
+47	6b8e1398d85db030bfd53bd309b339f352a9a78d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Input: i8042 - add dmi quirk
+48	131b61c35440c6f1905867f78b3c632d0bd9c0f1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) Add efi_status_to_str() and rework efi_status_to_err().
+49	68dac4b404e9499754c5bce669c1089ca4b1b267	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) Make get_cert_list() use efi_status_to_str() to print error messages.
+50	1101e8711109d4cc9f3ed0c121a3ed0463f1e7c8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) security: lockdown: expose a hook to lock the kernel down
+51	dcaac4117d4487995f3dcabef643c77f7c499d52	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) efi: Add an EFI_SECURE_BOOT flag to indicate secure boot mode
+52	559a41f330a9da933dcbb22f4f8d068ac7e1229c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) efi: Lock down the kernel if booted in secure boot mode
+53	2783862c117e21b7ee6c13f39a25c64d72547e0f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) s390: Lock down the kernel when the IPL secure flag is set
+54	e3b34f27dcad0495f558b284d236dec2254dc003	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) KEYS: Make use of platform keyring for module signature verify
+55	8085cb58de8f58599a6dfb7cfb9faaa551bda5e1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) arm64: Allow locking down the kernel under EFI secure boot
+56	980ae5b99a3ff25f971b6b66a32b33112fb33a89	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) security: lockdown: Make CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT more generic
+57	20fd57a944d134e0bd92a36e22717ce41c8880b2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) powerpc: lock down kernel in secure boot mode
+58	f8e06f84b30449b9395368876ffa57f4d5aee216	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) security: use default hook return value
+59	b7cb6d691575c5a34a076b7ad736f9a97518a2a8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) efi,lockdown: fix kernel lockdown on Secure Boot
+60	7a2f69c7ebf8ba2393a8f30220b4d948561f16bf	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (lockdown) efi: Fix swapped arguments to bsearch() in efi_status_to_*()
+61	d59ce7384f62ffce7278fa6002f388369e57a103	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: integrity: Load mokx certs from the EFI MOK config table
+62	1cc548b6f2a2c88ee4d49bea28919cd315c950d7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: integrity: add informational messages when revoking certs
+63	b969136074ec6f5cb9e80701cae0bbf94ba822a5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iwlwifi: add new pci id for 6235
+64	315b6fb99ad4dd7cd20c674d1972dd895e2f6fe8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests: seccomp: bump up timeout to 5min
+65	46c898171ba6111e3113e9667e4021c47d151116	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "net/tls(TLS_SW): Add selftest for 'chunked' sendfile test"
+66	5849dc2d279da6ec7397fba4d9f7a28427339c64	generic-ubuntu	ubuntu-sauce	no	UBUNTU: ODM: hwmon: add driver for AAEON devices
+67	915d04ac6d4ce05709fb625d8537355766b1c1e8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: ODM: leds: add driver for AAEON devices
+68	98ec15b29cca7dab9b38db0502b1b44dfd39b1fb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: ODM: gpio: add driver for AAEON devices
+69	51566f8356d08407ec876113e1b36ec7a230b3d5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: ODM: mfd: Add support for IO functions of AAEON devices
+70	bb5ff8a60db62f05468dcf9a3df1d46e901038b9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: ODM: mfd: Check AAEON BFPI version before adding device
+71	0d34927598450e697a42f07b312b2ccbd33b4dcc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ACPICA: avoid accessing operands out-of-bounds
+72	c55779d4528023222b725c06bb87391725973f47	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: allow to use __wake_up_pollfree() from GPL modules
+73	7a403b64aabe01293682c4487e66b2c286e0b404	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iommu: intel-ipu: use IOMMU passthrough mode for Intel IPUs
+74	08f5f9c4a8fb353a7e4ad27abec6bc5f9f75a629	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Add selective signing of staging modules
+75	ae28e6aaf20c4482adf0c193d82ea5a9dd2dc2b0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: net: phy: marvell: Skip setting LED on Dell EMC board
+76	01841e86320241809b394511721976f62830044f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "rfkill: make new event layout opt-in"
+77	5cc1f8e8ca8e0096132bd9aaca50daba97f1c14a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Switch to using debian/scripts/sign-module
+78	73ba2d2f8f4212167a1df0eb44d257c0fa83cc8f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igc: wait for the MAC copy when enabled MAC passthrough
+79	f053cfef7bc23bd7afa1479de9b9f363774ffb93	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: uapi: Fixup strace compile error
+80	8a39e1916aab702786d0974adc30e3c63ccf0a0b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iommu: intel-ipu: use IOMMU passthrough mode for Intel IPUs on Raptor Lake
+81	625fcd86cbb70f3c6676ed2957e3bbb66e4bf423	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: input: i8042: fix section mismatch warning
+82	add29a90fa62a6b0b67ebadd9eddc9f10e24b92a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftest: rtcpie: Force passing unreliable subtest
+83	bcc87b2a2b861655c022a73361eb5656ab38782a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: PCI: vmd: guard device addition and removal
+84	4bfc9d2ba93aa4f7de32d8c9a55d425d578b5652	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: overlayfs: default to userxattr when mounted from non initial user namespace
+85	644fa58d6e430318f1cd67f6d3445f0b3feb289b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: rbd: bump RBD_MAX_PARENT_CHAIN_LEN to 128
+86	5577adeac0358e71b7820acbce1d8b6237682d37	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ceph: move mdsmap.h to fs/ceph/
+87	909b3595b7f77ac73eb4fd79c6ccd18d124327e2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iommu: intel-ipu: use IOMMU passthrough mode for Intel IPUs on Meteor Lake
+88	9711a32a31e4a47c6fd51a0659de873c86ee7c66	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: objtool: make objtool SLS validation fatal when building with CONFIG_SLS=y
+89	e495e68af8e29bc6a0b677b8a34aa93f6dba89fa	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: objtool: make objtool RETPOLINE validation fatal when building with CONFIG_RETPOLINE=y
+90	c980cc27b99149e8d6598085ee49e612e783e677	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) Enable fips mode by default, in FIPS kernels only
+91	f042210c3ae176539280b04b71da817cd8a7f06c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: nvme-tcp: Do not terminate commands when in RESETTING
+92	44c7c28750b88fc8baac5fa5b235226dbf692d27	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: nvme-tcp: make 'err_work' a delayed work
+93	da7c671f9dd67b716a92b965464823b28c2380ab	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: nvme-tcp: delay error recovery until the next KATO interval
+94	b79fbce52e485f218deddb40d2300576a55ca74b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: nvme-tcp: add recovery_delay to sysfs
+95	84c96b47cde5ef462defc9fa3378cb1f8c143dfc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iommu/intel: disable DMAR for SKL integrated gfx
+96	ee0bdff32c75da7e3b6ef0fb51734d71f539c66d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: PCI: ASPM: Allow OS to configure ASPM where BIOS is incapable of
+97	7507a6ab507f93d1d57f24306a562bf749624429	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: PCI: vmd: Let OS control ASPM for devices under VMD domain
+98	df596ba319db954967bb9b9885160d243c12d055	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: dt-bindings: Document SC8280XP/SM8350 Venus
+99	e5f5c5b493fcab74ac38799cfacc13eb2f5b4b1c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: venus: core: Remove trailing commas from of match entries
+100	3c50d52cb9869e02b7cdbb751a2dba41e4bfddf4	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: venus: hfi_venus: Support only updating certain bits with presets
+101	fc942066cd2121ff7e2e4ead47e420cfefd4cb7e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: platform: venus: Add optional LLCC path
+102	c979bc27cadb383f3afe9f5a3e1f9aef63b8780d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: venus: core: Add SM8350 resource struct
+103	93d66b876e6ae98c6bd308d8c4509248da2bf65b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: venus: core: Add SC8280XP resource struct
+104	75c095b9ef7bf71e3f02d4f91d5dc3454b0b3e9c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: phy: qcom-edp: drop regulator loads
+105	c95c999a4bad063cda85a5fd056d77b8099d625b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: rust: Fix rustc source path for the new rustc packaging
+106	439d23d418e34ec743540229c5d1f868925abb3d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: fan: tunnel multiple mapping mode (v3)
+107	90abc1b466ae86d24c998a4823d3da5799ff3db7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: fan: add VXLAN implementation
+108	941477c9a9b7fa98edd5fe371af0b891402e669e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: iommu/intel: disable DMAR for KBL and CML integrated gfx
+109	923b1b48daf97804c40cceed4b3eeec2b7e1c9c4	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: platform: Add bindings for Lenovo Yoga Slim 7x EC
+110	0e48b6e419336439721b2f3d16d7035f2ea93011	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: platform: arm64: Add driver for Lenovo Yoga Slim 7x's EC
+111	65f28d0040bb56914264c9fc9c4e4b99c84f3960	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM on Acer Swift 14 models
+112	54d770601bbeb7ea0f8f8ea53a517a0d09466ef0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: hack: efi/libstub: mitigate t14s exit_boot_services() failure
+113	737ffd88e2c90ace3ff42c261618716312c5647c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "usb: typec: ps883x: fix missing accessibility check"
+114	d1f6042074b0ea68c2123f7d91ba894988925dad	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: hack: efi/libstub: enable t14s boot failure hack only on arm64
+115	1d8b09971b0e12434b663a0a9d055fe48f0141bb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: i2c: i801: Do not instantiate spd5118 under SPD Write Disable
+116	d2cd0bf8dbfe8c9cb3ca32e44a92765a55012ed6	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: perf/core: Allow CAP_PERFMON for paranoid level 4
+117	93c2f7d3de9c26b354ae56146b9a40a162b80867	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: r8169: enable ASPM on all new Dell platforms
+118	e57ce4b86ef0ab4c20a66bfd9548a688080d1d84	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: r8169: Add more Dell platforms to enable ASPM
+119	88c8b02a288aa2ae20e7290f75be8ede28cb4d72	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ubuntu/igh-ecat: Import IgH EtherCAT master
+120	a59b936ccf7dfaac4508874744457a790081a64d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igh-ecat: Plug IgH EtherCAT master into Kbuild
+121	0a3780a1ec149b176478ad67e41fa4f8ee10a136	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igh-ecat: Fix build failure with kernel 6.19
+122	9c9f1be4f3eb60940cace24d1081823dd8a615b7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Change RISC-V target to RVA23 (riscv64a23-unknown-linux-gnu)
+123	021acc1a9f3b41994630d82583e8fc6ad515218a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ACPI: respect items already in honor_dep before skipping
+124	2e348d2c2624d242d93c0d309855aa521240238c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: r8169: add quirk for RTL8116af SerDes
+125	e1bcb728e760ac309a6761dd2c3d4e48fe383202	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: selftests/net: increase socat timeout in gre_gso.sh
+126	3c54789c122937445977ba4457a0c5366105cf31	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915/xelpdp/tc: Convert TCSS power check WARN to a debug message
+127	2fabb87bb60340ca98bd8ca78e9c72353cbacf56	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915/lnl+/tc: Fix false disconnect of active DP-alt TC port during long HPD pulse
+128	509a5a776b10e6a7de2baa203ebfa3737a58b5ca	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: USB: hub: call ACPI _PRR reset during port power-cycle on enumeration failure
+129	02d5ec07dca0b993a9cf6fe2e1163c45cc70d9c9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dma-buf: set SB_I_NOEXEC and SB_I_NODEV on dmabuf filesystem
+130	8efeec25a37e232d880e50d15fbbc61b50f8ab43	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: thunderbolt: Fix PCIe device enumeration with delayed rescan
+131	3d9d9b73bf52a7044dd0d98efebf44c15d41b5dc	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.1.0-0.0
+132	ba8aa274fe8c6f9b3fc061a0ffee380d21c982e9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+133	3c69940e34ca9f40f2da73043c11e46dd9e9813b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Update Changes.md after v7.1-rc4 rebase
+134	c982c26ac5d7f6caaeb1147c92fb71354698ca8c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [packaging] Install gdb scripts again
+135	079eed1514c9775b17715a33eb7e260cf9d4bb6c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.1-rc5 rebase
+136	bc3fb0f379f4695c1bb81b53836638604b9db48d	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Enable CONFIG_GPIB for amd64
+137	ccb824107203b74e96ad52ab8c230295a5c35454	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove dead debian.master/rules.d/x32.mk
+138	037908927454bf08be9921d7227572901785ff05	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove orphaned debian/v4l2loopback-modules.ignore
+139	dcfa5c0360ba1a877b319a823a7197f5baa3c20f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove orphaned debian/zfs-modules.ignore
+140	88d46d5a20e2049348a99aa878438ce495fd5b91	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove deprecated linux-doc transitional stub
+141	ec0696ac5d8ad66927894698d871aa6a3086d75e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove dead comment referencing gcc-4.7 in control.stub.in
+142	445a4c6a22323a14525cba988486c879948e86da	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove dead comment in ppc64el.mk
+143	07ed1b39a25c3b7c6e32624b8e2225d037c3fd9f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Remove stale legacy code
+144	46e1a2da83e26134c04d12a3a5af98c01647360f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] rules: Drop an obsolete check for do_zstd_ko
+145	9ba41b3b917ab0b68314466f9fe86968b2acc4f5	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+146	3a382a22b5e2e85a666bc921f947167368d29b9e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] toolchain version update
+147	d659b1b3ea3b1691385f01be4966fc1f70f4298b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+148	591019b79c00b89413a874b3a2d9c5676402b5d2	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update Ubuntu.md
+149	c9d334b6cd0fe7783f78af71f184c8300da147c9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.1.0-1.1
+150	c460283d99f34dc964ba642df383970c32313ac9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] disable CONFIG_SECURITY_APPARMOR_RESTRICT_USERNS
+151	8fe4debb5ac3cf553f7a4c480f967b38c1dac4ee	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Fix cross-builds
+152	5b175e3f8b7a0265fbacc2f486af62c1294d26b5	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+153	36f419a7fe232e6cf16a7f595155a25f20126422	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: ipu-bridge: Add DMI quirk for new Dell XPS laptops with upside down sensors
+154	7909ec7459b89472b30854940d36586065c7679f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: ipu-bridge: Add DMI quirk for Dell 14 laptops with upside down sensors
+155	6a678509c444018bf371d849e9a5d0cfce23f5dc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: ipu-bridge: correct platform handling for DELL Pro 14 Premium PA14260
+156	e516c0952ffc8c59eb738db56c5cc10fe8614767	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+157	619e584f6fc610258bef498d990bc8fed0566533	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.1 rebase
+158	63eb470058d0e424e0c83f3fe47fa25ad38a6c2c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.1.0-5.5
+159	492fb244c459fdd4a234fe10e97261af6984a27c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Update Changes.md after v7.2-rc1 rebase
+160	b2d263fa7ba786cbc0468ead98cd1e640b044b06	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+161	be316b8c180407d183c2b39f3386e6da339ae54f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.2-rc1 rebase
+162	44f99eeed9757f74b0753ffb4c41eed58dd2d55c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: thunderbolt: fixup move of pci_device out of tb_nhi
+163	48ada9db1c66874afbd62a4eeb85430fbb05af5a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] integrate SBOM generation into the build
+164	ca0c870fad75def7fb5ed7d6035a1c42a6e45a2b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: fixup s/strncpy/strscpy/ in compat_uts_machine= kernel command line override
+165	c011925147dd9c4d7db07e1f9a524cc56dd519c4	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igh-ecat: replace strncpy with strscpy
+166	930b314a5ee8a6510adcd3a94ff381d3ca393362	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igh-ecat: replace strncpy with strscpy
+167	c6e19cb37af0ed5ab61567e0901efd15a74d56ea	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: igh-ecat: replace strncpy with strscpy
+168	e10accb233d6be63767dbcd80a1fecf5b8fb9424	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: venus: core: guard SC8280XP/SM8350 resources behind !IRIS
+169	2d337b06e439a573f1701be38467a11931a7039f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+170	4aeb9a5e305e9bd230a7c17402a0bb3287c3534c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+171	34fe8f47bf929f633eac2a915e1207a305e0f711	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update annotations scripts
+172	f6fafe3d83efbf71c8f9dd4527e31a382bbe6387	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.2.0-0.0
+173	3e54d9b7d6b6b55f899d263cfdf7e06f956d93f5	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+174	95544872087fc08a953f9361f765a217e2391ab4	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+175	1ad460aa02bb5e4bfb5c551e62d76380bfb5e899	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after rebase to v7.2-rc3
+176	04d4ac2c48b0b66ac9dba30a028490547dfd1577	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+177	7f93d4a13af9042cc7a1d42741aa7146c968bfc1	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.2.0-1.1
+178	d77cc3c1474c7125783a1da3a7e3e4a2f6ffa14f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Changes.md: dropping reboot=pci quirks for sandy bridge hw
+179	319d2d835f0f175f355d2b9488d042e1b3fd3291	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+180	f500c6c7c5905cb48ff4a8914743f806f967f249	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after rebase to v7.2-rc4
+181	aadd6efcda29db0c56e321907cc72f41943256e7	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+182	a220431a1710cd2eb584b4fd43d828d242aad7fd	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.2.0-2.2
+183	b140f86e4653418d68d9f0d2aef1f22d97815a61	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Drop DEP-8 tests from kernel source
+184	8feacff4d68be5035b851f0587f2d4bd60bd0786	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+185	882a21905110e526c97a081a64ed9749427b6e5e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after rebase to v7.2-rc6
+186	e29269a78384807742fbe704a2dec8dd5b519518	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] disable CONFIG_SECURITY_APPARMOR_RESTRICT_USERNS
+187	a4ab3e428c776c76f5e9c6f16069ac06825c1bb3	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+188	9209b722248d3baf1c95ec82d8075e612680596a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] toolchain version update
+189	cb761410ccd40cd300ae2858e870adf3cf48e902	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.2.0-4.4
+190	fb43b97819bdfdb04bd6bedd3f85c0ba61e50cdc	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release, rename to linux
+191	fc1fd95d64728850fcbda1c174fe13b1dee5c8fb	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+192	c2a18464d87f4d0570cbe26a77511de676c4c6b0	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] toolchain version update
+193	c778c4366fa8ba7cff4a2934b6a8568be5458a85	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.2.0-5.5
+194	0c7dfcb6a890c23e6f83d1c528f7e5cad78aa27f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Update Changes.md after v7.3 rebase
+195	6c0f0156cbb3ec3f8fc30e0f147e5668019ece2a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+196	a3184037e8c016c5cf8470740cd576c850e031ee	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+197	d7674999fde56d264b8c2b211898f943738171a9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.3 rebase
+198	fff55d506945b3871d872804e26ccccae7226907	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] enable new v7.3 drivers as modules
+199	6af01201a0863594939cf73b310b483816b29660	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] new feature options for v7.3
+200	ac5cb6342213fc3ef09f4c6c412b97562b0180af	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] debian.master/dkms-versions -- remove dkms-versions (main/d2026.08.19)
+201	ee0fab14d70b048f24851e9e6d5886612c92988f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.3.0-0.0
+202	98e8a5bf960a1a438c9caac2c0b6ca70db182ef1	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Changes.md: record the three SAUCE patches dropped after v7.3
+203	0bdf6985f43cff9fba70d149e6cf4792bbeab3d0	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+204	d14663572673955c7494c9c66498286966f19bb6	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.3.0-1.1
+205	a1a6af0bc7315ca2f56338770feb127d848f7a4c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+206	2b41f1ab86ff728ea069c7131736b2bb86b74b76	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.3-rc1 rebase
+207	d1e2b07f71995d75af67d73a016817746890aa17	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Enable RTC_DRV_RZN1 as a module on arm64
+208	8c5499301f51b809bcddd0a1a89e07c339ec72f4	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] update toolchain-derived symbols for rustc 1.97.1
+209	1f5071d0d053b088c090abbac5af1312f6ed2673	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+210	a699049dc6fac4a2a794f23f991a24fd1f6c0f6e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.3.0-2.2
+211	b6ec556f436e9d163b30d22f5ecb582705fa5039	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+212	c487cb605aa40b52b62186a071e2239cb011c842	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] toolchain version update
+213	6d29d1610d3da7001c4eb4cd8fc3333c325da808	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+214	6fc66205ba96c968421ea17b8ad7f38c12df5d0e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.3.0-3.3
+215	acfb36c87f8d8d1f559feb7e12e4f3a206d70047	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: kbuild: fix dtbs_install race when parents are shared
+216	a8924caac22fbc7256eaa391f2efae9ef59afe28	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+217	c0bc6965ef7f87d10fbd17c454afb586c8d516ba	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+218	4a0e472223eb333576db9be448a31cb926087756	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-unstable-7.3.0-4.4
+219	d5b64736984392ab12e017a077a0ff8b80e23640	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [1/25]: apparmor-next: apparmor: fix implicit declaration of function 'decompress_zstd'
+220	4b884b64c3f2861b597523de0c83bfe8793aada6	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [2/25]: apparmor-next: apparmor: Fix warning: 'decompress_zstd' defined but not used
+221	6abde4480411e2666e81a7ea3d415f796416bb17	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [3/25]: apparmor-next-next: apparmor: setup slab cache for audit data
+222	02847cc37103b6ee9ecfcc2c12f7d50c927ae3fc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [4/25]: apparmor-next-next: apparmor: add the ability for profiles to have a learning cache
+223	bec9751ce2173cfa8992e477b8e3bc5a1a3cc856	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [5/25]: Stacking: LSM: Single calls in secid hooks
+224	7639a01df1c799c63fcc7ab4a1e1c539dbc383c8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [6/25]: Stacking: LSM: Exclusive secmark usage
+225	a1431426475e856730c8984b24d441a308cfd805	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [7/25]: Stacking: AppArmor: Remove the exclusive flag
+226	144ad4624763881de65a75312a01392514edb95b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [8/25]: Revert "apparmor: fix dbus permission queries to v9 ABI"
+227	47e55d1960dc1e516eb56066fe1355c1ce66c9fc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [9/25]: apparmor: net: patch to provide compatibility with v2.x net rules
+228	6b420844509e142c095e01d6be54c55e961a782f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [10/25]: apparmor: net: add fine grained ipv4/ipv6 mediation
+229	9a84ac4b1b26c08e3a90f5bdbebbaa7dafb3438e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [11/25]: apparmor: userns: add unprivileged user ns mediation
+230	0e1aa62d805b9b77bb137457903472269c794eb7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [12/25]: apparmor: userns: Add sysctls for additional controls of unpriv userns restrictions
+231	52a5b5eac419f3a6d92ff5c641c1aaf0f72af36f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [13/25]: apparmor: userns - make it so special unconfined profiles can mediate user namespaces
+232	94b3c319e6562dd4f244ead794c5daddfe6f9640	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [14/25]: apparmor: userns: open userns related sysctl so lxc can check if restriction are in place
+233	9702509768170170a1975a9bd9ea7f121812f314	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [15/25]: apparmor: userns: allow profile to be transitioned when a userns is created
+234	6d4e1d6ef17c2fb482d4ecda4e7c3e0aa172d9e5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [16/25]: apparmor: mqueue: call security_inode_init_security on inode creation
+235	3dfae93c9af4a813322b0b89c0dce5de64ac5a2a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [17/25]: apparmor: mqueue: add fine grained mediation of posix mqueues
+236	fce37dba214832ec0c73bee20d2678ea0078c85f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [18/25]: apparmor: mqueue: prevent profile->disconnected double free in aa_free_profile
+237	8148e10f26f133cfad14c273ca6112e79e0004e1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [19/25]: apparmor: uring: add io_uring mediation
+238	f3805970b62aafd3b5d6ae81c550425d467bcb9a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [20/25]: apparmor: create an AA_SFS_TYPE_BOOLEAN_INTPRINT sysctl variant
+239	5e33f57fbd99366f9678139c67ee963774f3bac5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [21/25]: apparmor: Use AA_SFS_FILE_BOOLEAN_INTPRINT for userns and io_uring sysctls
+240	02e6b74bf75211e7efa9ed3256154de65633bf66	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [22/25]: apparmor: prompt: enable userspace upcall for mediation
+241	bae621aa9489baba51c5eee1234884177073b36a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [23/25]: apparmor: skb: fix apparmor_secmark_check() when !inet and secmark defined.
+242	fd725febe64c2139b07b35e09f2cea9f20ffb405	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [24/25]: apparmor: skb: add the ability to use interface in network mediation.
+243	b070b6023c0ebda755f0341f24fd94a78d671eaf	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor5.1.0 [25/25]: apparmor: skb: switch to using sk_ctx crit section
+244	b308b2c813b24c3dc5056417f19d65914dd37610	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] disable CONFIG_SECURITY_APPARMOR_RESTRICT_USERNS
+245	9f0fd5744796c4a5e0a8551f5bec0ad45467dca1	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] enable SECURITY_APPARMOR_PACKET_MEDIATION_ENABLED
+246	d98c34180be1898b17a9fc022a2983e0268940df	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: apparmor: fix unterminated prompt string in Kconfig
+247	3777e21b6f94c47c38e926460bcdf53133a6bf78	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Migrate to pkgconf
+248	5735ac843da0a099c78d8bddf5b8c0ce0143921b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release, rename to linux
+249	90530b9d3c451d025bf258d27149f589059c4e79	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+250	a58c99c1045d61f4559de46d3b21f9dfb68a22f6	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "ceph: move mdsmap.h to fs/ceph/"
+251	8477dfaf4f0c5c69f50d1fc387902431e2bfdf47	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "Revert "rfkill: make new event layout opt-in""
+252	f00fd8012094a771a39b84484ba16e0c18f6b93b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "ACPICA: avoid accessing operands out-of-bounds"
+253	191d7798c13b8bd7af1f569c30b4760b5bfbdab8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "Revert "net/tls(TLS_SW): Add selftest for 'chunked' sendfile test""
+254	e03ba840bd5229cdf65239fbe4f665e2747ad282	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "net: ena: fix too long default tx interrupt moderation interval"
+255	1ab1fef7a2d84ae2b4038e20ba43215a7a3da8ed	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "(no-up) Input: Cypress PS/2 Trackpad simulated multitouch"
+256	9d19eb6fcfb1b03488e14b96baa734f778eb4a98	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] disable SECURITY_APPARMOR_PACKET_MEDIATION_ENABLED
+257	2c2f20c2d832598638c5e6ff2c13d566b77c5e85	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Changes.md: record the seven SAUCE patches dropped for the linux handoff
+258	65e326ae567e04e88e6b97261d73dc81867ed41d	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update Ubuntu.md
+259	c50a8bee02c05fc94a2cb74412084a3e504708b2	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+260	0d99233c0eae631e4761fc5084423b03b25d685d	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-5.5
+261	f31c1c9f9c29fa45aff42912458fe4ed69886066	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: (no-up) hv: Fix supplied vendor ID
+262	a7e9dae387486e706dfaad95384a54b91fb5714a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] append bpf to CONFIG_LSM
+263	7ad8c193c1b8ff7220fe2b0c04972e3d8bd094ec	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: HID: amd_sfh: Add DMI quirk and module param to disable interrupts
+264	78f21c204523fc0ff7d1dc8281c4dc13eaed6e61	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: HID: amd_sfh: Add support for newer AMD SoCs
+265	90f82c2acd490cc8b1121c79a702fed661719fca	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: HID: amd_sfh: Add HPD support for new AMD SOC
+266	3880f09748bfa14ec1ef72644309ce759dd80d74	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: HID: amd_sfh: Add device mode support for latest AMD SOC.
+267	1ce321c5e13989ce569132f3873548375497b21e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Add incremental rebuild support
+268	3c7514a6759f6e6e05fcf902cba36fc34131abcb	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Snapshot incremental rebuild packages
+269	5a4918e0a80bb9d47261704fa8de59f2e6de8180	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e78100-lenovo-thinkpad-t14s: Describe the PCIe M.2 Key M connector
+270	cf2442a6856b363bd895ae119ef63fd4cf6ae4ca	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e78100-lenovo-thinkpad-t14s: Describe PCIe M.2 1620 LGA connector
+271	596e44c8bf1a1cbbf2d6ea59cb7ce0568b08c9df	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: phy: qcom: Add CSI2 C-PHY/DPHY schema
+272	0c06b2faf70c87f7945f889813bb8a7834e520c3	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: phy: qcom-mipi-csi2: Add a CSI2 MIPI DPHY driver
+273	4e05be966ad38fa136773ff5643bf64ec41cc98b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: media: qcom,x1e80100-camss: Add simple-mfd compatible
+274	ef6f8737f7ac4bfb49b2716dff1d61ee9f4db890	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: media: qcom,x1e80100-camss: Add optional PHY handle definitions
+275	c1c91b5b25195db8e0ef2ee72c131ff02c5ee9df	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: media: qcom,x1e80100-camss: Add support for combo-mode endpoints
+276	e8a6955e2c8c92cd0627424ac0a368a66384e42d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: media: qcom,x1e80100-camss: Describe iommu entries
+277	92c3611dcda280e8ded6539d3b1da6c861e6e533	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: qcom: camss: Add legacy_phy flag to SoC definition structures
+278	f5b7034a10337067164925eeb60312f96e043d97	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: qcom: camss: Add support for PHY API devices
+279	b538a6bb6c461e1b84d0b602310908ef9f8136a8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: qcom: camss: Drop legacy PHY descriptions from x1e
+280	62127676125929113fbd9a231298e038d8fd37e8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100: Add CCI definitions
+281	610fb41e103acb223ad9bf985a07bb043f4a310c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100: Add CAMSS block definition
+282	329ffe4c1737cf19979f4b9fa461473fd1009b18	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-crd: Add pm8010 CRD pmic,id=m regulators
+283	f51865a556843d480537216a3aafaa46465551b7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-crd: Add ov08x40 RGB sensor on CSIPHY4
+284	c8cad7750067cf16989f5cb2883bf4495fc933d8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-t14s: Add pm8010 camera PMIC with voltage levels for IR and RGB camera
+285	509f5266f98b721e4d8470cb416720156fc9c6f1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-t14s: Add on ov02c10 RGB sensor on CSIPHY4
+286	26ab12a9ac351daa859be2136709e6d2d5f00ec8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-lenovo-yoga-slim7x: Add pm8010 camera PMIC with voltage levels for IR and RGB camera
+287	f90426fce2a4074189d18f3c86aa4a42f12ab254	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-lenovo-yoga-slim7x: Add l7b_2p8 voltage regulator for RGB camera
+288	b1d3b1458472bfa53e3bfeb4ef7c5e5acb1c2779	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-lenovo-yoga-slim7x: Add ov02c10 RGB sensor on CSIPHY4
+289	48c3983367357e6a9a3873c24585f456a5b8ab45	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-inspiron14-7441: Switch on CAMSS RGB sensor
+290	229249a1d96bac20043816783123c17c938282d0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e78100-t14s: enable camera privacy indicator
+291	52c6f381e5f206f337acf7f80c8405521f8d5be8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-lenovo-yoga-slim7x: enable camera privacy indicator
+292	161eae46631ef4e5e3038e0865a409e2c707eb1e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1-asus-zenbook-a14: Add on OV02C10 RGB sensor on CSIPHY4
+293	8567f52bf3afea4f7fa6eaf345acdd6a3439d0eb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-xps13-9345: Add Left/Right Speakers and Tweeter
+294	6546e8170acd4ed13f4e1f1e873eabb5bb330aab	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-xps13-9345: enable MICs LDO
+295	e111ca433a87ba24219f93b966206e09eddaf4b2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-xps13-9345: Mark audio channels as left-right swapped
+296	e224bd742389d8e35e92d117ced6683044c0ce2b	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-xps13-9345: add camera support
+297	edcb8c1c4e20a9ab7531c44a0fe6ca3140223bba	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-dell-xps13-9345: enable camera privacy indicator
+298	53f568bc7d04714baae2e7cdc249d617e34f8259	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1p42100-hp-elitebook-6-g1q: DT for HP EliteBook 6 G1q
+299	ba2e234c9400f705848ab96cfc36d6f87b9bdfdd	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e80100-lenovo-yoga-slim7x: Fix RGB camera supplies
+300	1b4df5c7e5b4aded1185295ec49beda08f6e32bd	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Document HP EliteBook 6 G1q
+301	00b662055bdb55bd90d427a12390d4bbe98df9d0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM for HP EliteBook 6 G1q
+302	b4fee9367f46ed663e7d81e5c4b50ab2a1394ae7	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1-acer-swift-14: Add support for Acer Swift 14
+303	d8bde66a5a980c6950b8626dd5daf5971d1e5694	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: x1e-acer-swift-14: Move PCIe PERST and Wake GPIOs to port nodes
+304	f40519822c88f00b322f98117b596fdac1f788f0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Add Acer Swift 14 AI
+305	851b268104a80b8077e4c1577ce043ba4043dfa0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Update x1-acer device trees for v7.3
+306	ed9478a6eee30cc722015d49270c4ec3325ce0cc	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: hamoa/purwa: Add QREF regulator supplies
+307	eda09778c49b017ca2a1bef9920027b068e19b9f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Distinguish IdeaCentre Mini 01Q8X10 SKUs
+308	51e51e89678080609ccb756e0aed8e271d12f3e9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: Split IdeaCentre Mini into a common DTSI
+309	315e4694c07317f24c2c63aacc37a23e772395a3	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: Add Purwa IdeaCentre Mini 01Q8X10
+310	3e9083843f41237f3240f661ed2c0dfe26ab6174	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: ideacentre-mini: Build the Hamoa EL2 DTB
+311	63cbd3025b0257ff1f53ef0ea5c088ac86aab4cb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: ideacentre-mini: Fix the second M.2 3V3 rail
+312	508f296e0b59cc67450536c8a5fb093afb417f6e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: ideacentre-mini: Wire up DP sound names and VA macro
+313	653bbdb87b412b4396de8ba7634959e99af256ec	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: ideacentre-mini: Drop the unused USB MP port
+314	7be38db66c677a35356eae9e7ccfe5956fd40766	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Add Lenovo Ideapad Slim 5 variants
+315	65e57453e9a24a739b90a90f3c2acb191c49cac3	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM on Lenovo IdeaPad 5 models
+316	782e28a6686c8876328c8b509c57f1da3242c6d9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: Add Lenovo IdeaPad Slim 5x 14Q8X9
+317	a85f767d01698ca1b4deb70acd59922cae1249b9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: glymur: Add PCIe3 PHY and PCIe3a controller nodes
+318	3508553368db8a81cd6d36aefd837e0ffe7c459e	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: glymur-crd: Add PHY supplies for pcie3_phy
+319	dcb067ee4c790523c36c1d3a60781e6f89049fcf	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Add Asus Zenbook A14 (UX3407NA)
+320	3448d75b52a4a7526cc8b399e961df1a7193b43c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: glymur: Add Asus Zenbook A14 (UX3407NA)
+321	e580f51a0dc6488af7399445e51ae1aee44ba722	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM on Asus Zenbook A14 (UX3407NA)
+322	6c9fa6148080da0def752b500e9cfe6cd04aff06	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Add HP EliteBook X G2q 14 AI
+323	b6c7d42b00af9555a125d43db4890e812339d86c	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: Add HP EliteBook X G2q 14 AI
+324	421abb19e68ec1f677b38351760ebfc2ae4c4e8d	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM on HP EliteBook X G2q 14 AI
+325	1079278215629ed818576169f00628c16f5d2db8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: dt-bindings: arm: qcom: Add Lenovo Yoga Slim 7x Gen11
+326	81ce42e2d802425e727586044ed17bece7203a54	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: arm64: dts: qcom: glymur: Add Lenovo Yoga Slim 7x Gen11
+327	29e8debe94b7b6b814469f58c4f0b6ec10f3d6f1	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: firmware: qcom: scm: Allow QSEECOM on Yoga Slim 7x Gen11
+328	2bdc38bd8dedc8b84377c351f40bf1cbd55b5d1a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: media: ipu-bridge: Support s5k3j1 sensor
+329	42cf2df55e843aea91b965d39b8c3c7219920650	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [packaging] Create a linux-main-modules dependency toggle
+330	9265daa6c36998e3fbac1dd91bbaa6d89d1f748f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: ACPI: CPPC: Refactor boost ratio handling
+331	5f269b7cd766400d1ce5e8c351d653daa22f3beb	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: cpufreq/acpi-cpufreq: Use amd_get_boost_ratio()
+332	653374f5afbf3502966d688f08fe3cd02a17b74f	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: cpufreq/amd-pstate: Get Highest Freq for a CPU
+333	623f6b28935cc865fa44ab501b96b5caa7d5f510	not-gb10	tpm-ffa-crb-in-stable	no	tpm: Call cmd_ready/go_idle for each command transmission
+334	78d1f8cf77799282253d03d1fe2f1c43cafc0af4	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: platform/x86/amd/hsmp: Add HSMP client support for Family 1Ah
+335	44072714082c1fb14c73cae657f1fe3b3680fdba	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: platform/x86/amd/hsmp: Route metric table through the client messages
+336	3650c666632f619529a91f256ed55edb19b74ab0	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: platform/x86/amd/hsmp: Add ACPI client support for Family 1Ah
+337	6e29ecc0f8742153516b01962ce785ab9157a1e5	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: platform/x86/amd/hsmp: Document and expose client telemetry table in UAPI
+338	fa3db6d71c31d7b0174849a0862c360ae58dcb10	generic-ubuntu	ubuntu-backport	no	cpufreq/amd-pstate: Add per SoC and per core type EPP tuning values
+339	bab0c6225ed2404ae9f29cf2a26243ff092caa9c	generic-ubuntu	ubuntu-backport	no	cpufreq/amd-pstate: Add EPP tunings for Zen6 client platforms
+340	c7d252b1442e2ea3de5167aa4e26eddd35a27858	generic-ubuntu	ubuntu-backport	no	cpufreq/amd-pstate: Show a warning if missing EPP tunings
+341	fb051c37e27ce2dd68bc3dbd1e93cba5c679c718	gb10-optional	audio-mt8901	no	soundwire: intel_auxdevice: add tac5xx2 family to wake_capable_list
+342	153eef03ba2c2b3833d5ad402fc86b3fefcddfe2	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: phy: qcom: edp: split power-on sequencing by PHY version
+343	a83fcb9a6de1fd220c56026b7a8f166b87a37dcf	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: phy: qcom: edp: update v8 power-on programming sequence
+344	dd5ae1151ca75cb8fe41897a8b1abf9bea34ecdf	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+345	2ef537e0718f6e30573ffa877081bab778764278	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] toolchain version update
+346	6500831256709db02b692e17f63fbb8f06baa455	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.3-rc4 rebase
+347	9d0cd28f69518da08aead8d75c17cf7d775b8c89	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] enable new v7.3-rc4 drivers as modules
+348	6fb03999b711382ede539022bae310e59f185d8c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Build-depend on clang/LLVM 22 to match rustc
+349	bce105945c7bc4d648ce3dca6e10427d909544a7	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] compress the SPDX SBOM documents in linux-buildinfo
+350	bb4844e4aa949a76a28be42070dad404ad245d27	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+351	69207f042fb29a3eb63266af7b100f15bd9622cd	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-6.6
+352	9247c3fbf9238a18fe73897118f5fb9d00b71b0b	generic-ubuntu	ubuntu-sauce	no	Revert "UBUNTU: SAUCE: drm/i915/lnl+/tc: Fix false disconnect of active DP-alt TC port during long HPD pulse"
+353	e21e12015af75621addd29f0352ab46a25b2430a	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915: Use preempt_disable/enable_rt() where recommended
+354	45ac73a39db946632f7707793a1aa59861158f51	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915: Don't disable interrupts on PREEMPT_RT during atomic updates
+355	e9e4f512fa9e672ef782e4b73cd8d91523a7fee9	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915: Disable tracing points on PREEMPT_RT
+356	704ba9501994c7e5f9ba99dac2cd0473bf2f17b8	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915/gt: Use spin_lock_irq() instead of local_irq_disable() + spin_lock()
+357	55798909b1df8a08fb77d0c729a6f0a0d901d851	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915: Drop the irqs_disabled() check
+358	ba971f8976be812ae8040c717c20d736e6d44869	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915/guc: Consider also RCU depth in busy loop.
+359	bfd746326ca230f0228e09e7875717809e7b3754	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: Revert "drm/i915: Depend on !PREEMPT_RT."
+360	ac1617de21af65880f4d591ff14741e982872068	generic-ubuntu	ubuntu-sauce	no	UBUNTU: SAUCE: drm/i915: Consider RCU read section as atomic.
+361	69a7f29c29d56ed022ed14300214bf5a6f2b1ae9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [debian] update master upstream-realtime
+362	e41b570166d39580b568ade8358b87cc7ac895e0	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+363	f15f6cb3915ca5de2cf349cf0327e7556165e046	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+364	7f4ef667e2be47780bdaae32a0c4ee414dafa796	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-7.7
+365	7ee18a9c7a42b27893ae6fc039e38a6a6a205f89	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Enable CONFIG_EROFS_FS_PAGE_CACHE_SHARE
+366	ee49b48b35b0ce49bbbf2760d7a488df4d5928f6	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Add dependency for v4l2loopback
+367	70ae504a644ae55e88c602e2cc384f9ace30503a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Disable DRM_NOVA
+368	61d1ee524c2eedcfa62fea46d2626dec67abe0f3	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Disable NOVA_CORE
+369	76b237649f8b3ec76411537950b94840b54c1f70	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+370	c108123600f233d1ac2a336650f5f2750ff7c06a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+371	c6d79de9d5e6044f524aa2d1913c2f5e83a473b8	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-8.8
+372	36f2b3bf70eb84da7f8d0a636d26a8d20de3086a	gb10-optional	audio-mt8901	no	ASoC: tas2783-sdw: add firmware download status check
+373	504c068187c4b05adb98ad9396fccb517ebdd1cc	generic-ubuntu	ubuntu-backport	yes	platform/x86/amd: Stop counting intermediate cycles with metrics table
+374	d5ead0aa18bb97c4ffbb0dccf7df5049acc2973e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Restore the linux-doc transitional stub
+375	b613900351d88dcbff28d4c278ac00571bb35bf3	generic-ubuntu	ubuntu-backport	no	media: ipu-bridge: Add support additional link frequency
+376	040ba389311e5661e2a928cbb72b7c5f7f9b4f9c	generic-ubuntu	ubuntu-backport	yes	platform/x86: int3472: Increase handshake GPIO delay to 200 ms
+377	1db43662a8b23108e34c5395a5adbc43e024a0a7	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Disable KEXEC_HANDOVER_ENABLE_DEFAULT
+378	78404c6ba07babfb7d63d19bf2cef04342f6fb27	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+379	a7136ff8029086e51a3de5e03743a86dde9c2817	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] updateconfigs after v7.3-rc6 rebase
+380	f722b2649d18c160781261a914583aebdee5c60f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Enable ARM64_ERRATUM_3821522
+381	475a2e314a3de3703ef55b37a7e8ee13775c796b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+382	a9e7976f6b5ffe64eb838171820d4a65c5916196	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-9.9
+383	d9403081191ed6c4aa75ec4b20e6e3c06c2ffe56	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+384	58f0897b39aaf8cf513ce20f38636c237886a0c9	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+385	ebe50028cd76e3dddb3daf7f1505ad1a0821ac95	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-7.3.0-10.10
+386	8d85c35926276b042133427083ce98d00947e099	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Initialize stonking/linux-nvidia
+387	147f5391280a93d7a740a883ba4e6783c6f75a9a	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: [Config]: Disable the NOUVEAU driver which is not used with -nvidia kernels
+388	ba398fec1b0bb700da3354b2eb3e484ae0920405	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: [Config]: Adding CORESIGHT and ARM64_ERRATUM configs to annotations
+389	99273abe8b0818a6eb52dafce9948d02dc495b03	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] Disable Ubuntu ODM drivers for NVIDIA kernels
+390	2b369b634bde216f3f140d176cb3874082294012	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] blacklist coresight_etm4x
+391	5bb8f260fcda49c21324be511b34eeb488c21794	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: [Config] EFI: set CAPSULE_LOADER=y for arm64
+392	62e2aba5496b1297c96e69aacb21123279b0a6ac	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: WAR: iommufd/pages: Bypass PFNMAP
+393	d92e9c7a300d41e4120479a869be7ca35f269fcb	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: SAUCE: [Config] nvidia: Update annotations for Grace I/O virtualization
+394	495db5a64c6f5622c856faa45b929c29d9ee12bd	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-plat: support usb3 bulks stream low power
+395	af86cf9934ed40670c010e4271db01246d25f3b2	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: Add Realtek r8127 ethernet driver
+396	a9bd2588e19cc613b95047e538446dce09146f67	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: Remove Realtek r8127 non required files
+397	09893b0e89c3db105149f1cf4d940da97039f982	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: Moved files from r8127/src to r8127 folder
+398	47e67edf9cb1a46d190329a9b6b61077cae32aa7	gb10-required	r8127	no	NVIDIA: SAUCE: Add r8127 in kernel build
+399	db3838df77a17e1f2ecdab0e11d78b1b818e6a80	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia-6.11: Update annotations to enable realtek R8127 module
+400	96cd835007e82727302a3171bc365b3cc6d457df	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia-6.14: Update annotations to enable TPM over FFA
+401	4ba7e98c4de262accad7bbcbd330028cd3b421fc	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Add support for custom ARM FFH offset handler
+402	5305bb86d5302a600200b0a3eb4f7045ebaab816	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Add nvidia ffa driver for EC communication
+403	5dfea90fcb40f51d24d5bd766d508e7c5fdf95b6	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Add ffa driver for each secure EC service
+404	7a3cbb3bb375a0f9a6f616da41e743896fbff559	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Add support for EC secure service communication
+405	6127c56e6689645ad19240206925365ef17f8e3d	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Rescan acpi devices that uses secure EC communication
+406	c3775b2463666d73429f5f2759cbcf17b86c2aa8	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Add support for notifications from secure EC services
+407	d4deccb8325e84e2d3cea424010c503ef619b7df	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: Update annotations to enable NVIDIA FFA EC driver
+408	d48f0d0e7396f670138bd2fe2b26e5997b3d8d80	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add gpio-range record in pinctrl driver
+409	e69aca752cfd6ec5739be3af2260458dbcb71e3d	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add acpi support
+410	5a1b5e01f174bdb4555351d909838338d4a45c18	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: MEDIATEK: pinctrl: mt8901: Add pinctrl driver
+411	2d59aafa45aae08df514cf3f0b50b09f88b3684c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: Update annotations to enable CONFIG_PINCTRL_MT8901
+412	5432c96564f328661c6878ebffc1cd93755c6830	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Fix FFH data response length
+413	270887b4d2301486de422e9e153affaee05d502b	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: arm64: configs: Build NVGRACE_GPU_VFIO_PCI as LKM
+414	71da56a9741d0e717c844b2279307329ffecd145	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: arm64: configs: Enable IOMMUFD and VFIO_DEVICE_CDEV
+415	aee21f3e290ae92139c4a23ecc6637c9f9576142	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Introduce module to manage EGM
+416	896ffccc9052fc86d7b8aa0178f6c74867944bc4	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Handle pages with ECC errors on the EGM
+417	4bd1cea846d9e54e93460addc13c61d5875c46bd	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: arm64: configs: Build CONFIG_NVGRACE_EGM as LKM
+418	a863427d780dff8a0af7bcaf7ffb42f0a6a38320	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Move the egm header file to include
+419	b0f8ccdf9ae8040ae5a7e5621bc8a33df10eb28f	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Free region memory during unregistration
+420	faa3f4fb90762c5acf859055bc4333185cf6bdd3	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Move region hash initialization
+421	538cb99a784fe3142c24e60c6824798000d809cd	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Handle and convey EGM registration errors
+422	a1a0da7bd81f56af4333ab244f45ece3352e43c6	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-gpu: Handle EGM registration failure
+423	5d4763d1ae5eee3fccf014b10b7de449ba424418	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Address sparse errors
+424	adf231d4d7f95901a9d71c1eec233e1a6268414c	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-gpu: Address smatch errors
+425	bd390a279790dffaad189c8ef57fd737eff89685	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Ensure ACPI value reads are successful
+426	9de5362381112209e42d0cf0d9f195da1e020791	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Avoid invalid retired pages base
+427	01d27204aa16a166a409a13c4cd4fcde78ea327d	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Update EGM unregistration API
+428	9722dde99bb71c028dd2f2deff10db85489dcb77	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: track GPUs associated with the EGM regions
+429	7641729896cf57a899bfc13e610e87ee6bb08509	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: list gpus through sysfs
+430	9c5d588cb756781be706f1cc4cb0d51b8469b2bf	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: expose the egm size through sysfs
+431	7fe737176f6f05b0eee7fa3ca6ee949ba7a93e86	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: register EGM PFNMAP range with memory_failure
+432	6d58bbafd4029ce4847a973a09f0cd94415a651b	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Address smatch errors
+433	a815156cd26a0c4f580b3c970faa4064e162ffc5	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: Add null pointer checks after memory allocations
+434	ce8bcff3d2a2c7b0111415607d8fdd53a13538e0	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/nvgrace-egm: split zapping EGM into 1GB chunks
+435	17ffa3ca9a88e1e0073f2f342487be9d9d9c8b2a	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: SAUCE: arm64: configs: enable NVGRACE_EGM as module
+436	d33931e6b78ec407f989e3ada2a08756fb54e137	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: Use performance CPU frequency governor on amd64
+437	9da240136186c7762bd6a5b09dbbc3ffd52bb228	gb10-required	ffa-ec	no	NVIDIA: SAUCE: Fix FFA notification count initialization
+438	eb4210fff9783d3b1adac4ed604ae33e82553587	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-hub: fix MT89xx SoCs return PORTLI value
+439	b72b47210b7b1b96ecf04a7c7513d5cef2a7c04c	gb10-required	smmu-igpu	no	NVIDIA: SAUCE: iommu/io-pgtable-arm: backport contiguous bit support
+440	5bde83424bff8c68049fd07fb1f1a54d06a22088	gb10-required	smmu-igpu	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Set DGX Spark iGPU default domain type to DMA
+441	1ac1522200d5fdf5e0217f073254a06625e79411	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: Update annotations to set CONFIG_IOMMU_DEFAULT_PASSTHROUGH
+442	73265bd72da8c48dab5ec7c0f72eadefc092641c	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: fix a kernel panic when dump all registers
+443	c0209540da05a2271eb56c3b64bf066cc3c5ac56	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: add support for RTL8127 cable diagnostic test
+444	d1d772db22736146276bbf784546a12c0f7d75f5	gb10-required	smmu-igpu	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Add two more DGX Spark iGPU IDs for existing iommu quirk
+445	fd881fb772e1d481dcf8b6ffa120d7562fce5f39	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: Remove registers2 proc entry
+446	f3182f95eea58061fea388b1b22ea909ca5629d3	gb10-required	cx7-pcie-hotplug	no	NVIDIA: SAUCE: MEDIATEK: platform: Add PCIe Hotplug Driver for CX7 on DGX Spark
+447	0ffdc4f94fc47c31c4f50e5dbc604e2f0184489a	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: [Packaging] Add nvidia-fs build dependencies
+448	06243fc6c2d90e4bf521e12548cb9d23f2b6c919	not-gb10	cxl	no	cxl/region: Simplify poison_by_decoder() error handling
+449	ecbe81d45cd8c2803d6c3992dfb68ec123ab1c7f	not-gb10	cxl	no	cxl/hdm: Allow zero sized HDM decoders
+450	d7d258cbd882933a8e1d04bae5bee352cf8c81fb	not-gb10	cxl	no	tools/testing/cxl: Enable zero sized decoders under hb0
+451	bfdf718faac41dbf8f874b8261e8e4e3b5eed3a0	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: print GPL_CLAIM with KERN_INFO
+452	7c96b52e0241ab5b83f65257be217019483e41ec	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: arm64: Add workaround to convert MT_NORMAL_NC to Device-nGnRE
+453	f70f4fcfda0e707f55df7f38e57e48f144681a3f	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: VR: SAUCE: [Config] Enable arm64 NC-to-NGNRE workaround
+454	b7598741af87cc520069fb3967b36d4cdd169b0a	not-gb10	vera-lfa-tegra410	no	soc/tegra: pmc: Add PMC support for Tegra410
+455	5bcabed23eec590085f5f4ea7f8a027c62856686	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: arm64: defconfig: Enable NVIDIA TEGRA410 PMU
+456	bffe29c5c7b225fd971c71e67653e743fbb9585e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Enable coresight in Perf if arm64
+457	7217fdc43ae2796be20b9ff67967ff8f3ecfb7f6	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: VR: SAUCE: [Config] nvidia: Enable ARM LFA support
+458	27e4ca32dc7c45d1b7c986686a127a8a2c23ae1f	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Depend on 580 NVIDIA graphics driver components explicitly
+459	563c789b4cff4a3af083f23c2540ff6bb341b9d4	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Add libopencsd-dev as a build dependency
+460	023e7ab8d2c034b9936c5327cd2b2c37e195e427	gb10-required	r8127	no	NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127 driver
+461	fec3a7b79d9ea941ed4e6464cc9cf2fa672b2b25	gb10-optional	gds-nvidia-fs	no	NVIDIA: SAUCE: Patch NVMe/NVMeoF driver to support GDS on Linux 7.0 Kernel
+462	8c652f0e79cb14c409909678228d03bb66f679fb	not-gb10	aspeed-bmc	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Use identity domain for ASPEED BMC devices
+463	a1784ad6fd115fb63f58cad377880823f35cb6f0	gb10-required	smmu-igpu	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Use device ID range for DGX Spark iGPU iommu quirk
+464	c9dc94a9f9fbae9d9b058c9152ed7cd9d4c3af8c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: Disable default CMA reservation
+465	d188bee8a83c27a9233bad44fc83c82b3ed4ebf3	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: dt-bindings: arm: Add Live Firmware Activation binding
+466	21e3de2288b45426492000da1b4dd92766e4e350	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: Add support for Live Firmware Activation (LFA)
+467	204d872ddda0bc06e1463d87d5f7ea98e2302487	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Move image rescanning
+468	2b66bda88fe1b16afaeb9bf51a75f2c85a8b63ab	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Add timeout and trigger watchdog
+469	3b7ac3fd57b7ecdb8b9ac3753ae7bd41b4252624	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Register ACPI notification
+470	2d45146fe7e646d48df1dcf098af121d21353058	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Add auto_activate sysfs file
+471	3beb7fea146ec510d8972469f65be42f6c280115	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Register DT interrupt
+472	b070dbf499b01ca45d7ca5474bd1cd8a465207d9	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: introduce SMC access lock
+473	1755a893d0ba6ff842ed10870a890e6ad518ba99	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: handle LFA_BUSY in PRIME and ACTIVATE
+474	db71b73d4ce1190f9e9ba5edae1cd9f21ad7922c	not-gb10	vera-lfa-tegra410	no	NVIDIA: VR: SAUCE: firmware: smccc: lfa: Emit a uevent on inventory updates
+475	820a19e6da9c2fee38b2ad9484c69003ffd9805a	gb10-required	cppc-autosel	no	NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot parameter support
+476	692fd334dd998fe3fd5ac294685d5e2043ee1bc9	not-gb10	cxl	no	NVIDIA: VR: SAUCE: cxl/region: Support multi-level interleaving with smaller granularities for lower levels
+477	e30c55fb9254eb0f9dc54ad3ccbfbe487da51a2b	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: fs/resctrl: Avoid a race with dom_data_exit() and closid_num_dirty_rmid[]
+478	4fca7903d80d58a689db4ab15350c4aa75d701f1	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: debugfs: Add helpers for creating cpumask entries in debugfs
+479	a58501b769e6377492cb498182d06301e32d0b53	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Add resctrl_arch_round_bw()
+480	ab1d239122e2511eb8fb538f9febbd83991bc6cf	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl,x86/resctrl: Factor mba rounding to be per-arch
+481	698b6219834bc729689d9779985d692f634cee3d	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: iommu: Add helpers to retrieve iommu_groups by id or kobject
+482	5bf7460b1102a297209f8208bb0bf360b12826d8	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: iommu: Add helper to retrieve iommu kset
+483	f2c883f28ff9411c703c818a659603673e1ea1a6	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: kobject: Add kset_get_next_obj() to allow a kset to be walked
+484	e48113afef7317cca0654017da0b35e9893ef294	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: iommu: Add helpers to get and set the QoS state
+485	6c07c661c572c93a2cd506c6462eea31f3be55eb	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: arm_mpam: resctrl: Add iommu helpers to get/set the partid and pmg
+486	e605c15c0ee0b2856cc52d753431ade99183c14c	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: x86/resctrl: Add stub to allow other architecture to disable monitor overflow
+487	be2df90e7f1a6049b23ec690621c6d8b3071197d	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/restrl: Allow the overflow handler to be disabled
+488	3e087ee0a6194b3b4b9b95b49c4846f3e6cc868b	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: fs/resctrl: Uniform data type of component_id/domid/id/cache_id
+489	ccbc8c3048e3c1ca95254f2c0f5b98347626f266	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Allow cmax/cmin to be configured
+490	f050333f567f84c2cb6fb58b4262d34c0da2ee25	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Rename mbw conversion to 'fract16' for code re-use
+491	edf41e887d298844d74a8b3f7d1198867f09cd00	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Group all the MBA specific properties in a separate struct
+492	4b15bf1c6ac0ee9a0d105afde32f6432c2bed766	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Abstract duplicate domain test to a helper
+493	242cb7d5ea11dae61ee7918d3f2ac42c9dfde89e	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Move MBA supported check to parse_line() instead of parse_bw()
+494	01dc45bde3495fea9bbbff412eb48afb7d45af2a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Rename resctrl_get_default_ctrl() to include resource
+495	d50ad0cf4fe119252ead4129e400e5012f674b3b	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add a schema format to the schema, allowing it to be different
+496	b6b0ce3767068c9145d6ec9201fafb6be904b6c1	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: fs/resctrl: Use schema format to check the resource is a bitmap
+497	14f33b09fa8379f887ee72f2de442280c0715ab0	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add specific schema types for 'range'
+498	c7d34de6f08c9ba62c2cd6dea6f57a2da605103e	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: x86/resctrl: Move over to specifying MBA control formats
+499	4795fc4f3b7cf4920740f1428502d39483469342	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: arm_mpam: resctrl: Convert MB resource to use percentage
+500	113ba4ae32b27ac495a3d594f97362ad8f7da906	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: fs/resctrl: Remove 'range' schema format
+501	511a01816344c10fdde5d2f53ee912a66d944bb7	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add additional files for percentage and bitmap controls
+502	d198e991b681bbe2f3b3f3c86663ad2a2fa8421c	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add fflags_from_schema() for files based on schema format
+503	f9c7201137cbdc2c097af288bea573157413634c	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Expose the schema format to user-space
+504	c042107ce156569bcfc890877e727c95a37101aa	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add L2 and L3 'MAX' resource schema
+505	ed60f0740d99641387a80b196ab624ed6c6d6229	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: resctrl: Add the glue code to convert to/from cmax
+506	937a2ce5cb5d59cea8af6e83d9c5f17c60d1aafb	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: arm_mpam: Handle CPU-less numa nodes
+507	9dda9263931b73e499af8fa333bfb7f0e3e6c4a3	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl: add MB_HLIM resource ID and schema type
+508	31abab659a216f69bf110df5bca880b8dc3de0e0	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl: wire MB_HLIM schemata parsing and group setup
+509	b1609f2a37c1ec00271b0e61dee221a0781c565d	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl/mpam: track MBW max hard-limit in config
+510	843a4f602a65a56e983861a5849eed4081fe199a	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl/mpam: bind MB_HLIM resource to MBA MPAM class
+511	ac8abf22ed967841f258f52629877e63a71bdcf9	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl: add membw.mb_max_lim and arch_has_mb_max_lim
+512	f073f5dc056fca61d430ef4811c1f57617b04b2a	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: resctrl/mpam: populate MBA mb_max_lim from MPAM probe
+513	42ee51d9fef33a1a767b109bc1b80729f4e91eae	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: Documentation: resctrl: document max_lim and MB_HLIM for MPAM MBA
+514	86a6c3b2e73bfe81e2971b78a9eace08bfd4430c	not-gb10	datacenter-pci	no	NVIDIA: SAUCE: PCI: quirks: mirror PI7C9X3G606GPC Port 4 BAR0
+515	5fd6eac4f759aa98bbde16883b1d79d21c7bcb66	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia-6.14: import misc configs from noble:linux-nvidia
+516	71c9767f62d62e0a24fae54cc21e8c4464728486	gb10-required	ffa-ec	no	NVIDIA: SAUCE: irqchip/gic-v3: Allow unused SGIs for drivers/modules
+517	da88f47b24ca20d87f1a43e871b02eae7b2cf823	gb10-required	r8127	no	NVIDIA: SAUCE: r8127: fix NAPI warning on module removal
+518	3df7b9fed49d84d71e639e7d25a60ba90572f764	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: gpiolib: acpi: route acpi_dev_gpio_irq_wake_get_by() debounce through the warn-only wrapper
+519	d8e9cbd74e24c8c6a486c25561331b22d90d30dc	gb10-optional	audio-mt8901	yes	ASoC: sdw_utils: clear stale RT711 device reference on exit
+520	5b215d72f152026091d4878ce24bda7a51eafbd0	gb10-required	ffa-ec	no	NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM FF-A early before consumer enumeration
+521	6cd23e1a1a32ea9a3f7eb444a620f8979b064bf3	gb10-required	mtk-i2c-spi	no	NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support and firmware-managed clocks
+522	40312af6dbf2634e8c7e5356f4a765e3d0f1d6f2	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Reintroduce flavor specific perf
+523	487ad0c86cca9fc0d6d5ec3d60c80040a9a8e635	gb10-required	sbsa-gwdt	no	watchdog: sbsa_gwdt: add early_enable module parameter
+524	b3865f43c9680c22e6b2e47b508be2fdbed9cc50	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia-bos: Enable IMA_INIT_LATE_SYNC
+525	b89ecd499ec56d6ec2f5ef12b795ba5440b4771e	not-gb10	aspeed-bmc	no	drm/ast: DisplayPort edid supports 256 bytes
+526	18dc897861732adb4b1944b10bb54e2cab1044fc	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: let low level MSC accessors return an error
+527	593f12e30065c3864266abdc2794d05d253ee7f0	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: resctrl/mpam: probe MPAMF_MBW_IDR MAX_LIM and hardlim_rw
+528	f70c32d1eb285fbdcadd70f86dd099c2dc31573d	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for hw_probe functions
+529	92fab92a02f3fc5405e6e72f4578b4413ae6aa7a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for MBWU counters
+530	15344df329eae5e057cda4a5383de80f7e927977	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for msmon helpers
+531	55ced79841c3db905bb57b6f49a4c9db0b07989e	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for __ris_msmon_read()
+532	702f7760653404679434d328da2e179b41708675	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for state saving function
+533	d1e7da4373a613be4f38c4b8a7c565777eae4c50	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: resctrl/mpam: reset RIS by applying explicit default config
+534	25fdc5de5f3a1cc37730b1507ac9d8a722e1dfe3	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for mpam_reprogram_ris_partid()
+535	2eac4905235f904c3601283b302e6cac64336e0a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: propagate MSC access errors for interrupt control
+536	c3bbfa4e00e8e07826a53597e19264edfc66b27a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: prepare mon_sel locking for MPAM-Fb
+537	55abc1dce85fd8aa93b0a1ff3710424553d2a735	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: add MPAM-Fb MSC firmware access support
+538	b796c4c90255bf78645e7a0d72063bb530a80acf	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Avoid MSC teardown for the SW programming errors
+539	2a3513b571ebf133d4a576b00c98b29d028ea6ad	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: change MPAM-Fb error IRQ to use a threaded IRQ handler
+540	851c3d4df65ce01036da0c58caa5e062a959d685	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: detect and enable MPAM-Fb PCC support
+541	68c70067adc1b96d1e527ccc9e2554425e3e1d76	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: resctrl: Add kunit test for ABMC/CDP interactions
+542	c71b8b6692f307eb15979efc0df35e8b1ae8c93f	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Avoid a race with dom_data_exit() and rmid_ptrs[]
+543	84036e980790b3088996885fb670af3ab6c0791c	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Allow the maximum partid to be overridden from the command line
+544	b7e5d8827094947830864f0cebe3f604ba619c09	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add this_is_not_abi mount option
+545	1d317d16ecfdd31b7540e80415158f732a25bf87	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Allow MSC to be forced to have an unknown location
+546	1ffb49e647f40cea703c00c0a44a5d70c5f092f4	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Register SMMU capabilities with MPAM
+547	ba5f95deab5f8f7d028a4baca886f3ac0be45c61	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Add mpam helpers to query and set state
+548	430776ca11812503819f7664a2e0c4297357f24f	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Add support for assigning iommu_groups to resctrl groups
+549	a765c117af8bbd68f4125a4fb2d22d11fe929cc1	not-gb10	mpam-resctrl	no	UBUNTU: [Config] nvidia: Enable RESCTRL_IOMMU on arm64
+550	ad72f3a445ee27c6a7b7369a79f76660a83092f3	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Add debugfs entries to show the MSC/RIS the driver discovered
+551	ebb58e40b2563690cad047ab87ee0ae78f359e73	not-gb10	mpam-resctrl	no	NVIDIA: VR: SAUCE: arm_mpam: Add force-disable debugfs trigger
+552	0a25fab1886bc8eec579aecfd1e73cf2f816d0fd	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Expose the number of NRDY retries in debugfs
+553	5a238f5dd334f3069abd8e94e807c997ba30e70a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: resctrl: Determine if any exposed counter can overflow
+554	57e7970378f841e317d27d084ec8744317c36d2a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: resctrl: add MBA max_lim sysfs and visibility from init
+555	e1ff99a4563a2fdbefc1905c0417d3039a390feb	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Include all MSC components during domain setup
+556	79b1eeb6d23e9a561528dbd8205a38e72d9ea763	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: Fix mbm_L3_assign and mon_local_bytes
+557	9f2aabac0b0f35cf5ef818f858e59c222817f225	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Fix monitor capability and MBM assign for MB events
+558	15b11ae39b823a830a9f83d7adccb6505a5a6552	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Fix incorrect PID parsing after IOMMU group token
+559	7ccdb0a80df88f324c024ed2400d04ff19b840f4	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Remove unused 'of' parameter from rdtgroup_move_iommu()
+560	3e5f6aa821498304869ffa6c38950ca5ce47372d	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Migrate IOMMU groups when removing resource groups
+561	d13fe79142742ee60ff032a48cb3d2029d8bb8fa	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Fix redefinition of iommu helpers with CONFIG_RESCTRL_IOMMU=n
+562	b49c01358843dbd56ed076ccf4545221402ae488	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Ensure MBWU counters are reset on restore
+563	ce56782b5d2ef94c2fef300d21ac2caf53a2ad92	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Fix iommu_group reference leaks when iterating groups
+564	4a7b75326008d464df1ba2f32f2e2c0477c8d46c	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Use __ris_msmon_read() for saving MBWU state
+565	6ace22d55db2386328a8ca79188325972047886a	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Initialize all of struct mon_read in mpam_restore_mbwu_state()
+566	21cf115d60c25ac5a7f441a0af464c09b835712c	not-gb10	mpam-resctrl	yes	NVIDIA: SAUCE: arm_mpam: resctrl: Correct check that existing class is L3
+567	a31e1879d31a727602fb701649f6f1f3b194fe47	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Fix PCC channel lifetime during MSC removal
+568	632afe725f645053f2c20bd131fe5fbbf708a016	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: arm_mpam: Quiesce error IRQ before MSC removal
+569	d3ebad16a9fc768423f4ccf3083df9ae214cea5d	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Continue IOMMU group migration after errors
+570	809258fc89097c729c9c0d834f12535ad02983a5	not-gb10	datacenter-pci	no	PCI/MSI: Skip MSI/MSI-X programming while the channel is offline
+571	070238469f5ba6910c3539f33dd7b9505c7027c3	gb10-optional	audio-mt8901	no	ALSA: hda/acpi: add runtime PM suspend/resume to the ACPI controller
+572	3024a5634b2d84f6663ccdf78d913bf805f8b40a	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ALSA: hda/acpi: use pm_ptr() for the PM ops
+573	b829d2a24c9b8dcc3d72986312a3a720c4e57216	gb10-required	sbsa-gwdt	no	NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop the watchdog across the whole system-sleep transition
+574	66b06fb76d4de81bd76764c366415f2e37de27e4	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Store cached power-down state index as an unsigned int
+575	4e8ec7bcbd14a0884a0c151aa9c7c6a68642f0fa	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: sched: idle: Treat wakeup no-constraint as unbounded
+576	fd059f2e0f6257d78e66ce8abb072c398ff066bb	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Treat unconstrained CPU wake latency as unlimited
+577	3ffa55e59d301b6eb3149490131e65fc21021827	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Correct rejected idle-state accounting
+578	ed737d1114668607b89a9d0449fde53972d75d37	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Distinguish s2idle state usage
+579	76bb1b1550a098c5806a8418e51c6576b73babc6	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: cpuidle: psci: Correct rejected states for the full domain path
+580	5e7387e89aa086fa087995a09e9eb98bbe5d54cb	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Clear freed cpuidle device pointers
+581	4429cadc906c18e6756e37db98ead0d309d6b7f9	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Serialize idle-state rebuilds
+582	2d2395adaced3afef0343a2fb7853415af3ce608	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Correct hierarchical LPI composition
+583	2af62652f92ddace9ae8c116a8433f49b935ef70	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Add _LPI hierarchy extraction callback
+584	168f424659a952b5dca46a1317229523022f0139	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Add FFH hierarchy coordination hooks
+585	9601a99840ec13aadc56a2678b4a343c8df7e3e4	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: cpuidle: Increase idle-state description length for hierarchical LPI
+586	cd6fb84f85e7f1fe3e89b6b52ccf8c865761bd35	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Use CPU-scoped drivers for LPI
+587	054dbd0930875bf1596f702d6525aaaaa0b1ee4d	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Negotiate OS-initiated LPI support
+588	41506dc200fefc75db910cf5d88a2435297436ab	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Register CPU leaf LPI domains
+589	74baa49ac1e4e65fb2d4bf0840ca4f63ce561a5e	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Register shared LPI power domains
+590	77fd985a0dd9b549e76da03b9ad109310433503e	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: PM: domains: Add a virtual CPU device attach helper
+591	51c7385b67a64642dd17d92cf9baeb19c9036c29	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Link LPI domains to CPU consumers
+592	67163cc9fba5b3e60c585da39bffac28452d8c05	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Add a helper to widen state latencies
+593	4ee682da1de1f2358c77e803e24f8c639b655847	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Validate hierarchical LPI tables and paths
+594	c02a56339c4c26e34eca7c3e9ac33b9bd9dba808	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Serialize and recover LPI topology updates
+595	c7d60555d1061d543c8183c326d0edf464779e60	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor: Suppress manual driver bind and unbind
+596	a0cc56abeb4e57e21618e4bb72be5a58202a6922	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Prepare and enter hierarchical LPI through genpd
+597	f2cb21f01819dba2b5db2374eccea4b865b75e58	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Activate hierarchical LPI coordination
+598	d2c25a99fbf08d0b06f01349a0610312600fe305	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add ARML0002 / DEN0077A v1.3 ALP5 support
+599	79f2f394a670803dd963ca9e89c167a5e445e2f9	gb10-required	ffa-ec	no	NVIDIA: SAUCE: ACPI: scan: add FF-A bridge HIDs to acpi_ignore_dep_ids[]
+600	5932b14f8bea7625490cd0e2344c3ab829011aca	gb10-required	ffa-ec	no	NVIDIA: SAUCE: ACPI: battery: clear consumer dependencies after successful probe
+601	d971742b6486d101be5c04577fbdcc223e35ccb6	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: map AML cookies to physical FFA notification IDs
+602	e868841f01cec1c99fd7d3c01b8d934a6e779427	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: remove ACPI rescan workaround
+603	17153bc0660f2350afe2ac9f08c8fae384aedf89	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: inline UUIDs in ffa_device_id tables
+604	892c975dad301fbf6332b4549b40afcc88652495	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add OEM and standard FFA service UUIDs
+605	a31a37b2b9a0eedc7e47d896b8f287bf4c8a3875	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: retry FFA send on transient failures
+606	01f6e542f28b5deff6569210985e215ff0e222f2	gb10-required	ffa-ec	no	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: suppress driver bind/unbind
+607	a8fb1e945a91f930b23070d4330cc22d7cbce77a	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: mt8901: Enable ACPI wake-event EINT support
+608	ab090c8f21b899f6e0817c2bbee26466f70ccc1a	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: mediatek: Add bus-hold bias and program-by-GPIO helper
+609	7f6fe58349155339fd4655bc2a7323e56a71fe22	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Preserve maximum LPI wake latency
+610	f527749606ddbfd326c901b8a9395120efcbee93	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: pmdomain: Add debugfs control to disable idle states
+611	8e190bf6f6445333d9eeb76da77872493a71d299	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Honor disabled CPU-domain states
+612	958aed590edeb9126fb8f215178727d1203f8480	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add MediaTek SoundWire manager
+613	e95dbebd77e618a41c65048bd8aae2c5f709bdef	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: register machine platform device
+614	cad9cb8544dce4f75724685e23b982023dc80907	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: add audio platform driver
+615	77125ab60b6205a4992f5930ba38b6235a4ae998	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: add legacy machine driver
+616	6dff5427981520214ad134dce58077fed6234748	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: add SDCA support for MediaTek chip
+617	050e0b7c4d7b2c637a908b1c9f5068615febb3ec	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: move the manager into its own directory
+618	c43303ccc85a693a6aaeb1d637379e260df1545f	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add mt8901 clock control support
+619	9d3b99a812a176fd0dac0d49d0a023966283bf89	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: add clock control
+620	bf50577b6bfdc9661bcdd195b6dfaf02a4b704b1	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: add system sleep support
+621	7537de28d6368eedfcf01bf445d7443a143e169c	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add 4x CS35L56 + CS42L43 machine entry
+622	05d89a8fd2690868a85f2b763f4700a62f72df7a	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add 2x RT1321 + RT713 machine entry
+623	aea9ae56f3183af142b27ba3ee7ec0349f44c1bf	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add pin bias configuration
+624	f4dbf79b33c91daa073668dc0d48ed149d0a0654	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: do not advertise S32_LE
+625	238f95431329336f9e6f453a1c52be3cba2063cd	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: fix lost slave status interrupts
+626	9bb911a8642ee95a9e871dd2bc93c89ac97c237d	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: verify Dev0 DevId reads
+627	f4046edd26b21513480e5431be70c419a982e6e8	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: pace Dev0 enumeration rounds
+628	b451168097ca7f0e55620346017018390873c96d	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add bus reset recovery
+629	de72f63f2af0a6dfa1406f401e56e7c680dfff08	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add a diagnostic quarantine knob
+630	3c7856249be00b03150d9006df4ace638ded31f2	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: restart the bus when nothing attaches
+631	49c944c8c9e07b666ca38ec3784af7377b936182	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: SOF: mt8901: add ADSP power-management driver
+632	e7687930601cbaa4d8c0734ce4d1ce77a66affaa	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: restart every link at probe
+633	d5d93fc75629d9b07bc7349128727db7374e7fd9	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: put the jack stream on DL1
+634	405f01cd5320e8cf0b6e5d43b4e5947bbf385648	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: add error handling in card probe
+635	ad66556b833a5c2680efe69b0dd9afdbc9a89f88	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: mask line error interrupts on a storm
+636	601e44b15d6e6e5ee28c26548e5060be77b86da6	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add CS42L43 + 2x CS35L56 machine entry
+637	53e2dc187e90f471afbd653ea0bfe0f6e0faa74f	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add CS42L43 + 4x CS35L56 machine entry
+638	d47b123f9def56f2dd9226a83e2d684173ca35de	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add 2x RT1320 + RT712 machine entry
+639	75407defdd0338096cbfd973905e6f463f75dab5	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: add system sleep support
+640	45757677f3092cb55bc2d264ac8c9e5f43ffbf7e	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: soundwire: mediatek: reset the PDI FIFO in prepare
+641	171f9677e6ac8691bde6c3c34088eee71b01e0c3	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] enable the MT8901 audio stack
+642	e08a2ffcd3001b3a8462d27def2446a56293f6b3	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: add SSPM control interface
+643	e61865d6197c169e724fbef469c3f9046f4fe386	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: add power_wrap device power control driver
+644	548b1b2caeec769c1d599903afd2f63fd529cfcd	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: add sysfs debug interface
+645	0cca8ff8c72b8271e9d92629c3a3c29104390843	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: add client power control API
+646	058425caf144ab89155b66d26e184a0a74a693fc	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: expose client requests in sysfs
+647	909e285c74736e9de7e59ba2660153310f90413d	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: enable DVFSRC via SPM SYSRAM flag
+648	807a18b3f27a7744b8dec6197df5c3f7b1b11924	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: request AC_BESTPERF mode during boot
+649	9837c29406002b7a5532e81b31f65fafd522c83a	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: release usb4 resources via SSPM
+650	081149079d2fd52fb1c6aa1870a392744ab82d27	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] annotations for the MediaTek SSPM and power_wrap drivers
+651	e5dd8db09678ca562e9b86b284c35d01c3324063	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: usb: typec: ucsi: acpi: disable USB4 via vendor _DSM at probe
+652	4535ba20ee05c51d5314a897958480d5c2d7626e	gb10-optional	gds-nvidia-fs	no	NVIDIA: SAUCE: Patch NFS driver to support GDS
+653	a9d999c0ba26bf929068763906400be0edb3f6f3	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: usb: xhci-mtk-v2: add ACPI power management support
+654	d65f1be7526f72d38b1188badcf7a8c00eede2b9	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: usb: xhci: add XHCI_DELAY_BEFORE_CRS quirk for MediaTek v2
+655	7f93895d6c129b135dddfdc11f5e502a667f4d41	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] enable MediaTek xHCI v2 glue
+656	1dc55cf575b6b18c118ce22aafca6f97d653385b	gb10-required	mtk-i2c-spi	no	NVIDIA: SAUCE: spi: mt65xx: enable ACPI and power management
+657	0807dd03b2129edf4e677d136188f44d1fbea1dd	gb10-required	mtk-i2c-spi	no	NVIDIA: SAUCE: i2c: mt65xx: enable suspend and resume
+658	41c3c83bd7722e35abde9e2a130ad1d1dc24df7a	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: PCI: harden MediaTek Power Wrap system sleep
+659	769731e512974434db48192c1b4c20094ec4d3c9	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: sspm_ci: distinguish "not submitted" from "completion unknown"
+660	8b8df9a5b812aeb3e4262d0094a980c8a9ba5f1b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia-bos: default KHO off on arm64
+661	09a9e811a9899ba154c804b1afba1bdcea3bd474	gb10-required	sbsa-gwdt	no	NVIDIA: SAUCE: watchdog: sbsa_gwdt: park the watchdog around system sleep on MediaTek implementations
+662	c80b47ba3cf28673c7056c974d6a23df78c92dcf	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Allow BPMP debugfs population to be skipped
+663	0fbd421c219f6dd148981e095c7875fb67c1fedc	gb10-optional	gds-nvidia-fs	no	NVIDIA: SAUCE: nvme-rdma: size NVFS SGL for GPU pages
+664	b8aa9d6d588b5a32b07ab25e75c09818197bffa2	gb10-optional	gds-nvidia-fs	no	NVIDIA: SAUCE: nvme-rdma: size NVFS SGL per bio
+665	2eefe51ea696184b26d560bf4837381542a878a2	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update variants
+666	c3c91d76ff4e9c9ea2c5858bebb2daa53ddac27d	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+667	b3120a1912b213a0b8358439480a4fa9f511049e	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+668	a35a5ada2bd43b1970b021771aefc2bef10bca51	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Config] nvidia: update annotations
+669	9b37bd3849203ac3baf7c580e3c8044565d8b0f5	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: mt8901: sync wake EINT event mask
+670	819eb14048e6ec794431dc31c165f721c14902d4	gb10-required	sbsa-gwdt	no	NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop MT8901 ping worker during suspend
+671	225f5e01db9688507fedcc6ba2244aabb529711b	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3.0-1001.1
+672	8a3874dacd23c2537a28e19f99c29d7cd6e76cfa	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+673	5fecf5fb55f5db5726f68ddb40de3e73acf43a9c	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3.0-1002.2
+674	19dbd6b2ccd2e1a52ad8ae66d9dd9dc841ff4092	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+675	e810dbde923a8bec3c7598fd086d53912a35c228	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3.0-1003.3
+676	34e51e34a76602420bc864039e127e8b15c431c1	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] Initialize resolute/linux-nvidia-7.3
+677	2922aceca08ead503ff511513308200c0e764dfa	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+678	da86f313c27417c85bdd96c43145905de79e7ed1	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3-7.3.0-1001.1~26.04.1
+679	ebfe6661a7d4b4c3eaa6c03741caf51d4346d5ef	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+680	992247b07ccb74041aae44c1040e1289b0d216af	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+681	ce9beb3537323e714de174785a1f73179dc2a1de	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3-7.3.0-1002.2~26.04.1
+682	8ecd393a89a6fdda9e16e8767ff401b5074a44e8	not-gb10	n1x-laptop	no	NVIDIA: SAUCE: HID: asus: map Consumer brightness usages on I2C keyboards
+683	5aeebe90106b63bf93e4905d6f1bed1986329868	gb10-required	ffa-ec	yes	NVIDIA: SAUCE: firmware: arm_ffa: Compare notify_id when looking up notifier callbacks
+684	50c88826a13b95d7d432c47c00415ed88b2b81ae	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: usb: xhci-plat: fall back to generic xHCI without Power Wrap device control
+685	c863f638f2834281eed6d1d3d66e7669707b4b17	gb10-required	hierarchical-lpi	no	NVIDIA: SAUCE: ACPI: processor_idle: Hold LPI consumer across idle-capable hotplug states
+686	aee29078c4c13660e182a9fcd878a1c5bfa88084	not-gb10	vera-lfa-tegra410	no	spi: tegra210-quad: Convert to hard IRQ with high-priority workqueue
+687	23ba5072ecbb024d71d9655e6cc82e2f6028c314	not-gb10	vera-lfa-tegra410	no	spi: tegra210-quad: Cache TRANS_STATUS in ISR for timeout handler
+688	6a60be6a920e40ce5aef9b0e845af7505e8a6ecb	not-gb10	vera-lfa-tegra410	no	spi: tegra210-quad: Process small PIO transfers in hard IRQ context
+689	3c2d92b4bb0db4b9ab8c58b98bc49e915b83c7fb	not-gb10	vera-lfa-tegra410	no	NVIDIA: SAUCE: spi: tegra210-quad: don't overwrite refreshed status with lost-IRQ snapshot
+690	b1d5efaae37b9b7ea6c2c29b1e0998914ff6b238	gb10-required	mtk-power-wrap	no	NVIDIA: SAUCE: soc: mediatek: power_wrap: fix lid wake on MT8901
+691	365ff2b04e23fcd652b2a866058593341d962a2e	not-gb10	vera-sched-steal	no	sched/cputime: Add kcpustat_field_total helper
+692	f2ecefec751965ee85db56d8720b350478f21f5b	not-gb10	vera-sched-steal	no	cpumask: Introduce cpumask_intersects_and
+693	52461a90a20d1023b32fad9aa35398ceea062189	not-gb10	vera-sched-steal	no	sched/docs: Document cpu_preferred_mask and Preferred CPU concept
+694	f78159ed649a164b5493d0ea9fcb6601630be5e0	not-gb10	vera-sched-steal	no	cpumask: Introduce cpu_preferred_mask
+695	e2b5c28417e5e71b0c389bd903ff740962f7c6ff	not-gb10	vera-sched-steal	no	sysfs: Add preferred CPU file
+696	450aa606fdeafecadaabdf97ead2741275119916	not-gb10	vera-sched-steal	no	sched/core: Try to use a preferred CPU in is_cpu_allowed
+697	7db28f09fc8862202b30c543c1afe73fa17f24cf	not-gb10	vera-sched-steal	no	sched/fair: Load balance only among preferred CPUs
+698	611c0c6fc42d7e0825d4ecca30714ab6b46d0c05	not-gb10	vera-sched-steal	no	sched/core: Push current task from non preferred CPU
+699	ec533f8afa8f6b18f44dcb2108e0a6c5c82568ca	not-gb10	vera-sched-steal	no	sched/debug: Add migration stats due to non preferred CPUs
+700	e42a618aff23b1ffed47126835df9ee62cbeaae0	not-gb10	vera-sched-steal	no	virt: Introduce steal governor driver
+701	cfc60bfed2f3859e5be37994ccafd3ae0f11b22a	not-gb10	vera-sched-steal	no	virt/steal_governor: Add control knobs for handling steal values
+702	525a301309d9cfafc59c78a7fb22ee8892d1eeb4	not-gb10	vera-sched-steal	no	virt/steal_governor: Implement steal_governor policy loop
+703	e024a89dea90371e60a6cbfa5a9d334cad485f96	not-gb10	vera-sched-steal	no	virt/steal_governor: Enable the driver
+704	38fa0939b0d144fc0cc7b3a8a5f4893f0f06865f	not-gb10	vera-sched-steal	no	sched/core: Fix context analysis errors in non-preferred CPU push
+705	57f1ab7f9c2fa031f3a908ade86751696e3a601b	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: SAUCE: [Config] Build the steal governor as a module
+706	b56d57b626aac3ca68b7ff98a621d7feff9f7f38	not-gb10	smmu-kdump	no	iommu: Finalize deferred attachments when mapping MSI pages
+707	efa03c35d8428f0cf60bcba0e1dfd7cb37e4e765	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu: Pass in NULL old_domain when attaching a deferred device
+708	04266fe42a32831bbc76fc928cc10ab5c884b304	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Init the vmid_map ida before the stream table setup
+709	140cc10094839e802e4008af4c3234390c8292ba	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Make the ASID space per SMMU instance
+710	1bba97c8b57a8c850206cad313f1e5c9f9efd0ec	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Pack the MSI vectors of the used sources
+711	77be92c83e3a576a9ca20868ab88eb5f63451524	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Add ARM_SMMU_FEAT_EVTQ for the event queue
+712	8a338719e9b7c6aa026d37b4743d1b0aeaf69e3e	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Disable the EVTQ and the PRIQ in a kdump kernel
+713	125e69f80bb443770ecbc1e3356a13d8a283f7db	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Add ARM_SMMU_OPT_KDUMP_ADOPT for kdump kernel
+714	9e8b346481c65085b9b9ddb53d8abe42c56df37e	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3-kexec: Reserve crashed kernel's ASIDs and VMIDs
+715	878e2963ae94de0b98352c65accc9a8a3c18ce8f	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3-kexec: Implement is_attach_deferred()
+716	e8f9f8c1265cbda37c9c9637436dbe8cbae5e238	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Retain CR0_SMMUEN during kdump device reset
+717	851d9780a91c198474c2cef921c49fa0c141c008	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Skip RMR bypass for kdump adoption
+718	3b61d7aefa31179f3b567aff50608a4d0ed1c033	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Detect ARM_SMMU_OPT_KDUMP_ADOPT in probe()
+719	c925caf9b6e95b1c7c46e622a0ca2101821d9229	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Block kdump MPAM updates
+720	2427520488c8e8a10147438194d81b267943f494	not-gb10	smmu-kdump	no	NVIDIA: SAUCE: iommu/arm-smmu-v3: Give ARM_SMMU_FEAT_MPAM its own bit
+721	84d41d7f19fb174cc232cf15ecfe30164cdd12e9	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: [Config] Enable ARM_SMMU_V3_KEXEC for kdump stream table adoption
+722	ee7a89cbbe42def9b35e9c10a75c54c07071950e	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Move channel initialization to helper
+723	547efe2ea4096d110c6cc0c85b6c4dd49dcdf8c6	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Add ACPI support
+724	ad43078257a770b0370d94d486208ddfe346d8a4	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Add the Memory Bandwidth Throttler ABI definitions
+725	981d17030add61d8e64e9ba01151212f313d9095	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Add MBWT BPMP helpers
+726	0bd705d677c29fd15f2e876a58348d37a06acaf8	not-gb10	vera-lfa-tegra410	no	firmware: tegra: bpmp: Add MBWT sysfs interface
+727	e2f3086a6c6605420362d1c13fbe2c0fa0dd2494	not-gb10	vera-sched-steal	no	sched/fair: Honor asymmetric SMT priority in idle selection
+728	4611564ea4318a93ed03e791f4081ea0968f277d	not-gb10	vera-sched-steal	no	sched/topology: Add asymmetric SMT packing override
+729	d2d7da9c737eed1c5ef21344367b631b8a280044	not-gb10	vera-sched-steal	no	NVIDIA: VR: SAUCE: sched/topology: Default to SMT packing on arm64
+730	847ad76247d836fb9ebf9c37fcbceb2c0d1bb3d3	not-gb10	smmu-kdump	yes	iommu/arm-smmu-v3: Disable the impl before disabling the SMMU on shutdown
+731	3713ce8709c300998f23780f690b5034b7848145	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: paris: no-op pinmux hooks for virtual GPIOs
+732	edf261b8f73fffe3c0e3e283f7052e62b4cafb2d	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: mt8901: add virtual GPIOs for EINT 182-208
+733	1a0566092e3162a749a3274950ecce3dc0be1592	gb10-required	mt8901-pinctrl	no	NVIDIA: SAUCE: pinctrl: paris: report no debounce support for EINTs without it
+734	27db9d9f51b673ee6faf73a6684c3d24258b6cb4	gb10-required	mtk-xhci	no	NVIDIA: SAUCE: usb: xhci-plat: use the ACPI GpioInt as MTK v2 wake IRQ
+735	5df6c9b8fd480446e3bc61c6c4f095910d06da15	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: resctrl/mpam: fix force_unknown_msc sysfs parameter
+736	a07cb5c57ccad1c465858edb32826447e54ae605	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+737	a1a2c31abcfc86ddd29c075ef9576d80dcf57e0d	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+738	5252b2310fb378a73860f38f775c1581652fb349	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: [Packaging] update configs
+739	28c15799af38b98b393e51ec616915764637172a	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3-7.3.0-1002.2~26.04.2
+740	595e600a1cbba15ddbf87d44840812db37e8b635	not-gb10	generic-perf	no	veth: decide peer queue count from the peer's own attributes
+741	be42ea87fce5b30ef594164497c7fd47836812ec	not-gb10	generic-perf	no	NVIDIA: SAUCE: veth: set the real number of queues before registering the devices
+742	a224a8aa18a3a38349d9c2d788bb0e9f11004dd6	not-gb10	generic-perf	no	mm: stop recalculating min_free_kbytes once set by userspace
+743	e11900fbe0be4728a6432806fd4f2f267d96675f	not-gb10	generic-perf	yes	nvme-pci: add NVME_QUIRK_DMAPOOL_ALIGN_512 for KIOXIA XG10d
+744	f472911284cc7463d8955202e09b90354682d287	gb10-optional	cppc-upstream-series	no	Revert "NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot parameter support"
+745	07c7494d4a754e56106a9dd0b6b9f8015c8b6404	gb10-optional	cppc-upstream-series	yes	ACPI: CPPC: Validate the _CPC package header
+746	f2cde4bbf8b929321d61d3baf100b9c40b770e29	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate _CPC entry and control semantics
+747	afec8a55ddcd8fda5bae0147f7bfdb61ef739599	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Propagate performance-control write errors
+748	82c0b6b2e15ba578a796e8d6f67ba4494b0b46ea	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Serialize PCC single-register payload updates
+749	0b98595c2a51aa6df3f11d8944e4b8aef9f5c458	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Serialize PCC EPP payload updates
+750	bcbfab2903c10ea6dfe4dc71b561d5a95e28fca2	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Release CPC descriptors through kobject
+751	71592126d41745025cea41ab453a26e2ab82229f	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Release PCC data after probe failures
+752	09c84b6bee84c18773e0b7a639fe2a4421cee79f	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Reject unsafe cross-CPU SystemMemory RMW
+753	52b57008d667c60b5dc6df73890b9660225fb283	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Reject direct reads of write-only controls
+754	69aba1bd184ab068953495fa62d5e38ff23e9e00	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate and access PCC register layouts
+755	69e0a1fd3732f4d9e57cf81fa23f9df9de764fff	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate SystemIO register layouts
+756	7e01c63839b0dbed6a50cb9ee0a0a568969b366b	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate PCC overlaps across processors
+757	d0a5dd339fee644670e3fb705862ef57bb4f690a	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate SystemIO overlaps across processors
+758	1ff051519d2051549a963d02e1be355385d62353	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Clear Performance Limited without a stale read
+759	9e921b6823ddc6e80293b9e4123b50f5e0bae552	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Keep Performance Limited clearable on NVIDIA T41
+760	0c4d80728e7cb6a1e34288b44a68d61d419d8a34	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Validate FFH register fields before hardware access
+761	d529c71996ed3b652ddcf52103b0d662b8d63f33	gb10-optional	cppc-upstream-series	yes	ACPI: CPPC: Propagate errors from cross-CPU FFH calls
+762	8888b642560cdfacff89ac55e5fb73b64e5d3ca6	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Accept requests to retain immutable autonomous selection
+763	bec0a9d0444eb396cf6db8d5158d4d4abb4696b5	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Select the frequency-invariance callback per CPU
+764	88767041dfa1cf7f154505d8359e7b770ec47601	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Create the FIE worker before enabling PCC callbacks
+765	71c0a46dbba4f3d1a86f82d0df0111432bc3fadd	gb10-optional	cppc-upstream-series	yes	cpufreq: Hold the policy write lock when changing boost state
+766	c1e98c81c6c1c2b8b833399ccd69fd6147da75d0	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Order performance-control updates
+767	32f55a8a8b552108276dd636ae681e8f6689c5dd	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Keep the policy across CPU hotplug
+768	13c5fea8fb90c96916d1cd590dc9ab4de3f85b97	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Make autonomous selection helpers take a u64
+769	2565d9c24bad8a398605c28540c4ce27cdf7f83b	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Preserve OSPM-set registers across hotplug and unload
+770	74c88152c357aa9d127f37c46e54c55e9073ad1d	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Preserve OSPM-set registers across suspend/resume
+771	82e565afdac36e775b8733be1f628a8f1b6fd590	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Add ospm_nominal_perf support
+772	ba13df44c39e82a3eb83210d3b30b89d1c8c5945	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Add ospm_nominal_freq attribute
+773	f32541c7f56e66dd8591992887e9317d43774dca	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Reflect the OSPM nominal in boost and limits
+774	0130617f68a706bb10cdef71d3498be63289f00d	gb10-optional	cppc-upstream-series	yes	cpufreq: CPPC: Set CPPC Enable register in cpu_init()
+775	391af81aa998f1e89512e794ee5b6d12cb9a1ec6	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Program policy limits during initialization
+776	73a7d727d120c41ba931a026a09efc18c6fb2f30	gb10-optional	cppc-upstream-series	no	cpufreq: CPPC: Add autonomous mode boot parameter support
+777	c444182f22d969f1c68fd57cf964d29613bc2a5e	gb10-optional	cppc-upstream-series	no	ACPI: CPPC: Reject EPP registers narrower than 8 bits
+778	57127862139f5b9c366a1ccc67120af4bb342c30	not-gb10	vera-lfa-tegra410	no	perf jevents: Add support for NVIDIA Tegra410 UCF PMU aliasing
+779	ae55e181f9999ebfb668be4d5f88bd7c5fec3437	not-gb10	vera-lfa-tegra410	no	perf jevents: Add support for NVIDIA Tegra410 PCIE PMU aliasing
+780	5d4c91db4ef4d7c23884536160b918592c459b3b	not-gb10	vera-lfa-tegra410	no	perf jevents: Add support for NVIDIA Tegra410 PCIE-TGT PMU aliasing
+781	57c9327a771ce487feb5ccf5c8d889a7070bb3bc	not-gb10	vera-lfa-tegra410	no	perf jevents: Add support for NVIDIA Tegra410 CPU Memory Latency PMU aliasing
+782	da4962474eb8b66278bb1c15e04a7ed4294cf506	not-gb10	vera-lfa-tegra410	no	perf jevents: Add support for NVIDIA Tegra410 C2C PMU aliasing
+783	bc55b4134acc231b68a8dbac52d2da569ce22a0f	not-gb10	vera-lfa-tegra410	no	perf stat: Check merged PMU instance's cpumasks when skipping zero counts
+784	554248aa0c6a1ee19f2de0d4be53e40abf69616b	not-gb10	vera-lfa-tegra410	no	perf pmus: Treat both numbers of NVIDIA PCIe PMU names as suffix
+785	00283018ca74ad761ca1cea6ed1ac2b3ef08d9ee	not-gb10	vera-lfa-tegra410	no	arm64: cputype: Add NVIDIA Rigel definitions
+786	c9f1322a87806ce731a1db48b0eb5d0c28808c30	not-gb10	vera-lfa-tegra410	no	arm64: cpufeature: Enable BBML2 for NVIDIA Rigel
+787	d1b54c4f74f6a0080b756655f13f7b5fac2fdbc3	gb10-optional	audio-mt8901	no	NVIDIA: SAUCE: ASoC: mediatek: mt8901: set the card SSID from the ACPI subsystem ID
+788	dd6b326b163f440c3d83398305cc25262a4ce4be	not-gb10	mpam-resctrl	no	NVIDIA: SAUCE: fs/resctrl: Report unknown schemata domains
+789	1cdb191786d43034ecfd32beb15d80e4176b2657	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Clarify decoder interleave limit
+790	a86e9a46bf38f9d95c9ef0f20731f7820ca8b8ea	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Share CXL port upstream PCI device lookup
+791	ee1d2ebe89cb1d2810039d90fe99986e68ec9ef3	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Move decoder declarations to shared header
+792	6d06646a1181e47949e0496e00f39d7771ee2396	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Embed decoder configuration in a standalone structure
+793	78eec2ea26a49230b4d95d515db3478cbe062954	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Introduce endpoint HDM decoder settings
+794	5987a6fad7951d63c763f45aa74ece7c83c3aee4	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Move HDM decoder helpers to built-in code
+795	c506c7b192f8a3fbb3b1194d3df9c2c6a8d6ae6e	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Share HDM decoder register unpacking
+796	7b358e8a6d5fdd7f0508ae85d9758550c7415b9c	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Move cxl_rwsem into built-in code
+797	a67f2a742d4f826d37a1f496f00b4ef557f21c8a	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Refresh cached PCI HDM decoder settings
+798	e5b77d8951c3ffafae5b4818d7d52a8966d3774e	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Build register block helpers into the kernel
+799	8299c253a95849b1049c7bac3434be7eaf8f911d	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Cache endpoint HDM state during PCI enumeration
+800	cb56bef297732d7bcad88165ac582e8b3a959ea2	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Add CXL Device Reset sequencing
+801	e4b02e48aa999e2d3725a5127b80ad5aeba90849	not-gb10	cxl	no	cache: Make cpu_cache_invalidate_memregion() error out if there are no handlers
+802	30bde760902546b39901c1d9d1b6989a743881c5	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Validate and synchronize HDM ranges around reset
+803	01a65080f5c0d7044b82c22555a57aae971fe5a3	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Reject reset with unsafe function scope
+804	e1e55cc1219bf258c81ec9cf6ee147cb56da21e4	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Restore CXL state after PCI reset
+805	d8201d99b5bec66b5e8e24d1c837c6bb575bd4a4	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Expose CXL Reset as a PCI reset method
+806	82c8f0e0f87ca28d8ce54c20b7d8dc58c4eafefe	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Restore CXL state after CXL bus reset
+807	a0c5a90a7967daeb73ca45454c011cb886a7f0f4	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Flush host and device caches for CXL bus reset
+808	257c22276ef4d1be2ebc1a1a5c5fbf6985693559	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Add KUnit checks for HDM decoder unpacking
+809	4986a2d45c90b7fa238f1fac2a18d1027845cda1	not-gb10	cxl	no	firmware: smccc: Add an Arm SMCCC bus
+810	493c4f35632899217fd3dbcfd50b565810c59782	not-gb10	cxl	no	firmware: hwrng: arm_smccc_trng: Register as an SMCCC device
+811	14197a918ce9af2213eb9d51edf6896fc95645e8	not-gb10	cxl	no	NVIDIA: SAUCE: arm64: smccc: add cache clean/invalidate IDs and return codes
+812	0bb5c1925a63f2eb92f4edfdd34972c710a7d16b	not-gb10	cxl	no	NVIDIA: SAUCE: cache: add SMCCC-backed cache invalidate provider
+813	b1b28a09a03140a0dc93a88ce8a624c2b2d96eb6	not-gb10	cxl	no	NVIDIA: SAUCE: cxl/regs: Split the BAR block request and ioremap helpers
+814	01ac250b906dd0dfb9e21c678afb6f4abc065928	not-gb10	cxl	no	NVIDIA: SAUCE: cxl/regs: Let a BAR-owning driver own the component register block
+815	a6ecc37abb267f8665328f32f4e802edc52407fc	not-gb10	cxl	no	NVIDIA: SAUCE: cxl: Move component register defines to uapi/cxl/cxl_regs.h
+816	2dae2874836c86e9d3519e8030ad3de1f2d47278	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Let the driver that owns the HDM range run CXL Reset
+817	67e5da0afa5bce6bfee48f8e56c437e75d64d8a9	not-gb10	cxl	no	NVIDIA: SAUCE: PCI: Refuse bus and slot reset below a CXL port with SBR masked
+818	f51da96c766126fcf7aded52c4ad2cc8a422cce6	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Add the CXL provider ops registration interface
+819	7e92f713af16580013f8b797d3c27de16825fc20	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Detect CXL devices and load the CXL provider on demand
+820	ceb8d840cde63ff00cb7f3f3acf7106df39cb96e	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Add a generic excluded-range list
+821	32e35b7a49b60f0fcd8852a65c6e1edd38ad92ff	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Advertise the mmap areas around excluded ranges
+822	ca993c333044ea2952b5908685da14aae9de5075	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Refuse ioeventfds and dma-buf exports over excluded ranges
+823	922c25aec0257f7c167de9fb7eff2cb1f2138f40	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Virtualize the CXL DVSEC in vfio_pci_config.c
+824	6ea8bee1deedeb4bf59611a7852f72a9cb18aea3	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Call the CXL open and close hooks around device use
+825	ce9c2be053ba2aa55de192bd492a7155ab234ef5	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Bracket PCI resets with the CXL reset hooks
+826	1343e24095e295dc8e64b29499234ee191b8c8d8	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Provide an opt-out for the CXL Type-2 extensions
+827	c2ad03de8924f543be3ee47f01721edce9d3df85	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Route every reset point through a try-reset helper
+828	d5ab9c7bcf542cf194aff0764ae670124dcc9ecd	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Revoke and re-arm one device-specific region
+829	747142f910567a98360c62648fc29e49ed6236c4	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/pci: Call the device provider across low-power transitions
+830	654cf2a83fadc765c9f5facde50349f5b079c19f	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Add the vfio-cxl provider module skeleton
+831	f07d44bb05138fa8476badf22ae7eacc5dec9dc5	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Create the CXL memdev and set media ready at bind
+832	6b7d3d1c1f6903839ef2586f76df8d8ace3cd9fe	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Own the whole component register BAR
+833	fd74551044f3c906fd91432fe1919807893a440b	not-gb10	cxl	no	NVIDIA: SAUCE: PCI/CXL: Recover HDM state after an unprepared reset
+834	5f2005c03c233fc988fcf3b2d65f3d184bb71019	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Expose the HDM memory region to the guest
+835	963e81a8b26a6753237caae229566b08c518fc4f	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Allow mmap of the HDM memory region
+836	d77e508fb53286d482de7ec7023c2a327ecb3439	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Contain HDM memory errors with memory_failure()
+837	b2ea8f5d5f312dbdc52eb35dc45092f9d906ec0e	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Expose the HDM decoder registers read-only to the guest
+838	a52cf72b868be2ac8dadf89f1dda0fe67aeaa26a	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Exclude the HDM decoder registers from direct BAR access
+839	9981450eb8cf0196716b83c17a2132238a8004c1	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Restore the HDM decoder after a hot reset
+840	22b9170257968ee208cc0c0be395392bbab14370	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Describe the CXL device and decoder geometry to userspace
+841	dc40092e09a463da6f841f84af617e7d4863020c	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Export the HDM memory region as a dma-buf
+842	fc3117a2c953440690b051071c1dac6d2974e00a	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: vfio/cxl: Run the CXL reset at the vfio reset points
+843	e4db062a48b4d27ab9eaf98546f81e10f4b107b5	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: Documentation: vfio-pci: Document CXL Type-2 device passthrough
+844	5f3fdcad2de5ec365a076778a023286b3f8ec23b	not-gb10	grace-virt-egm-vfio	no	NVIDIA: SAUCE: selftests/vfio: Add CXL Type-2 passthrough tests
+845	f6ebefe760d649118c8b1af9352538f990fa04e3	packaging	ubuntu-nvidia-packaging-config	no	NVIDIA: SAUCE: [Config] CXL annotations for CXL reset and VFIO passthrough
+846	99eefebc9a5c554bae9a4a222999bf19e508c0d8	not-gb10	cxl	no	firmware: smccc: Pass only the required device probe arguments
+847	955ca95c80dab3d3f6fd862db0bdae79505b2149	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Start new release
+848	6da31d8b419ada53fedf67dfaa015f575fd12189	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: link-to-tracker: update tracking bug
+849	4bad1c1252a59874186ac06365ca9d3f8cabc709	packaging	ubuntu-nvidia-packaging-config	no	UBUNTU: Ubuntu-nvidia-7.3-7.3.0-1003.3~26.04.1
+Ubuntu-nvidia-7.0-7.0.0-1027.28_24.04.1	1573db8b475120a26d95b724f51526baf95116ea	gb10-required	page-order	no	UBUNTU: SAUCE: (no-up) arm64: gicv3: its: Increase FORCE_MAX_ZONEORDER for Cavium ThunderX

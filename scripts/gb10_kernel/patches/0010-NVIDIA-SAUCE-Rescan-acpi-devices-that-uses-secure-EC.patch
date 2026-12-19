@@ -1,0 +1,120 @@
+From 64d6839e362b3377f202617b516eb359dc307f57 Mon Sep 17 00:00:00 2001
+From: Abhishek Sahu <abhsahu@nvidia.com>
+Date: Wed, 7 May 2025 09:22:14 +0000
+Subject: [PATCH 10/99] NVIDIA: SAUCE: Rescan acpi devices that uses secure EC
+ communication
+
+BugLink: https://bugs.launchpad.net/bugs/2114230
+
+- During boot time, ACPI probe happens first. It calls _STA method for
+  each added device.
+
+- Inside _STA method for device managed by EC, it uses FFH offset 4.
+
+- The request will fail since there is no custom handler registered
+  for offset 0x4 and device will be disabled.
+
+- If rescan happens on acpi bus, then device _STA method will be
+  called again.
+
+This commit adds support to get acpi id from UUID and
+invokes acpi_bus_scan().
+
+NOTE: nvidia_get_acpi_id_from_uuid() returns ACPI ID only
+for few services. We don't have a corresponding driver available
+for all the services in the current code. For few services only,
+its node uses generic ACPI ID and has driver available.
+For rest of the service, the driver is not yet available,
+or the published spec is not updated with full ACPI sample code.
+Once we have driver available for that, then we can add
+those ACPI IDs in this list.
+
+Signed-off-by: Abhishek Sahu <abhsahu@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Acked-by: Jamie Nguyen <jamien@nvidia.com>
+Acked-by: Noah Wager <noah.wager@canonical.com>
+Acked-by: Jacob Martin <jacob.martin@canonical.com>
+Signed-off--by: Brad Figg <bfigg@nvidia.com>
+
+(cherry picked from commit 971a25e19691 noble:linux-nvidia-6.14)
+Signed-off-by: Abdur Rahman <abdur.rahman@canonical.com>
+
+(cherry picked from commit e4ec4146cc8afe52290d15148ecbff121d06a140 noble:linux-nvidia-6.17)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit cc0aa9baba777c5d3b43d2948bde33e24fd05564 resolute:linux-nvidia-bos)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 6127c56e6689645ad19240206925365ef17f8e3d)
+---
+ drivers/platform/arm64/nvidia-ffa-ec.c | 42 ++++++++++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+
+diff --git a/drivers/platform/arm64/nvidia-ffa-ec.c b/drivers/platform/arm64/nvidia-ffa-ec.c
+index 4181addad810..b47a99a5d45c 100644
+--- a/drivers/platform/arm64/nvidia-ffa-ec.c
++++ b/drivers/platform/arm64/nvidia-ffa-ec.c
+@@ -71,6 +71,35 @@ static uuid_t nvidia_get_uuid_from_aml_buf(const u8 *buf)
+ 			   buf[12], buf[13], buf[14], buf[15] }};
+ }
+ 
++static int nvidia_ffa_rescan_acpi_device(struct device *dev, void *data)
++{
++	struct acpi_device *adev = to_acpi_device(dev);
++
++	if (acpi_dev_hid_uid_match(adev, data, NULL)) {
++		acpi_bus_scan(adev->handle);
++		return 1;
++	}
++
++	return 0;
++}
++
++static const char *nvidia_get_acpi_id_from_uuid(uuid_t *uuid)
++{
++	if (uuid_equal(uuid, &nvidia_ec_battery_service_uuid))
++		return "PNP0C0A";
++
++	if (uuid_equal(uuid, &nvidia_ec_time_alarm_service_uuid))
++		return "ACPI000E";
++
++	if (uuid_equal(uuid, &nvidia_ec_fan_service_uuid))
++		return "PNP0C0B";
++
++	if (uuid_equal(uuid, &nvidia_ec_ucsi_service_uuid))
++		return "PNP0CA0";
++
++	return NULL;
++}
++
+ /*
+  * Handler function for FFH operation region offset 4.
+  * When ACPI interpreter runs code with FFH operation region offset 4,
+@@ -161,6 +190,7 @@ static int nvidia_ffh_handler(struct acpi_ffh_info *info, acpi_integer *value, v
+ static int nvidia_ffa_ec_service_probe(struct ffa_device *ffa_dev)
+ {
+ 	struct nvidia_ec_ffa_device *nvidia_ec_ffa_dev;
++	const char *acpi_id = NULL;
+ 
+ 	if (!ffa_pdev) {
+ 		dev_err(&ffa_dev->dev, "nvidia ffa device not available\n");
+@@ -182,6 +212,18 @@ static int nvidia_ffa_ec_service_probe(struct ffa_device *ffa_dev)
+ 	list_add(&nvidia_ec_ffa_dev->list, &nvidia_ec_ffa_dev_head);
+ 	mutex_unlock(&nvidia_ffa_lock);
+ 
++	/*
++	 * When acpi subsystem probe all ACPI devices, then it execute _STA
++	 * method for each device. The _STA method fails at that time since
++	 * custom FFA driver won't be ready. Get ACPI ID from UUID and
++	 * rescan the device again.
++	 */
++	acpi_id = nvidia_get_acpi_id_from_uuid(&ffa_dev->uuid);
++	if (acpi_id) {
++		acpi_bus_for_each_dev(nvidia_ffa_rescan_acpi_device,
++				      (void *)acpi_id);
++	}
++
+ 	return 0;
+ }
+ 
+-- 
+2.43.0
+

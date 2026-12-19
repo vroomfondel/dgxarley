@@ -1,0 +1,157 @@
+From 4c7f7f5114a631b843cbbfcf3cf0f7cc350d79da Mon Sep 17 00:00:00 2001
+From: Jamie Nguyen <jamien@nvidia.com>
+Date: Tue, 20 Oct 2026 11:37:42 -0700
+Subject: [PATCH 93/99] NVIDIA: SAUCE: ACPI: processor_idle: Hold LPI consumer
+ across idle-capable hotplug states
+
+BugLink: https://bugs.launchpad.net/bugs/2172771
+BugLink: https://bugs.launchpad.net/bugs/2167301
+
+The hierarchical LPI runtime-PM consumer is registered at ONLINE_DYN.
+A booting CPU can enter LPI-1 before that state runs, and a dying CPU can
+enter it after the teardown callback. The idle path then puts an
+unowned runtime-PM reference, underflows its usage count, and can leak
+a reference when the ONLINE callback acquires the next one. A leaked
+consumer can keep its parent domains active across hotplug cycles.
+
+Move the consumer get/put to a dedicated STARTING state. It runs before
+a booting CPU can idle and after a dying CPU stops idling. Keep the
+rebuild request in ONLINE_DYN, where it can queue delayed work.
+
+STARTING callbacks cannot veto CPU bring-up. If the runtime-PM get
+fails, warn and continue, as cpuidle-psci does. The consumer remains
+inactive on that CPU in this exceptional path.
+
+Fixes: e25aa95dabc8 ("NVIDIA: SAUCE: ACPI: processor_idle: Activate hierarchical LPI coordination")
+Signed-off-by: Jamie Nguyen <jamien@nvidia.com>
+Acked-by: Nirmoy Das <nirmoyd@nvidia.com>
+Acked-by: Matthew R. Ochs <mochs@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Signed-off-by: Brad Figg <bfigg@nvidia.com>
+(cherry picked from commit 00cb20101e5f7d6281542e18bf35e0b6325d8a27 resolute:linux-nvidia-bos)
+Signed-off-by: Matthew R. Ochs <mochs@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Acked-by: Jamie Nguyen <jamien@nvidia.com>
+Signed-off-by: Brad Figg <bfigg@nvidia.com>
+(cherry picked from commit c863f638f2834281eed6d1d3d66e7669707b4b17)
+---
+ drivers/acpi/processor_idle.c | 50 +++++++++++++++++++++++++++++------
+ include/linux/cpuhotplug.h    |  1 +
+ 2 files changed, 43 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/acpi/processor_idle.c b/drivers/acpi/processor_idle.c
+index 02cfa1583453..da04b828b90c 100644
+--- a/drivers/acpi/processor_idle.c
++++ b/drivers/acpi/processor_idle.c
+@@ -2697,6 +2697,13 @@ static int acpi_lpi_sync_runtime_pm(struct cpumask *was_active)
+ 	return 0;
+ }
+ 
++/*
++ * The consumer reference must be held whenever the CPU can run the idle loop.
++ * ONLINE_DYN callbacks run after a booting CPU starts idling and before a
++ * dying CPU stops, so take and drop the reference from the STARTING section,
++ * as cpuidle-psci does. STARTING callbacks run with IRQs disabled and cannot
++ * fail; the consumer device is IRQ-safe.
++ */
+ static int acpi_idle_cpuhp_up(unsigned int cpu)
+ {
+ 	struct acpi_idle_data *data;
+@@ -2706,20 +2713,37 @@ static int acpi_idle_cpuhp_up(unsigned int cpu)
+ 		return 0;
+ 	if (READ_ONCE(acpi_lpi_system_sleep))
+ 		return 0;
++	if (cpumask_test_cpu(cpu, &acpi_lpi_excluded_cpus))
++		return 0;
+ 
+ 	data = per_cpu(acpi_idle_data, cpu);
+-	if (cpumask_test_cpu(cpu, &acpi_lpi_excluded_cpus) ||
+-	    !data || !data->domain_dev) {
+-		/* Publish the CPU only after shared-state entry is blocked. */
+-		acpi_lpi_queue_rebuild(0);
++	if (!data || !data->domain_dev)
+ 		return 0;
+-	}
+ 
+ 	ret = acpi_processor_lpi_runtime_get(data);
+ 	if (ret)
+ 		pr_warn("CPU%u: failed to resume LPI domain: %d\n", cpu, ret);
+ 
+-	return ret;
++	return 0;
++}
++
++static int acpi_idle_cpuhp_online(unsigned int cpu)
++{
++	struct acpi_idle_data *data;
++
++	if (READ_ONCE(acpi_lpi_lifecycle) != ACPI_LPI_COORDINATED)
++		return 0;
++	if (READ_ONCE(acpi_lpi_system_sleep))
++		return 0;
++
++	data = per_cpu(acpi_idle_data, cpu);
++	if (cpumask_test_cpu(cpu, &acpi_lpi_excluded_cpus) ||
++	    !data || !data->domain_dev) {
++		/* Publish the CPU only after shared-state entry is blocked. */
++		acpi_lpi_queue_rebuild(0);
++	}
++
++	return 0;
+ }
+ 
+ static int acpi_idle_cpuhp_down(unsigned int cpu)
+@@ -2879,12 +2903,20 @@ static int acpi_lpi_activate_locked(void)
+ 	register_syscore(&acpi_idle_syscore);
+ 	syscore_registered = true;
+ 
+-	ret = cpuhp_setup_state_nocalls(CPUHP_AP_ONLINE_DYN,
+-					"acpi/idle:online",
++	ret = cpuhp_setup_state_nocalls(CPUHP_AP_ACPI_LPI_STARTING,
++					"acpi/idle:starting",
+ 					acpi_idle_cpuhp_up,
+ 					acpi_idle_cpuhp_down);
+ 	if (ret < 0)
+ 		goto unregister_hooks;
++
++	ret = cpuhp_setup_state_nocalls(CPUHP_AP_ONLINE_DYN,
++					"acpi/idle:online",
++					acpi_idle_cpuhp_online, NULL);
++	if (ret < 0) {
++		cpuhp_remove_state_nocalls(CPUHP_AP_ACPI_LPI_STARTING);
++		goto unregister_hooks;
++	}
+ 	hp_state = ret;
+ 
+ 	/* The CPUHP state now excludes CPU-set changes through publication. */
+@@ -2963,6 +2995,7 @@ static int acpi_lpi_activate_locked(void)
+ 			ret = cleanup_ret;
+ 	}
+ 	cpuhp_remove_state_nocalls_cpuslocked(hp_state);
++	cpuhp_remove_state_nocalls_cpuslocked(CPUHP_AP_ACPI_LPI_STARTING);
+ 	cpus_read_unlock();
+ unregister_hooks:
+ 	if (syscore_registered)
+@@ -3032,6 +3065,7 @@ static int acpi_lpi_deactivate_locked(void)
+ 	cpuidle_resume_and_unlock();
+ 
+ 	cpuhp_remove_state_nocalls_cpuslocked(acpi_lpi_cpuhp_state);
++	cpuhp_remove_state_nocalls_cpuslocked(CPUHP_AP_ACPI_LPI_STARTING);
+ 	acpi_lpi_cpuhp_state = CPUHP_INVALID;
+ 	cpus_read_unlock();
+ 
+diff --git a/include/linux/cpuhotplug.h b/include/linux/cpuhotplug.h
+index feb32949aeea..c959d5ecdff1 100644
+--- a/include/linux/cpuhotplug.h
++++ b/include/linux/cpuhotplug.h
+@@ -134,6 +134,7 @@ enum cpuhp_state {
+ 	CPUHP_AP_SCHED_STARTING,
+ 	CPUHP_AP_RCUTREE_DYING,
+ 	CPUHP_AP_CPU_PM_STARTING,
++	CPUHP_AP_ACPI_LPI_STARTING,
+ 	CPUHP_AP_IRQ_GIC_STARTING,
+ 	CPUHP_AP_IRQ_HIP04_STARTING,
+ 	CPUHP_AP_IRQ_APPLE_AIC_STARTING,
+-- 
+2.43.0
+

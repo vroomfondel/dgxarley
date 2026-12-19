@@ -1,0 +1,100 @@
+# source-sha	group	subject   (ordered; applied with git cherry-pick -x)
+495db5a64c6f5622c856faa45b929c29d9ee12bd	mtk-xhci	NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-plat: support usb3 bulks stream low power
+af86cf9934ed40670c010e4271db01246d25f3b2	r8127	NVIDIA: SAUCE: r8127: Add Realtek r8127 ethernet driver
+a9bd2588e19cc613b95047e538446dce09146f67	r8127	NVIDIA: SAUCE: r8127: Remove Realtek r8127 non required files
+09893b0e89c3db105149f1cf4d940da97039f982	r8127	NVIDIA: SAUCE: r8127: Moved files from r8127/src to r8127 folder
+47e67edf9cb1a46d190329a9b6b61077cae32aa7	r8127	NVIDIA: SAUCE: Add r8127 in kernel build
+4ba7e98c4de262accad7bbcbd330028cd3b421fc	ffa-ec	NVIDIA: SAUCE: Add support for custom ARM FFH offset handler
+5305bb86d5302a600200b0a3eb4f7045ebaab816	ffa-ec	NVIDIA: SAUCE: Add nvidia ffa driver for EC communication
+5dfea90fcb40f51d24d5bd766d508e7c5fdf95b6	ffa-ec	NVIDIA: SAUCE: Add ffa driver for each secure EC service
+7a3cbb3bb375a0f9a6f616da41e743896fbff559	ffa-ec	NVIDIA: SAUCE: Add support for EC secure service communication
+6127c56e6689645ad19240206925365ef17f8e3d	ffa-ec	NVIDIA: SAUCE: Rescan acpi devices that uses secure EC communication
+c3775b2463666d73429f5f2759cbcf17b86c2aa8	ffa-ec	NVIDIA: SAUCE: Add support for notifications from secure EC services
+d48f0d0e7396f670138bd2fe2b26e5997b3d8d80	mt8901-pinctrl	NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add gpio-range record in pinctrl driver
+e69aca752cfd6ec5739be3af2260458dbcb71e3d	mt8901-pinctrl	NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add acpi support
+5a1b5e01f174bdb4555351d909838338d4a45c18	mt8901-pinctrl	NVIDIA: SAUCE: MEDIATEK: pinctrl: mt8901: Add pinctrl driver
+5432c96564f328661c6878ebffc1cd93755c6830	ffa-ec	NVIDIA: SAUCE: Fix FFH data response length
+9da240136186c7762bd6a5b09dbbc3ffd52bb228	ffa-ec	NVIDIA: SAUCE: Fix FFA notification count initialization
+eb4210fff9783d3b1adac4ed604ae33e82553587	mtk-xhci	NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-hub: fix MT89xx SoCs return PORTLI value
+b72b47210b7b1b96ecf04a7c7513d5cef2a7c04c	smmu-igpu	NVIDIA: SAUCE: iommu/io-pgtable-arm: backport contiguous bit support
+5bde83424bff8c68049fd07fb1f1a54d06a22088	smmu-igpu	NVIDIA: SAUCE: iommu/arm-smmu-v3: Set DGX Spark iGPU default domain type to DMA
+73265bd72da8c48dab5ec7c0f72eadefc092641c	r8127	NVIDIA: SAUCE: r8127: fix a kernel panic when dump all registers
+c0209540da05a2271eb56c3b64bf066cc3c5ac56	r8127	NVIDIA: SAUCE: r8127: add support for RTL8127 cable diagnostic test
+d1d772db22736146276bbf784546a12c0f7d75f5	smmu-igpu	NVIDIA: SAUCE: iommu/arm-smmu-v3: Add two more DGX Spark iGPU IDs for existing iommu quirk
+fd881fb772e1d481dcf8b6ffa120d7562fce5f39	r8127	NVIDIA: SAUCE: r8127: Remove registers2 proc entry
+f3182f95eea58061fea388b1b22ea909ca5629d3	cx7-pcie-hotplug	NVIDIA: SAUCE: MEDIATEK: platform: Add PCIe Hotplug Driver for CX7 on DGX Spark
+bfdf718faac41dbf8f874b8261e8e4e3b5eed3a0	r8127	NVIDIA: SAUCE: r8127: print GPL_CLAIM with KERN_INFO
+023e7ab8d2c034b9936c5327cd2b2c37e195e427	r8127	NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127 driver
+a1784ad6fd115fb63f58cad377880823f35cb6f0	smmu-igpu	NVIDIA: SAUCE: iommu/arm-smmu-v3: Use device ID range for DGX Spark iGPU iommu quirk
+820a19e6da9c2fee38b2ad9484c69003ffd9805a	cppc-autosel	NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot parameter support
+71c9767f62d62e0a24fae54cc21e8c4464728486	ffa-ec	NVIDIA: SAUCE: irqchip/gic-v3: Allow unused SGIs for drivers/modules
+da88f47b24ca20d87f1a43e871b02eae7b2cf823	r8127	NVIDIA: SAUCE: r8127: fix NAPI warning on module removal
+3df7b9fed49d84d71e639e7d25a60ba90572f764	mt8901-pinctrl	NVIDIA: SAUCE: gpiolib: acpi: route acpi_dev_gpio_irq_wake_get_by() debounce through the warn-only wrapper
+5b215d72f152026091d4878ce24bda7a51eafbd0	ffa-ec	NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM FF-A early before consumer enumeration
+6cd23e1a1a32ea9a3f7eb444a620f8979b064bf3	mtk-i2c-spi	NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support and firmware-managed clocks
+487ad0c86cca9fc0d6d5ec3d60c80040a9a8e635	sbsa-gwdt	watchdog: sbsa_gwdt: add early_enable module parameter
+b829d2a24c9b8dcc3d72986312a3a720c4e57216	sbsa-gwdt	NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop the watchdog across the whole system-sleep transition
+66b06fb76d4de81bd76764c366415f2e37de27e4	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Store cached power-down state index as an unsigned int
+4e8ec7bcbd14a0884a0c151aa9c7c6a68642f0fa	hierarchical-lpi	NVIDIA: SAUCE: sched: idle: Treat wakeup no-constraint as unbounded
+fd059f2e0f6257d78e66ce8abb072c398ff066bb	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Treat unconstrained CPU wake latency as unlimited
+3ffa55e59d301b6eb3149490131e65fc21021827	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Correct rejected idle-state accounting
+ed737d1114668607b89a9d0449fde53972d75d37	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Distinguish s2idle state usage
+76bb1b1550a098c5806a8418e51c6576b73babc6	hierarchical-lpi	NVIDIA: SAUCE: cpuidle: psci: Correct rejected states for the full domain path
+5e7387e89aa086fa087995a09e9eb98bbe5d54cb	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Clear freed cpuidle device pointers
+4429cadc906c18e6756e37db98ead0d309d6b7f9	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Serialize idle-state rebuilds
+2d2395adaced3afef0343a2fb7853415af3ce608	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Correct hierarchical LPI composition
+2af62652f92ddace9ae8c116a8433f49b935ef70	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Add _LPI hierarchy extraction callback
+168f424659a952b5dca46a1317229523022f0139	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Add FFH hierarchy coordination hooks
+9601a99840ec13aadc56a2678b4a343c8df7e3e4	hierarchical-lpi	NVIDIA: SAUCE: cpuidle: Increase idle-state description length for hierarchical LPI
+cd6fb84f85e7f1fe3e89b6b52ccf8c865761bd35	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Use CPU-scoped drivers for LPI
+054dbd0930875bf1596f702d6525aaaaa0b1ee4d	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Negotiate OS-initiated LPI support
+41506dc200fefc75db910cf5d88a2435297436ab	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Register CPU leaf LPI domains
+74baa49ac1e4e65fb2d4bf0840ca4f63ce561a5e	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Register shared LPI power domains
+77fd985a0dd9b549e76da03b9ad109310433503e	hierarchical-lpi	NVIDIA: SAUCE: PM: domains: Add a virtual CPU device attach helper
+51c7385b67a64642dd17d92cf9baeb19c9036c29	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Link LPI domains to CPU consumers
+67163cc9fba5b3e60c585da39bffac28452d8c05	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Add a helper to widen state latencies
+4ee682da1de1f2358c77e803e24f8c639b655847	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Validate hierarchical LPI tables and paths
+c02a56339c4c26e34eca7c3e9ac33b9bd9dba808	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Serialize and recover LPI topology updates
+c7d60555d1061d543c8183c326d0edf464779e60	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor: Suppress manual driver bind and unbind
+a0cc56abeb4e57e21618e4bb72be5a58202a6922	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Prepare and enter hierarchical LPI through genpd
+f2cb21f01819dba2b5db2374eccea4b865b75e58	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Activate hierarchical LPI coordination
+d2c25a99fbf08d0b06f01349a0610312600fe305	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add ARML0002 / DEN0077A v1.3 ALP5 support
+79f2f394a670803dd963ca9e89c167a5e445e2f9	ffa-ec	NVIDIA: SAUCE: ACPI: scan: add FF-A bridge HIDs to acpi_ignore_dep_ids[]
+5932b14f8bea7625490cd0e2344c3ab829011aca	ffa-ec	NVIDIA: SAUCE: ACPI: battery: clear consumer dependencies after successful probe
+d971742b6486d101be5c04577fbdcc223e35ccb6	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: map AML cookies to physical FFA notification IDs
+e868841f01cec1c99fd7d3c01b8d934a6e779427	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: remove ACPI rescan workaround
+17153bc0660f2350afe2ac9f08c8fae384aedf89	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: inline UUIDs in ffa_device_id tables
+892c975dad301fbf6332b4549b40afcc88652495	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add OEM and standard FFA service UUIDs
+a31a37b2b9a0eedc7e47d896b8f287bf4c8a3875	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: retry FFA send on transient failures
+01f6e542f28b5deff6569210985e215ff0e222f2	ffa-ec	NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: suppress driver bind/unbind
+a8fb1e945a91f930b23070d4330cc22d7cbce77a	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: mt8901: Enable ACPI wake-event EINT support
+ab090c8f21b899f6e0817c2bbee26466f70ccc1a	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: mediatek: Add bus-hold bias and program-by-GPIO helper
+7f6fe58349155339fd4655bc2a7323e56a71fe22	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Preserve maximum LPI wake latency
+f527749606ddbfd326c901b8a9395120efcbee93	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Add debugfs control to disable idle states
+8e190bf6f6445333d9eeb76da77872493a71d299	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Honor disabled CPU-domain states
+e08a2ffcd3001b3a8462d27def2446a56293f6b3	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: add SSPM control interface
+e61865d6197c169e724fbef469c3f9046f4fe386	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: add power_wrap device power control driver
+548b1b2caeec769c1d599903afd2f63fd529cfcd	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: add sysfs debug interface
+0cca8ff8c72b8271e9d92629c3a3c29104390843	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: add client power control API
+058425caf144ab89155b66d26e184a0a74a693fc	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: expose client requests in sysfs
+909e285c74736e9de7e59ba2660153310f90413d	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: enable DVFSRC via SPM SYSRAM flag
+807a18b3f27a7744b8dec6197df5c3f7b1b11924	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: request AC_BESTPERF mode during boot
+9837c29406002b7a5532e81b31f65fafd522c83a	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: release usb4 resources via SSPM
+e5dd8db09678ca562e9b86b284c35d01c3324063	mtk-xhci	NVIDIA: SAUCE: usb: typec: ucsi: acpi: disable USB4 via vendor _DSM at probe
+a9d999c0ba26bf929068763906400be0edb3f6f3	mtk-xhci	NVIDIA: SAUCE: usb: xhci-mtk-v2: add ACPI power management support
+d65f1be7526f72d38b1188badcf7a8c00eede2b9	mtk-xhci	NVIDIA: SAUCE: usb: xhci: add XHCI_DELAY_BEFORE_CRS quirk for MediaTek v2
+1dc55cf575b6b18c118ce22aafca6f97d653385b	mtk-i2c-spi	NVIDIA: SAUCE: spi: mt65xx: enable ACPI and power management
+0807dd03b2129edf4e677d136188f44d1fbea1dd	mtk-i2c-spi	NVIDIA: SAUCE: i2c: mt65xx: enable suspend and resume
+41c3c83bd7722e35abde9e2a130ad1d1dc24df7a	mtk-power-wrap	NVIDIA: SAUCE: PCI: harden MediaTek Power Wrap system sleep
+769731e512974434db48192c1b4c20094ec4d3c9	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: sspm_ci: distinguish "not submitted" from "completion unknown"
+09a9e811a9899ba154c804b1afba1bdcea3bd474	sbsa-gwdt	NVIDIA: SAUCE: watchdog: sbsa_gwdt: park the watchdog around system sleep on MediaTek implementations
+9b37bd3849203ac3baf7c580e3c8044565d8b0f5	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: mt8901: sync wake EINT event mask
+819eb14048e6ec794431dc31c165f721c14902d4	sbsa-gwdt	NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop MT8901 ping worker during suspend
+50c88826a13b95d7d432c47c00415ed88b2b81ae	mtk-xhci	NVIDIA: SAUCE: usb: xhci-plat: fall back to generic xHCI without Power Wrap device control
+c863f638f2834281eed6d1d3d66e7669707b4b17	hierarchical-lpi	NVIDIA: SAUCE: ACPI: processor_idle: Hold LPI consumer across idle-capable hotplug states
+b1d5efaae37b9b7ea6c2c29b1e0998914ff6b238	mtk-power-wrap	NVIDIA: SAUCE: soc: mediatek: power_wrap: fix lid wake on MT8901
+3713ce8709c300998f23780f690b5034b7848145	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: paris: no-op pinmux hooks for virtual GPIOs
+edf261b8f73fffe3c0e3e283f7052e62b4cafb2d	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: mt8901: add virtual GPIOs for EINT 182-208
+1a0566092e3162a749a3274950ecce3dc0be1592	mt8901-pinctrl	NVIDIA: SAUCE: pinctrl: paris: report no debounce support for EINTs without it
+27db9d9f51b673ee6faf73a6684c3d24258b6cb4	mtk-xhci	NVIDIA: SAUCE: usb: xhci-plat: use the ACPI GpioInt as MTK v2 wake IRQ
+1573db8b475120a26d95b724f51526baf95116ea	page-order	UBUNTU: SAUCE: (no-up) arm64: gicv3: its: Increase FORCE_MAX_ZONEORDER for Cavium ThunderX

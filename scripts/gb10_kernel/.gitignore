@@ -1,0 +1,5 @@
+linux/
+build/
+logs/
+nvidia-src/
+obs/work.local/

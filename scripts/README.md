@@ -17,6 +17,19 @@ scripts/check_pin_drift.sh keel [--drift-only ...]      # Keel workloads on $KUB
 
 Uses `<repo>/.venv/bin/python` (so the checkout's code), falls back to the PyPI release via `uvx`. GitHub token from `GITHUB_TOKEN`/`GH_TOKEN`/`gh auth token`. Overrides: `DGXARLEY_PYTHON`, `DGXARLEY_SPEC`, `KUBE_CONTEXT`, `PIN_DRIFT_CONFIG`. Exit code 1 means at least one pin or workload is behind.
 
+## gb10_kernel/
+
+Mainline stable kernel for the GB10 (DGX Spark): an upstream stable tag plus the GB10 patch series taken from Canonical's `linux-nvidia` tree. Background and the per-group commit list: `gb10_kernel/STACK_NOTES.md`.
+
+```bash
+scripts/gb10_kernel/stack.sh                               # fetch, apply series.txt, config, build kernel + NVIDIA modules (on a Spark)
+STABLE_TAG=v7.3.10 scripts/gb10_kernel/stack.sh apply      # replay the series onto a newer upstream tag (conflicts via rr-cache/)
+scripts/gb10_kernel/obs/kernel_obs_sync.py prepare         # Debian source package linux-gb10 from patches/ + config
+scripts/gb10_kernel/obs/kernel_obs_sync.py upload --project home:<user>:gb10 --yes-really-upload
+```
+
+The Open Build Service side (packages, repos, `osc` from `requirements-build.txt`) is described in `gb10_kernel/obs/README.md`.
+
 ## luks_encrypt_spark.sh
 
 In-place LUKS encryption for DGX Spark (ARM64) root partitions **without requiring a live USB boot**. The entire process runs from the live system using a two-phase approach that backs up the root filesystem to RAM, repartitions, encrypts, and restores.

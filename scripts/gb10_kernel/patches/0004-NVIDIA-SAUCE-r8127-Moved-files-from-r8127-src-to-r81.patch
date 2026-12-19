@@ -1,0 +1,124 @@
+From f95d4fe62434758b4e4e08916adc72af0794c0c6 Mon Sep 17 00:00:00 2001
+From: Abhishek Sahu <abhsahu@nvidia.com>
+Date: Mon, 28 Apr 2025 15:45:44 +0000
+Subject: [PATCH 04/99] NVIDIA: SAUCE: r8127: Moved files from r8127/src to
+ r8127 folder
+
+BugLink: https://bugs.launchpad.net/bugs/2109730
+
+This commit moved all files from src folder to parent folder itself.
+
+Signed-off-by: Abhishek Sahu <abhsahu@nvidia.com>
+Acked-by: Matt Ochs <mochs@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Acked-by: Ian May <ianm@nvidia.com>
+Acked-by: Jacob Martin <jacob.martin@canonical.com>
+Acked-by: Noah Wager <noah.wager@canonical.com>
+Signed-off-by: Ian May <ianm@nvidia.com>
+(cherry picked from commit a5fe39b0572298d86a23047fa8d9e73ae012c3dc noble:linux-nvidia-6.11)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+
+(cherry picked from commit 1802cd38abe2 noble:linux-nvidia-6.14)
+Signed-off-by: Abdur Rahman <abdur.rahman@canonical.com>
+
+(cherry picked from commit f83397fd097642788c53fc208b4226f987312351 noble:linux-nvidia-6.17)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 8b72b83779aab541723e2db6492417901098ec8f resolute:linux-nvidia-bos)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 09893b0e89c3db105149f1cf4d940da97039f982)
+---
+ drivers/net/ethernet/realtek/r8127/{src => }/Makefile         | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127.h          | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_dash.h     | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_firmware.c | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_firmware.h | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_n.c        | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_ptp.c      | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_ptp.h      | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_realwow.h  | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_rss.c      | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/r8127_rss.h      | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/rtl_eeprom.c     | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/rtl_eeprom.h     | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/rtltool.c        | 0
+ drivers/net/ethernet/realtek/r8127/{src => }/rtltool.h        | 0
+ 15 files changed, 0 insertions(+), 0 deletions(-)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/Makefile (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_dash.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_firmware.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_firmware.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_n.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_ptp.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_ptp.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_realwow.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_rss.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/r8127_rss.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/rtl_eeprom.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/rtl_eeprom.h (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/rtltool.c (100%)
+ rename drivers/net/ethernet/realtek/r8127/{src => }/rtltool.h (100%)
+
+diff --git a/drivers/net/ethernet/realtek/r8127/src/Makefile b/drivers/net/ethernet/realtek/r8127/Makefile
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/Makefile
+rename to drivers/net/ethernet/realtek/r8127/Makefile
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127.h b/drivers/net/ethernet/realtek/r8127/r8127.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127.h
+rename to drivers/net/ethernet/realtek/r8127/r8127.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_dash.h b/drivers/net/ethernet/realtek/r8127/r8127_dash.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_dash.h
+rename to drivers/net/ethernet/realtek/r8127/r8127_dash.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_firmware.c b/drivers/net/ethernet/realtek/r8127/r8127_firmware.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_firmware.c
+rename to drivers/net/ethernet/realtek/r8127/r8127_firmware.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_firmware.h b/drivers/net/ethernet/realtek/r8127/r8127_firmware.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_firmware.h
+rename to drivers/net/ethernet/realtek/r8127/r8127_firmware.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_n.c b/drivers/net/ethernet/realtek/r8127/r8127_n.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_n.c
+rename to drivers/net/ethernet/realtek/r8127/r8127_n.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_ptp.c b/drivers/net/ethernet/realtek/r8127/r8127_ptp.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_ptp.c
+rename to drivers/net/ethernet/realtek/r8127/r8127_ptp.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_ptp.h b/drivers/net/ethernet/realtek/r8127/r8127_ptp.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_ptp.h
+rename to drivers/net/ethernet/realtek/r8127/r8127_ptp.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_realwow.h b/drivers/net/ethernet/realtek/r8127/r8127_realwow.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_realwow.h
+rename to drivers/net/ethernet/realtek/r8127/r8127_realwow.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_rss.c b/drivers/net/ethernet/realtek/r8127/r8127_rss.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_rss.c
+rename to drivers/net/ethernet/realtek/r8127/r8127_rss.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/r8127_rss.h b/drivers/net/ethernet/realtek/r8127/r8127_rss.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/r8127_rss.h
+rename to drivers/net/ethernet/realtek/r8127/r8127_rss.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/rtl_eeprom.c b/drivers/net/ethernet/realtek/r8127/rtl_eeprom.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/rtl_eeprom.c
+rename to drivers/net/ethernet/realtek/r8127/rtl_eeprom.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/rtl_eeprom.h b/drivers/net/ethernet/realtek/r8127/rtl_eeprom.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/rtl_eeprom.h
+rename to drivers/net/ethernet/realtek/r8127/rtl_eeprom.h
+diff --git a/drivers/net/ethernet/realtek/r8127/src/rtltool.c b/drivers/net/ethernet/realtek/r8127/rtltool.c
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/rtltool.c
+rename to drivers/net/ethernet/realtek/r8127/rtltool.c
+diff --git a/drivers/net/ethernet/realtek/r8127/src/rtltool.h b/drivers/net/ethernet/realtek/r8127/rtltool.h
+similarity index 100%
+rename from drivers/net/ethernet/realtek/r8127/src/rtltool.h
+rename to drivers/net/ethernet/realtek/r8127/rtltool.h
+-- 
+2.43.0
+

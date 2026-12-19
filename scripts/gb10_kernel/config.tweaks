@@ -1,0 +1,23 @@
+# GB10 config tweaks, sourced by stack.sh and by the Debian package (debian/rules). POSIX sh.
+GB10_LOCALVERSION="-gb10"
+GB10_MAX_ORDER=13
+
+gb10_apply_tweaks() {
+    "$1" --file "$2" \
+        --set-str SYSTEM_TRUSTED_KEYS "" --set-str SYSTEM_REVOCATION_KEYS "" \
+        --set-str LOCALVERSION "$GB10_LOCALVERSION" --disable LOCALVERSION_AUTO \
+        --set-val PAGE_BLOCK_MAX_ORDER "$GB10_MAX_ORDER"
+}
+
+gb10_check_config() {
+    for o in ARCH_FORCE_MAX_ORDER PAGE_BLOCK_MAX_ORDER; do
+        grep -qx "CONFIG_$o=$GB10_MAX_ORDER" "$1" || {
+            echo "CONFIG_$o is not $GB10_MAX_ORDER: $(grep -E "^CONFIG_$o=" "$1")" >&2
+            return 1
+        }
+    done
+    grep -qx "CONFIG_LOCALVERSION=\"$GB10_LOCALVERSION\"" "$1" || {
+        echo "CONFIG_LOCALVERSION is not $GB10_LOCALVERSION" >&2
+        return 1
+    }
+}

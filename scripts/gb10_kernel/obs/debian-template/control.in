@@ -1,0 +1,38 @@
+Source: linux-gb10
+Section: kernel
+Priority: optional
+Maintainer: GB10 kernel build <root@localhost>
+Rules-Requires-Root: no
+Build-Depends: debhelper-compat (= 13), bc, bison, cpio, dwarves, flex, gcc, kmod, libdw-dev, libelf-dev, libpci-dev, libssl-dev, make, openssl, python3, rsync, xz-utils, zstd
+Homepage: https://www.kernel.org/
+
+Package: linux-image-@KREL@
+Architecture: arm64
+Depends: kmod, initramfs-tools | linux-initramfs-tool
+Recommends: linux-firmware
+Description: Linux kernel, version @KREL@
+ This package contains the Linux kernel, modules and corresponding other
+ files, version: @KREL@.
+ .
+ Mainline @UPSTREAM@ with the GB10 (DGX Spark) patch stack.
+
+Package: linux-headers-@KREL@
+Architecture: arm64
+Recommends: gcc, make
+Description: Linux kernel headers for @KREL@ on arm64
+ This package provides kernel header files for @KREL@ on arm64.
+ .
+ This is useful for people who need to build external modules.
+
+Package: linux-tools-@KREL@
+Architecture: arm64
+Depends: ${shlibs:Depends}, linux-tools-common
+Description: Linux kernel tools for @KREL@
+ This package provides cpupower built from the @KREL@ kernel source, in the
+ per-version directory the linux-tools-common wrappers look in.
+
+Package: linux-gb10
+Architecture: arm64
+Depends: linux-image-@KREL@ (= ${binary:Version}), linux-headers-@KREL@ (= ${binary:Version}), linux-tools-@KREL@ (= ${binary:Version})
+Description: Linux kernel for GB10 (DGX Spark), metapackage
+ Depends on the kernel image and headers of the current version.

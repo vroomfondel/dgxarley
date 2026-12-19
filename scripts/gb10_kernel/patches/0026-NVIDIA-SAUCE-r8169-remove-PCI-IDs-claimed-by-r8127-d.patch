@@ -1,0 +1,41 @@
+From 4ce014424a39aa65521cbbdfcad003fa3c73a7b8 Mon Sep 17 00:00:00 2001
+From: Jamie Nguyen <jamien@nvidia.com>
+Date: Fri, 13 Mar 2026 09:55:03 -0700
+Subject: [PATCH 26/99] NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127
+ driver
+
+BugLink: https://bugs.launchpad.net/bugs/2144345
+
+Remove device IDs 0x8127 and 0x0e10 from the r8169 PCI device table
+so that the r8127 vendor driver binds to these devices instead.
+
+Tested-by: Keith Berger <kberger@nvidia.com>
+Signed-off-by: Jamie Nguyen <jamien@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Acked-by: Matthew R. Ochs <mochs@nvidia.com>
+Signed-off-by: Brad Figg <bfigg@nvidia.com>
+(cherry picked from commit f28b6f6244de9b323168b38b73c50043e508d8d9 resolute:linux-nvidia-bos)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 023e7ab8d2c034b9936c5327cd2b2c37e195e427)
+---
+ drivers/net/ethernet/realtek/r8169_main.c | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/drivers/net/ethernet/realtek/r8169_main.c b/drivers/net/ethernet/realtek/r8169_main.c
+index 5f3b546fe36c..c0306070f891 100644
+--- a/drivers/net/ethernet/realtek/r8169_main.c
++++ b/drivers/net/ethernet/realtek/r8169_main.c
+@@ -244,10 +244,8 @@ static const struct pci_device_id rtl8169_pci_tbl[] = {
+ 	{ PCI_DEVICE_SUB(0x0001, 0x8168, PCI_ANY_ID, 0x2410) },
+ 	{ PCI_VDEVICE(REALTEK,	0x8125) },
+ 	{ PCI_VDEVICE(REALTEK,	0x8126) },
+-	{ PCI_VDEVICE(REALTEK,	0x8127) },
+ 	{ PCI_VDEVICE(REALTEK,	0x3000) },
+ 	{ PCI_VDEVICE(REALTEK,	0x5000) },
+-	{ PCI_VDEVICE(REALTEK,	0x0e10) },
+ 	{ }
+ };
+ 
+-- 
+2.43.0
+

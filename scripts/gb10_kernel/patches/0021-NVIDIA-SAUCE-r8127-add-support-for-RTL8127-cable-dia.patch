@@ -1,0 +1,163 @@
+From 3e94e1c4ab3e14fae3061cd9ab44ed4328db68ac Mon Sep 17 00:00:00 2001
+From: ChunHao Lin <hau@realtek.com>
+Date: Tue, 28 Oct 2025 23:01:21 +0800
+Subject: [PATCH 21/99] NVIDIA: SAUCE: r8127: add support for RTL8127 cable
+ diagnostic test
+
+BugLink: https://bugs.launchpad.net/bugs/2130445
+
+Use following command to do the test.
+
+cat /proc/net/r8127/<devname>/test/cdt
+
+Signed-off-by: ChunHao Lin <hau@realtek.com>
+Signed-off-by: Abhishek Sahu <abhsahu@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Acked-by: Matthew R. Ochs <mochs@nvidia.com>
+Acked-by: Ian May <ian.may@canonical.com>
+Acked-by: Noah Wager <noah.wager@canonical.com>
+Acked-by: Abdur Rahman <abdur.rahman@canonical.com>
+Signed-off--by: Brad Figg <bfigg@nvidia.com>
+
+(cherry picked from commit aaf12caf97f50f3c310db3d9a2f321e93d8ac62d noble:linux-nvidia-6.17)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 11ebb84eae8bcbb240521262470d8b22a8d8234b resolute:linux-nvidia-bos)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit c0209540da05a2271eb56c3b64bf066cc3c5ac56)
+---
+ drivers/net/ethernet/realtek/r8127/r8127_n.c | 45 +++++++++-----------
+ 1 file changed, 21 insertions(+), 24 deletions(-)
+
+diff --git a/drivers/net/ethernet/realtek/r8127/r8127_n.c b/drivers/net/ethernet/realtek/r8127/r8127_n.c
+index 4ec33b3d77d5..2c9c262abe2e 100755
+--- a/drivers/net/ethernet/realtek/r8127/r8127_n.c
++++ b/drivers/net/ethernet/realtek/r8127/r8127_n.c
+@@ -690,6 +690,12 @@ rtl8127_get_sw_tail_ptr(struct rtl8127_tx_ring *ring)
+         }
+ }
+ 
++static u32
++rtl8127_get_phy_status(struct rtl8127_private *tp)
++{
++        return RTL_R32(tp, PHYstatus);
++}
++
+ static bool
+ rtl8127_sysfs_testmode_on(struct rtl8127_private *tp)
+ {
+@@ -795,20 +801,19 @@ static void rtl8127_get_cp_len(struct rtl8127_private *tp,
+                                int cp_len[RTL8127_CP_NUM])
+ {
+         int i;
+-        u16 status;
++        u32 status;
+         int tmp_cp_len;
+ 
+-        status = RTL_R16(tp, PHYstatus);
++        status = rtl8127_get_phy_status(tp);
+         if (status & LinkStatus) {
+                 if (status & _10bps) {
+                         tmp_cp_len = -1;
+                 } else if (status & (_100bps | _1000bpsF)) {
+-                        rtl8127_mdio_write(tp, 0x1f, 0x0a88);
+-                        tmp_cp_len = rtl8127_mdio_read(tp, 0x10);
+-                } else if (status & _2500bpsF) {
+-                        rtl8127_mdio_write(tp, 0x1f, 0x0acb);
+-                        tmp_cp_len = rtl8127_mdio_read(tp, 0x15);
+-                        tmp_cp_len >>= 2;
++                        tmp_cp_len = rtl8127_mdio_direct_read_phy_ocp(tp, 0xA880);;
++                } else if (status & (_10000bpsF | _10000bpsL | _5000bpsF |
++                                     _5000bpsL | _2500bpsF | _2500bpsL)) {
++                        tmp_cp_len = rtl8127_mdio_direct_read_phy_ocp(tp, 0xAC2E);;
++                        tmp_cp_len >>= 5;
+                 } else
+                         tmp_cp_len = 0;
+         } else
+@@ -834,12 +839,11 @@ static int __rtl8127_get_cp_status(u16 val)
+         case 0x0060:
+                 return rtl8127_cp_normal;
+         case 0x0048:
++        case 0x0042:
+                 return rtl8127_cp_open;
+         case 0x0050:
+-                return rtl8127_cp_short;
+-        case 0x0042:
+         case 0x0044:
+-                return rtl8127_cp_mismatch;
++                return rtl8127_cp_short;
+         default:
+                 return rtl8127_cp_normal;
+         }
+@@ -853,7 +857,7 @@ static int _rtl8127_get_cp_status(struct rtl8127_private *tp, u8 pair_num)
+         if (pair_num > 3)
+                 goto exit;
+ 
+-        rtl8127_mdio_direct_write_phy_ocp(tp, 0xA436, 0x8027 + 4 * pair_num);
++        rtl8127_mdio_direct_write_phy_ocp(tp, 0xA436, 0x8026 + 4 * pair_num);
+         val = rtl8127_mdio_direct_read_phy_ocp(tp, 0xA438);
+ 
+         cp_status = __rtl8127_get_cp_status(val);
+@@ -885,7 +889,7 @@ static u16 rtl8127_get_cp_pp(struct rtl8127_private *tp, u8 pair_num)
+         if (pair_num > 3)
+                 goto exit;
+ 
+-        rtl8127_mdio_direct_write_phy_ocp(tp, 0xA436, 0x8029 + 4 * pair_num);
++        rtl8127_mdio_direct_write_phy_ocp(tp, 0xA436, 0x8028 + 4 * pair_num);
+         pp = rtl8127_mdio_direct_read_phy_ocp(tp, 0xA438);
+ 
+         pp &= 0x3fff;
+@@ -899,10 +903,10 @@ static void rtl8127_get_cp_status(struct rtl8127_private *tp,
+                                   int cp_status[RTL8127_CP_NUM],
+                                   bool poe_mode)
+ {
+-        u16 status;
++        u32 status;
+         int i;
+ 
+-        status = RTL_R16(tp, PHYstatus);
++        status = rtl8127_get_phy_status(tp);
+         if (status & LinkStatus && !(status & (_10bps | _100bps))) {
+                 for (i=0; i<RTL8127_CP_NUM; i++)
+                         cp_status[i] = rtl8127_cp_normal;
+@@ -1444,7 +1448,7 @@ static int proc_get_temperature(struct seq_file *m, void *v)
+ static int _proc_get_cable_info(struct seq_file *m, void *v, bool poe_mode)
+ {
+         int i;
+-        u16 status;
++        u32 status;
+         int cp_status[RTL8127_CP_NUM];
+         int cp_len[RTL8127_CP_NUM] = {0};
+         struct net_device *dev = m->private;
+@@ -1452,12 +1456,6 @@ static int _proc_get_cable_info(struct seq_file *m, void *v, bool poe_mode)
+         const char *pair_str[RTL8127_CP_NUM] = {"1-2", "3-6", "4-5", "7-8"};
+         int ret;
+ 
+-        switch (tp->mcfg) {
+-        default:
+-                ret = -EOPNOTSUPP;
+-                goto error_out;
+-        }
+-
+         rtnl_lock();
+ 
+         if (!rtl8127_sysfs_testmode_on(tp)) {
+@@ -1474,7 +1472,7 @@ static int _proc_get_cable_info(struct seq_file *m, void *v, bool poe_mode)
+ 
+         netif_testing_on(dev);
+ 
+-        status = RTL_R16(tp, PHYstatus);
++        status = rtl8127_get_phy_status(tp);
+         if (status & LinkStatus)
+                 seq_printf(m, "\nlink speed:%d",
+                            rtl8127_convert_link_speed(status));
+@@ -1511,7 +1509,6 @@ static int _proc_get_cable_info(struct seq_file *m, void *v, bool poe_mode)
+ error_unlock:
+         rtnl_unlock();
+ 
+-error_out:
+         return ret;
+ }
+ 
+-- 
+2.43.0
+
