@@ -25,11 +25,12 @@ import re
 from typing import IO, Any
 
 try:
-    from ruamel.yaml import YAML, YAMLError
+    from ruamel.yaml import YAML
+    from ruamel.yaml.error import YAMLError
 
     _yaml = YAML(typ="safe", pure=True)
     _yaml.default_flow_style = False
-    _yaml.sort_base_mapping_type_on_output = False
+    _yaml.sort_base_mapping_type_on_output = False  # type: ignore[assignment]
 
     def yaml_load(stream: IO[str]) -> Any:
         return _yaml.load(stream)
@@ -39,7 +40,7 @@ try:
 
 except ModuleNotFoundError:  # hermes-agent images before v0.21.6 ship PyYAML, v0.21.6 only ruamel.yaml
     import yaml
-    from yaml import YAMLError
+    from yaml import YAMLError  # type: ignore[assignment]
 
     def yaml_load(stream: IO[str]) -> Any:
         return yaml.safe_load(stream)
