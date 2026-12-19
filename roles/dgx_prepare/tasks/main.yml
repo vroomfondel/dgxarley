@@ -47,6 +47,10 @@
   ansible.builtin.import_tasks: kernel_cma.yml
   tags: [kernel, cma]
 
+- name: Install the GB10 mainline kernel and NVIDIA DKMS modules
+  ansible.builtin.import_tasks: gb10_kernel.yml
+  tags: gb10_kernel
+
 - name: Disable GUI / graphical target
   ansible.builtin.import_tasks: disable_gui.yml
   tags: disable_gui

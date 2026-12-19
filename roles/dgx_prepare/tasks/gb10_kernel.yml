@@ -1,0 +1,136 @@
+---
+# GB10 mainline kernel from the OBS apt repository plus the NVIDIA DKMS modules (tag: gb10_kernel).
+- name: GB10 kernel | install
+  when: dgx_gb10_kernel_enabled | default(false) | bool
+  block:
+    - name: Read the Secure Boot state
+      ansible.builtin.command: mokutil --sb-state
+      register: _gb10_sb_state
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # The kernel and the DKMS modules are not signed with a key the firmware trusts.
+    - name: Refuse to install with Secure Boot enabled
+      ansible.builtin.assert:
+        that: "'enabled' not in (_gb10_sb_state.stdout | default('') | lower)"
+        fail_msg: "Secure Boot is enabled on {{ inventory_hostname }}; disable it in the firmware setup first."
+
+    - name: Create the apt keyring directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Install the OBS repository signing key
+      ansible.builtin.get_url:
+        url: "{{ dgx_gb10_kernel_repo_url }}Release.key"
+        dest: /etc/apt/keyrings/obs-gb10.asc
+        mode: "0644"
+
+    - name: Configure the OBS apt repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/obs-gb10.sources
+        mode: "0644"
+        content: |
+          Types: deb
+          URIs: {{ dgx_gb10_kernel_repo_url }}
+          Suites: /
+          Signed-By: /etc/apt/keyrings/obs-gb10.asc
+      register: _gb10_repo
+
+    - name: Create the DKMS configuration directory
+      ansible.builtin.file:
+        path: /etc/dkms
+        state: directory
+        mode: "0755"
+
+    # Without it DKMS also builds for the Ubuntu kernels and aborts on their prebuilt linux-modules-nvidia packages.
+    - name: Restrict the NVIDIA DKMS build to the GB10 kernels
+      ansible.builtin.copy:
+        dest: /etc/dkms/nvidia.conf
+        mode: "0644"
+        content: |
+          BUILD_EXCLUSIVE_KERNEL="{{ dgx_gb10_nvidia_dkms_kernel_regex }}"
+
+    - name: Install the GB10 kernel packages
+      ansible.builtin.apt:
+        name: "{{ dgx_gb10_kernel_package }}"
+        state: "{{ dgx_gb10_kernel_package_state }}"
+        update_cache: true
+
+    - name: Detect the installed NVIDIA driver branch
+      ansible.builtin.shell: |
+        set -o pipefail
+        dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' 'nvidia-kernel-common-*' \
+          | sed -n 's/^ii nvidia-kernel-common-\([0-9]\+\)$/\1/p' | sort -n | tail -1
+      args:
+        executable: /bin/bash
+      register: _gb10_nvidia_branch
+      changed_when: false
+      check_mode: false
+      when:
+        - dgx_gb10_nvidia_dkms_enabled | bool
+        - dgx_gb10_nvidia_dkms_branch | string | length == 0
+
+    - name: Resolve the NVIDIA DKMS package name
+      ansible.builtin.set_fact:
+        _gb10_nvidia_dkms_package: >-
+          nvidia-dkms-{{ (dgx_gb10_nvidia_dkms_branch | string)
+                         if (dgx_gb10_nvidia_dkms_branch | string | length > 0)
+                         else (_gb10_nvidia_branch.stdout | default('') | trim) }}-open
+      when: dgx_gb10_nvidia_dkms_enabled | bool
+
+    - name: Fail when no NVIDIA driver branch is known
+      ansible.builtin.assert:
+        that: _gb10_nvidia_dkms_package != 'nvidia-dkms--open'
+        fail_msg: "No installed nvidia-kernel-common-<branch> package found; set dgx_gb10_nvidia_dkms_branch."
+      when: dgx_gb10_nvidia_dkms_enabled | bool
+
+    - name: Install the NVIDIA DKMS modules
+      ansible.builtin.apt:
+        name: "{{ _gb10_nvidia_dkms_package }}"
+        state: present
+      when: dgx_gb10_nvidia_dkms_enabled | bool
+
+    # Driver >= 615 defaults to "driver" (CDMM), which slows the SGLang weight load on GB10 by an order of magnitude.
+    - name: Manage the NVIDIA coherent GPU memory mode
+      ansible.builtin.copy:
+        dest: /etc/modprobe.d/99-nvidia-coherent-numa.conf
+        mode: "0644"
+        content: |
+          options nvidia NVreg_CoherentGPUMemoryMode={{ dgx_gb10_nvidia_coherent_gpu_memory_mode }}
+      register: _gb10_coherent
+      when: dgx_gb10_nvidia_coherent_gpu_memory_mode | length > 0
+
+    - name: Remove the NVIDIA coherent GPU memory mode option
+      ansible.builtin.file:
+        path: /etc/modprobe.d/99-nvidia-coherent-numa.conf
+        state: absent
+      register: _gb10_coherent_removed
+      when: dgx_gb10_nvidia_coherent_gpu_memory_mode | length == 0
+
+    - name: Rebuild the initramfs after a module option change
+      ansible.builtin.command: update-initramfs -u -k all
+      when: _gb10_coherent is changed or _gb10_coherent_removed is changed
+      changed_when: true
+
+    - name: Read kernel and DKMS state
+      ansible.builtin.shell: |
+        set -o pipefail
+        echo "running=$(uname -r)"
+        echo "grub_first=$(grep -m1 -oE '^\s*linux\s+\S+' /boot/grub/grub.cfg | awk '{print $2}')"
+        echo "dkms=$(dkms status 2>/dev/null | tr '\n' ';')"
+      args:
+        executable: /bin/bash
+      register: _gb10_state
+      changed_when: false
+      check_mode: false
+
+    # No reboot here: it tears down the SGLang TP group and is an operator step.
+    - name: Report whether a reboot is still needed for the GB10 kernel
+      ansible.builtin.debug:
+        msg: >-
+          {{ _gb10_state.stdout_lines | join(', ') }}.
+          {{ 'Running a GB10 kernel.' if (_gb10_state.stdout is search('running=\S*-gb10'))
+             else 'REBOOT REQUIRED to boot the GB10 kernel.' }}
