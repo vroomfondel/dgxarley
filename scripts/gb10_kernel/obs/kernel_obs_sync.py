@@ -26,8 +26,8 @@ ARCH = "arm64"
 OBS_ARCHES = ["aarch64"]
 REPOS: dict[str, tuple[str, list[str]]] = {
     "Debian_13": ("Debian:13", ["update", "standard"]),
-    "xUbuntu_24.04": ("Ubuntu:24.04", ["standard", "update", "universe", "universe-update"]),
-    "xUbuntu_26.04": ("Ubuntu:26.04", ["standard", "universe", "update", "universe-update"]),
+    "xUbuntu_24.04": ("Ubuntu:24.04", ["update", "universe-update", "standard", "universe"]),
+    "xUbuntu_26.04": ("Ubuntu:26.04", ["update", "universe-update", "standard", "universe"]),
 }
 DEFAULT_REPOS = ["xUbuntu_24.04", "xUbuntu_26.04"]
 OBS_RELEASE = "<CI_CNT>.<B_CNT>"
