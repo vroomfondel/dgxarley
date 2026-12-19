@@ -14,6 +14,29 @@
     mode: '0644'
   when: drm_edid_firmware | default('') | length > 0
 
+- name: ship the EDID firmware blob in the initramfs
+  copy:
+    content: |
+      #!/bin/sh
+      # A DRM driver loaded in the initramfs requests the blob before the root fs is mounted.
+      [ "$1" = prereqs ] && exit 0
+      . /usr/share/initramfs-tools/hook-functions
+      [ -f /lib/firmware/edid/1280x720.bin ] && copy_file firmware /lib/firmware/edid/1280x720.bin
+      exit 0
+    dest: /etc/initramfs-tools/hooks/drm-edid-firmware
+    owner: root
+    group: root
+    mode: '0755'
+  notify: update initramfs
+  when: drm_edid_firmware | default('') | length > 0
+
+- name: remove the EDID firmware initramfs hook
+  file:
+    path: /etc/initramfs-tools/hooks/drm-edid-firmware
+    state: absent
+  notify: update initramfs
+  when: drm_edid_firmware | default('') | length == 0
+
 - name: manage zz-drm-edid-firmware GRUB snippet
   copy:
     content: 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX drm.edid_firmware={{ drm_edid_firmware }}:edid/1280x720.bin"'
