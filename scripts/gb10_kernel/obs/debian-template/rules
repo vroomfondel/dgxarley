@@ -54,6 +54,8 @@ define binary
 	$(Q)dh_prep $(DH_OPTIONS)
 	$(Q)+$(MAKE) $(make-opts) run-command KBUILD_RUN_COMMAND='+$$(srctree)/scripts/package/builddeb $(package)'
 	$(if $(filter binary-headers,$@),$(Q)cp .config debian/$(package)/usr/src/$(package)/.config)
+	$(if $(filter binary-image,$@),$(Q)sed -i 's|^hookdirs=$$|depmod -a $(KERNELRELEASE)\nhookdirs=|' debian/$(package)/DEBIAN/postinst)
+	$(if $(filter binary-image,$@),$(Q)grep -qx 'depmod -a $(KERNELRELEASE)' debian/$(package)/DEBIAN/postinst)
 	$(Q)dh_installdocs $(DH_OPTIONS)
 	$(Q)dh_installchangelogs $(DH_OPTIONS)
 	$(Q)dh_compress $(DH_OPTIONS)
