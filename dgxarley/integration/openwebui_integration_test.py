@@ -48,6 +48,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from types import EllipsisType
 
 import requests
 import yaml
@@ -350,7 +351,7 @@ class LLMClient:
             | list[dict[str, str | list[dict[str, str | dict[str, str]]]]]
             | dict[str, str | int | float | bool],
         ],
-        preset: "str | None | ellipsis" = ...,
+        preset: str | None | EllipsisType = ...,
         allow_fallback: bool = True,
     ) -> dict[
         str,
