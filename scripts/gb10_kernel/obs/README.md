@@ -26,6 +26,22 @@
 
 Hosts pick the new kernel up through the metapackage `linux-gb10`, which depends on the exact image and headers version. The `dgx_prepare` role installs it with `dgx_gb10_kernel_package_state: latest`, so every run of the `gb10_kernel` tasks upgrades an installed `linux-gb10`; `present` installs once and leaves upgrades to `apt install linux-gb10`. The new kernel is a new kernel release, so DKMS builds the NVIDIA modules for it at install time and the host boots it at the next reboot.
 
+## First install on a host
+
+The `dgx_prepare` tasks behind the tag `gb10_kernel` (gate `dgx_gb10_kernel_enabled`) install the kernel and the NVIDIA DKMS modules and never reboot. Optional switches for a host that still runs the vendor setup:
+
+| Variable                            | Default | Effect                                                                                                                              |
+|-------------------------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `dgx_gb10_kernel_allow_secure_boot` | `false` | Installs with Secure Boot enabled and pins the GRUB default to the running kernel until a later run sees Secure Boot disabled        |
+| `dgx_gb10_kernel_grub_reboot`       | `false` | Arms a one-time boot of the newest GB10 kernel with `grub-reboot` while the pin is active                                           |
+| `dgx_gb10_nvidia_driver_branch`     | empty   | Switches `nvidia-driver-<branch>-open`, the prebuilt modules for the Ubuntu kernels and the DKMS modules to that branch, e.g. `620` |
+
+With Secure Boot enabled the firmware rejects the unsigned GB10 kernel, so the pin keeps an unplanned reboot on the old kernel. The planned reboot is one step: arm the one-time boot, reboot, disable Secure Boot in the firmware setup. A boot attempt with Secure Boot still enabled fails once and the next boot is the pinned kernel again. Run the tasks once more after the GB10 kernel is up to remove the pin.
+
+The tasks also write the initramfs hook `/etc/initramfs-tools/hooks/drm-edid-firmware`: with DKMS the NVIDIA DRM driver loads from the initramfs and requests the `drm.edid_firmware` blob before the root file system is mounted.
+
+After a driver branch switch the userspace driver and the loaded kernel module differ until the reboot, so GPU containers cannot start in between. Switch the branch directly before the planned reboot.
+
 ## OBS project
 
 `setup-project` writes the project meta and prjconf: repositories `xUbuntu_24.04` and `xUbuntu_26.04`, `aarch64`, each with the paths `update`, `universe-update`, `standard`, `universe` in that order. The first path has the highest priority, so the build uses the compiler of the update pocket (gcc 13.3 on 24.04; the release pocket has 13.2, which turns `CONFIG_CC_HAS_ASM_GOTO_OUTPUT` off). An existing project keeps its paths until `setup-project` is run again.

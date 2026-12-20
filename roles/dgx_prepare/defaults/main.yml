@@ -143,6 +143,14 @@ dgx_gb10_kernel_repo_url: "https://download.opensuse.org/repositories/home:/vroo
 dgx_gb10_kernel_package: linux-gb10
 # `latest` follows new builds in the repository on every run; the new kernel only boots after a reboot.
 dgx_gb10_kernel_package_state: latest  # or `present`: install once, never upgrade
+# `true` installs with Secure Boot enabled and pins the GRUB default to the running kernel until Secure Boot is off.
+dgx_gb10_kernel_allow_secure_boot: false
+# `true` arms a one-time boot of the GB10 kernel (`grub-reboot`) while the GRUB default is pinned; never reboots.
+dgx_gb10_kernel_grub_reboot: false
+# Non-empty (e.g. "620") switches userspace driver, prebuilt modules and DKMS modules to that branch.
+dgx_gb10_nvidia_driver_branch: ""
+# Prebuilt modules for the Ubuntu kernels in that branch; empty skips them.
+dgx_gb10_nvidia_prebuilt_modules_package: "linux-modules-nvidia-{{ dgx_gb10_nvidia_driver_branch }}-open-nvidia-hwe-{{ ansible_facts['distribution_version'] }}"
 dgx_gb10_nvidia_dkms_enabled: true
 # Empty = branch of the installed `nvidia-kernel-common-<branch>`; the DKMS modules must match the userspace driver.
 dgx_gb10_nvidia_dkms_branch: ""

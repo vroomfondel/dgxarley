@@ -10,11 +10,55 @@
       failed_when: false
       check_mode: false
 
+    - name: Resolve the Secure Boot handling
+      ansible.builtin.set_fact:
+        _gb10_sb_enabled: "{{ 'enabled' in (_gb10_sb_state.stdout | default('') | lower) }}"
+        _gb10_grub_pin_wanted: >-
+          {{ 'enabled' in (_gb10_sb_state.stdout | default('') | lower)
+             and ansible_facts['kernel'] is not search(dgx_gb10_nvidia_dkms_kernel_regex) }}
+
     # The kernel and the DKMS modules are not signed with a key the firmware trusts.
     - name: Refuse to install with Secure Boot enabled
       ansible.builtin.assert:
-        that: "'enabled' not in (_gb10_sb_state.stdout | default('') | lower)"
-        fail_msg: "Secure Boot is enabled on {{ inventory_hostname }}; disable it in the firmware setup first."
+        that: (not (_gb10_sb_enabled | bool)) or (dgx_gb10_kernel_allow_secure_boot | bool)
+        fail_msg: >-
+          Secure Boot is enabled on {{ inventory_hostname }}; disable it in the firmware setup first
+          or set dgx_gb10_kernel_allow_secure_boot.
+
+    - name: Resolve the GRUB entry of the running kernel
+      ansible.builtin.shell: |
+        set -o pipefail
+        sub=$(grep -oE "gnulinux-advanced-[0-9a-f-]+" /boot/grub/grub.cfg | head -1)
+        ent=$(grep -oE "gnulinux-$(uname -r)-advanced-[0-9a-f-]+" /boot/grub/grub.cfg | head -1)
+        [ -n "$sub" ] && [ -n "$ent" ] && echo "$sub>$ent"
+      args:
+        executable: /bin/bash
+      register: _gb10_grub_running
+      changed_when: false
+      check_mode: false
+      when: _gb10_grub_pin_wanted | bool
+
+    # GRUB boots the highest version first, and the firmware rejects the unsigned GB10 kernel while Secure Boot is enabled.
+    - name: Pin the GRUB default to the running kernel while Secure Boot is enabled
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/zz-gb10-secureboot-pin.cfg
+        mode: "0644"
+        content: |
+          GRUB_DEFAULT="{{ _gb10_grub_running.stdout | trim }}"
+      register: _gb10_grub_pin
+      when: _gb10_grub_pin_wanted | bool
+
+    - name: Remove the GRUB default pin
+      ansible.builtin.file:
+        path: /etc/default/grub.d/zz-gb10-secureboot-pin.cfg
+        state: absent
+      register: _gb10_grub_unpin
+      when: not (_gb10_grub_pin_wanted | bool)
+
+    - name: Regenerate the GRUB configuration after a pin change
+      ansible.builtin.command: update-grub
+      when: _gb10_grub_pin is changed or _gb10_grub_unpin is changed
+      changed_when: true
 
     - name: Create the apt keyring directory
       ansible.builtin.file:
@@ -79,11 +123,41 @@
         state: absent
       when: not (dgx_gb10_nvidia_dkms_enabled | bool)
 
+    # nvidia-drm loads from the initramfs with DKMS and requests the `drm.edid_firmware` blob before the root fs is mounted.
+    - name: Ship the EDID firmware blob in the initramfs
+      ansible.builtin.copy:
+        dest: /etc/initramfs-tools/hooks/drm-edid-firmware
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # A DRM driver loaded in the initramfs requests the blob before the root fs is mounted.
+          [ "$1" = prereqs ] && exit 0
+          . /usr/share/initramfs-tools/hook-functions
+          [ -f /lib/firmware/edid/1280x720.bin ] && copy_file firmware /lib/firmware/edid/1280x720.bin
+          exit 0
+      register: _gb10_edid_hook
+      when: dgx_gb10_nvidia_dkms_enabled | bool
+
     - name: Install the GB10 kernel packages
       ansible.builtin.apt:
         name: "{{ dgx_gb10_kernel_package }}"
         state: "{{ dgx_gb10_kernel_package_state }}"
         update_cache: true
+
+    - name: Resolve the NVIDIA driver stack packages
+      ansible.builtin.set_fact:
+        _gb10_nvidia_driver_packages: >-
+          {{ ['nvidia-driver-' ~ dgx_gb10_nvidia_driver_branch ~ '-open']
+             + ([dgx_gb10_nvidia_prebuilt_modules_package]
+                if (dgx_gb10_nvidia_prebuilt_modules_package | length > 0) else []) }}
+      when: dgx_gb10_nvidia_driver_branch | string | length > 0
+
+    # Userspace and loaded kernel module differ until the reboot, so GPU containers cannot start in between.
+    - name: Switch the NVIDIA driver stack to the requested branch
+      ansible.builtin.apt:
+        name: "{{ _gb10_nvidia_driver_packages }}"
+        state: present
+      when: dgx_gb10_nvidia_driver_branch | string | length > 0
 
     - name: Detect the installed NVIDIA driver branch
       ansible.builtin.shell: |
@@ -98,13 +172,16 @@
       when:
         - dgx_gb10_nvidia_dkms_enabled | bool
         - dgx_gb10_nvidia_dkms_branch | string | length == 0
+        - dgx_gb10_nvidia_driver_branch | string | length == 0
 
     - name: Resolve the NVIDIA DKMS package name
       ansible.builtin.set_fact:
         _gb10_nvidia_dkms_package: >-
           nvidia-dkms-{{ (dgx_gb10_nvidia_dkms_branch | string)
                          if (dgx_gb10_nvidia_dkms_branch | string | length > 0)
-                         else (_gb10_nvidia_branch.stdout | default('') | trim) }}-open
+                         else ((dgx_gb10_nvidia_driver_branch | string)
+                               if (dgx_gb10_nvidia_driver_branch | string | length > 0)
+                               else (_gb10_nvidia_branch.stdout | default('') | trim)) }}-open
       when: dgx_gb10_nvidia_dkms_enabled | bool
 
     - name: Fail when no NVIDIA driver branch is known
@@ -136,16 +213,43 @@
       register: _gb10_coherent_removed
       when: dgx_gb10_nvidia_coherent_gpu_memory_mode | length == 0
 
-    - name: Rebuild the initramfs after a module option change
+    - name: Rebuild the initramfs after a module option or hook change
       ansible.builtin.command: update-initramfs -u -k all
-      when: _gb10_coherent is changed or _gb10_coherent_removed is changed
+      when: _gb10_coherent is changed or _gb10_coherent_removed is changed or _gb10_edid_hook is changed
       changed_when: true
+
+    - name: Resolve the GRUB entry of the newest GB10 kernel
+      ansible.builtin.shell: |
+        set -o pipefail
+        sub=$(grep -oE "gnulinux-advanced-[0-9a-f-]+" /boot/grub/grub.cfg | head -1)
+        ent=$(grep -oE "gnulinux-[^' ]*-gb10-advanced-[0-9a-f-]+" /boot/grub/grub.cfg | head -1)
+        [ -n "$sub" ] && [ -n "$ent" ] && echo "$sub>$ent"
+      args:
+        executable: /bin/bash
+      register: _gb10_grub_gb10
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: _gb10_grub_pin_wanted | bool
+
+    # One boot only: a failed attempt with Secure Boot still enabled falls back to the pinned kernel.
+    - name: Arm a one-time boot of the GB10 kernel
+      ansible.builtin.command:
+        argv: [grub-reboot, "{{ _gb10_grub_gb10.stdout | trim }}"]
+      changed_when: true
+      when:
+        - _gb10_grub_pin_wanted | bool
+        - dgx_gb10_kernel_grub_reboot | bool
+        - _gb10_grub_gb10.stdout | default('') | trim | length > 0
 
     - name: Read kernel and DKMS state
       ansible.builtin.shell: |
         set -o pipefail
         echo "running=$(uname -r)"
         echo "grub_first=$(grep -m1 -oE '^\s*linux\s+\S+' /boot/grub/grub.cfg | awk '{print $2}')"
+        echo "grub_next=$(grub-editenv list | sed -n 's/^next_entry=//p')"
+        echo "nvidia_loaded=$(cat /sys/module/nvidia/version 2>/dev/null)"
+        echo "nvidia_userspace=$(dpkg-query -W -f='${db:Status-Abbrev}${Version}\n' 'nvidia-kernel-common-*' 2>/dev/null | sed -n 's/^ii \([0-9.]*\).*/\1/p' | sort -V | tail -1)"
         echo "dkms=$(dkms status 2>/dev/null | tr '\n' ';')"
       args:
         executable: /bin/bash
@@ -160,3 +264,6 @@
           {{ _gb10_state.stdout_lines | join(', ') }}.
           {{ 'Running a GB10 kernel.' if (_gb10_state.stdout is search('running=\S*-gb10'))
              else 'REBOOT REQUIRED to boot the GB10 kernel.' }}
+          {{ ('Secure Boot is enabled and GRUB is pinned to the running kernel: disable Secure Boot in the firmware setup at the reboot; one-time GB10 boot: grub-reboot "'
+              ~ (_gb10_grub_gb10.stdout | default('') | trim) ~ '".')
+             if (_gb10_grub_pin_wanted | bool) else '' }}
