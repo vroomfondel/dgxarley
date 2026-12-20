@@ -1,4 +1,4 @@
-From be0587c447d657ff5d9b96311a87fbb11e2dd211 Mon Sep 17 00:00:00 2001
+From 0ca9d8afa0d42c9aef0b254990b915b4d378c7b6 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 1 Sep 2026 22:49:24 +0000
 Subject: [PATCH 42/99] NVIDIA: SAUCE: ACPI: processor_idle: Clear freed

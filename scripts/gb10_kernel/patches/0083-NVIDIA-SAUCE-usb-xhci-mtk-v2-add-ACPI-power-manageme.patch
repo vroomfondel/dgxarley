@@ -1,4 +1,4 @@
-From 3fd8cd55f14635c5e9320873d34a024c342ac1e9 Mon Sep 17 00:00:00 2001
+From 88659bc01e0600d98ce9b8a18a2efddf6dea7e97 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Wed, 12 Aug 2026 09:31:24 -0700
 Subject: [PATCH 83/99] NVIDIA: SAUCE: usb: xhci-mtk-v2: add ACPI power
@@ -1697,7 +1697,7 @@ index 00751d851831..b04308c3e2c4 100644
  
  #define hcd_to_xhci_priv(h) ((struct xhci_plat_priv *)hcd_to_xhci(h)->priv)
 diff --git a/drivers/usb/host/xhci-ring.c b/drivers/usb/host/xhci-ring.c
-index 2a8585581aa8..4a42007148e5 100644
+index af2190d671a1..788547b11b6c 100644
 --- a/drivers/usb/host/xhci-ring.c
 +++ b/drivers/usb/host/xhci-ring.c
 @@ -1434,8 +1434,8 @@ static void xhci_kill_endpoint_urbs(struct xhci_hcd *xhci,
@@ -1719,7 +1719,7 @@ index 2a8585581aa8..4a42007148e5 100644
  
  /*
   * When we get a completion for a Set Transfer Ring Dequeue Pointer command,
-@@ -3076,11 +3077,13 @@ static int xhci_handle_event_trb(struct xhci_hcd *xhci, struct xhci_interrupter
+@@ -3077,11 +3078,13 @@ static int xhci_handle_event_trb(struct xhci_hcd *xhci, struct xhci_interrupter
  		else
  			xhci_warn(xhci, "ERROR unknown event type %d\n", trb_type);
  	}
@@ -1737,7 +1737,7 @@ index 2a8585581aa8..4a42007148e5 100644
  		return -ENODEV;
  	}
  
-@@ -3147,6 +3150,9 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
+@@ -3148,6 +3151,9 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
  	int err = 0;
  	u64 temp;
  
@@ -1747,7 +1747,7 @@ index 2a8585581aa8..4a42007148e5 100644
  	xhci_clear_interrupt_pending(ir);
  
  	/* Event ring hasn't been allocated yet. */
-@@ -3159,7 +3165,7 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
+@@ -3160,7 +3166,7 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
  	    xhci->xhc_state & XHCI_STATE_HALTED) {
  		xhci_dbg(xhci, "xHCI dying, ignoring interrupt. Shouldn't IRQs be disabled?\n");
  
@@ -1756,7 +1756,7 @@ index 2a8585581aa8..4a42007148e5 100644
  		temp = xhci_read_64(xhci, &ir->ir_set->erst_dequeue);
  		xhci_write_64(xhci, temp | ERST_EHB, &ir->ir_set->erst_dequeue);
  		return -ENODEV;
-@@ -3169,6 +3175,15 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
+@@ -3170,6 +3176,15 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
  	while (unhandled_event_trb(ir->event_ring)) {
  		if (!skip_events)
  			err = xhci_handle_event_trb(xhci, ir, ir->event_ring->dequeue);
@@ -1772,7 +1772,7 @@ index 2a8585581aa8..4a42007148e5 100644
  
  		/*
  		 * If half a segment of events have been handled in one go then
-@@ -3186,8 +3201,6 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
+@@ -3187,8 +3202,6 @@ static int xhci_handle_events(struct xhci_hcd *xhci, struct xhci_interrupter *ir
  		/* Update SW event ring dequeue pointer */
  		inc_deq(xhci, ir->event_ring);
  
@@ -1781,7 +1781,7 @@ index 2a8585581aa8..4a42007148e5 100644
  	}
  
  	xhci_update_erst_dequeue(xhci, ir, true);
-@@ -3238,6 +3251,12 @@ irqreturn_t xhci_irq(struct usb_hcd *hcd)
+@@ -3239,6 +3252,12 @@ irqreturn_t xhci_irq(struct usb_hcd *hcd)
  	u32 status;
  
  	spin_lock(&xhci->lock);
@@ -1795,7 +1795,7 @@ index 2a8585581aa8..4a42007148e5 100644
  	status = readl(&xhci->op_regs->status);
  	if (status == ~(u32)0) {
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index 69d163b0c18a..9e2d5d719032 100644
+index 085fd9291644..e258282a2892 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
 @@ -691,7 +691,11 @@ void xhci_stop(struct usb_hcd *hcd)
@@ -1885,7 +1885,7 @@ index 69d163b0c18a..9e2d5d719032 100644
  	spin_lock_irq(&xhci->lock);
  	xhci_halt(xhci);
  
-@@ -1789,9 +1807,13 @@ static int xhci_urb_dequeue(struct usb_hcd *hcd, struct urb *urb, int status)
+@@ -1802,9 +1820,13 @@ static int xhci_urb_dequeue(struct usb_hcd *hcd, struct urb *urb, int status)
  	if (!ep || !ep_ring)
  		goto err_giveback;
  
@@ -1900,7 +1900,7 @@ index 69d163b0c18a..9e2d5d719032 100644
  		xhci_hc_died(xhci);
  		goto done;
  	}
-@@ -4162,10 +4184,15 @@ int xhci_disable_slot(struct xhci_hcd *xhci, u32 slot_id)
+@@ -4127,10 +4149,15 @@ int xhci_disable_slot(struct xhci_hcd *xhci, u32 slot_id)
  	xhci_debugfs_remove_slot(xhci, slot_id);
  
  	spin_lock_irqsave(&xhci->lock, flags);
@@ -1919,7 +1919,7 @@ index 69d163b0c18a..9e2d5d719032 100644
  		spin_unlock_irqrestore(&xhci->lock, flags);
  		xhci_free_command(xhci, command);
  		return -ENODEV;
-@@ -4680,6 +4707,9 @@ static int xhci_set_usb2_hardware_lpm(struct usb_hcd *hcd,
+@@ -4645,6 +4672,9 @@ static int xhci_set_usb2_hardware_lpm(struct usb_hcd *hcd,
  	int		hird, exit_latency;
  	int		ret;
  
@@ -1929,7 +1929,7 @@ index 69d163b0c18a..9e2d5d719032 100644
  	if (xhci->quirks & XHCI_HW_LPM_DISABLE)
  		return -EPERM;
  
-@@ -5588,6 +5618,7 @@ static void xhci_clear_tt_buffer_complete(struct usb_hcd *hcd,
+@@ -5553,6 +5583,7 @@ static void xhci_clear_tt_buffer_complete(struct usb_hcd *hcd,
  {
  	struct xhci_hcd *xhci;
  	struct usb_device *udev;
@@ -1937,7 +1937,7 @@ index 69d163b0c18a..9e2d5d719032 100644
  	unsigned int slot_id;
  	unsigned int ep_index;
  	unsigned long flags;
-@@ -5598,9 +5629,17 @@ static void xhci_clear_tt_buffer_complete(struct usb_hcd *hcd,
+@@ -5563,9 +5594,17 @@ static void xhci_clear_tt_buffer_complete(struct usb_hcd *hcd,
  	udev = (struct usb_device *)ep->hcpriv;
  	slot_id = udev->slot_id;
  	ep_index = xhci_get_endpoint_index(&ep->desc);

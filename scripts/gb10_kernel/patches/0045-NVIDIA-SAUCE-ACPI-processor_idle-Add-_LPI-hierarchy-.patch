@@ -1,4 +1,4 @@
-From 73e68098189c3a4393e7160abe667b1c11df1a70 Mon Sep 17 00:00:00 2001
+From 8275412bf99e3aff3b6697e1468c4e7e2db39b25 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Sat, 6 Jun 2026 08:51:52 -0700
 Subject: [PATCH 45/99] NVIDIA: SAUCE: ACPI: processor_idle: Add _LPI hierarchy

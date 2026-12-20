@@ -1,4 +1,4 @@
-From 7846837c2d964d6ecf3d44a039f9393982074884 Mon Sep 17 00:00:00 2001
+From 31cc217d73d01e5c61d911e0e2ead0376ed60506 Mon Sep 17 00:00:00 2001
 From: Ishan Shah <ishah@nvidia.com>
 Date: Fri, 4 Sep 2026 21:11:55 +0000
 Subject: [PATCH 39/99] NVIDIA: SAUCE: pmdomain: Correct rejected idle-state
@@ -46,7 +46,7 @@ index b250d0dde760..009bbedcd9e1 100644
  	/* Clear the domain state to start fresh when back from idle. */
  	psci_clear_domain_state();
 diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
-index 052ec478dfcc..078e2e13dc84 100644
+index 8a389f6656d8..b416661b0e50 100644
 --- a/drivers/pmdomain/core.c
 +++ b/drivers/pmdomain/core.c
 @@ -803,6 +803,7 @@ EXPORT_SYMBOL_GPL(dev_pm_genpd_is_on);

@@ -1,4 +1,4 @@
-From becec306ade6ce30909d85a2a9c58f79d12ae78e Mon Sep 17 00:00:00 2001
+From 45280ca612349a05b0eb5fe4db04e4e171a0d39e Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 15 Sep 2026 18:05:26 +0000
 Subject: [PATCH 41/99] NVIDIA: SAUCE: cpuidle: psci: Correct rejected states
@@ -39,7 +39,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  3 files changed, 84 insertions(+), 16 deletions(-)
 
 diff --git a/drivers/cpuidle/cpuidle-psci-domain.c b/drivers/cpuidle/cpuidle-psci-domain.c
-index b9e4ad7d43a3..c4984718f154 100644
+index bf2573e41c6a..dcaba826c605 100644
 --- a/drivers/cpuidle/cpuidle-psci-domain.c
 +++ b/drivers/cpuidle/cpuidle-psci-domain.c
 @@ -39,9 +39,7 @@ static int psci_pd_power_off(struct generic_pm_domain *pd)

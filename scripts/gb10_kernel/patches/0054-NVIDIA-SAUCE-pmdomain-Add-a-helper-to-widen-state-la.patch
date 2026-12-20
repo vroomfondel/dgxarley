@@ -1,4 +1,4 @@
-From 0f90e612eb910d434198f47ca2a8ccba1511b005 Mon Sep 17 00:00:00 2001
+From 4b53564ea334c69f835ca3de3cb1dd98ff8d0c56 Mon Sep 17 00:00:00 2001
 From: Ishan Shah <ishah@nvidia.com>
 Date: Mon, 14 Sep 2026 16:17:49 +0000
 Subject: [PATCH 54/99] NVIDIA: SAUCE: pmdomain: Add a helper to widen state
@@ -34,7 +34,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 68 insertions(+)
 
 diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
-index db4a8dedf1c0..7f866c2b31de 100644
+index 4f91bbf99f24..10bd1999d6cd 100644
 --- a/drivers/pmdomain/core.c
 +++ b/drivers/pmdomain/core.c
 @@ -831,6 +831,61 @@ void pm_genpd_inc_rejected(struct generic_pm_domain *genpd,

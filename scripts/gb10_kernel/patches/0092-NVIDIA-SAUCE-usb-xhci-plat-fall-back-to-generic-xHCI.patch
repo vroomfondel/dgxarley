@@ -1,4 +1,4 @@
-From 3fa4c18db07389f6d05c04c7efb121358f46e4b3 Mon Sep 17 00:00:00 2001
+From e08a6e4c45a8dab50fca413440ea590139c6ed70 Mon Sep 17 00:00:00 2001
 From: David Cemin <dcemin@nvidia.com>
 Date: Wed, 21 Oct 2026 09:16:02 -0700
 Subject: [PATCH 92/99] NVIDIA: SAUCE: usb: xhci-plat: fall back to generic

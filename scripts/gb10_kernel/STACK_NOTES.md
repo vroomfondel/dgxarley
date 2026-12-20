@@ -1,8 +1,9 @@
 # GB10 patch stack on upstream stable
 
-Base: upstream `v7.3.9`. Source of the patches: Canonical `linux-nvidia` git, tag
+Base: upstream `v7.3.10`. Source of the patches: Canonical `linux-nvidia` git, tag
 `Ubuntu-nvidia-7.3-7.3.0-1003.3_26.04.1` (849 commits on top of `v7.3`), plus one commit from
-`Ubuntu-nvidia-7.0-7.0.0-1027.28_24.04.1`. Nothing here has been booted. Compile success says
+`Ubuntu-nvidia-7.0-7.0.0-1027.28_24.04.1`. The stack on `v7.3.9` has been booted on one DGX Spark;
+the stack on `v7.3.10` has been applied and configured, not built or booted. Compile success says
 nothing about boot or function.
 
 ## Files
@@ -18,9 +19,10 @@ nothing about boot or function.
 | `config.gb10`        | arm64 `nvidia` flavour config exported from the Canonical annotations           |
 | `logs/`              | one log per stage, `config_dropped.txt`, `apply_skipped.txt`                    |
 
-Replay on a newer tag: `STABLE_TAG=v7.3.10 ./stack.sh fetch && STABLE_TAG=v7.3.10 ./stack.sh apply`.
-On a new conflict the script stops; resolve, `git add`, `git cherry-pick --continue`, then
-`./stack.sh resume`. Do not edit `stack.sh` while a stage is running.
+Replay on a newer tag: `export STABLE_TAG=v7.3.11`, then `./stack.sh fetch`, `apply`, `export` and
+`config` (full procedure: `obs/README.md`, "Bump to a new v7.3.y"). On a new conflict the script
+stops; resolve, `git add`, `git cherry-pick --continue`, then `./stack.sh resume`. Do not edit
+`stack.sh` while a stage is running.
 
 ## Stack: 99 commits
 
@@ -42,8 +44,8 @@ On a new conflict the script stops; resolve, `git add`, `git cherry-pick --conti
 Provenance: 97 commits are vendor-only (NVIDIA/MediaTek SAUCE carried through the
 `linux-nvidia-6.11/6.14/6.17/-bos` trees, never merged upstream), 1 is an Ubuntu SAUCE (`page-order`),
 1 is an upstream commit from linux-next (`watchdog: sbsa_gwdt: add early_enable module parameter`,
-not in v7.3.9). Three of the SAUCE commits are backports of mailing-list postings (CPPC autonomous
-mode, sbsa_gwdt stop across sleep, GICv3 SGI). Nothing in the stack is already in `v7.3.9`; the only
+not in v7.3.10). Three of the SAUCE commits are backports of mailing-list postings (CPPC autonomous
+mode, sbsa_gwdt stop across sleep, GICv3 SGI). Nothing in the stack is already in `v7.3.10`; the only
 required commit that is (`firmware: arm_ffa: Compare notify_id ...`) is dropped by patch-id.
 
 ## Dependencies pulled in
@@ -59,6 +61,13 @@ needed them. The first build with 68 commits (without `hierarchical-lpi`, batter
 |--------------------------------|---------------------------------------------|---------------------------------------------------------------------|--------------------------------------------------------------------|------------|
 | `drivers/usb/host/xhci-ring.c` | xhci-mtk-v2 ACPI PM                         | typo fix in the same comment                                        | NVIDIA comment text, comment only                                  | high       |
 | `drivers/watchdog/sbsa_gwdt.c` | park the watchdog around system sleep       | `caf844d1fc04` moved version/heartbeat/WS0 block behind the IRQ setup | keep NVIDIA's early `sbsa_gwdt_get_version()`, use the moved block | high       |
+
+New conflicts while applying onto v7.3.10 (the two above replayed from `rr-cache/`):
+
+| File                                               | Source commit                         | Stable side                                            | Resolution                                                                                   | Confidence |
+|----------------------------------------------------|---------------------------------------|--------------------------------------------------------|----------------------------------------------------------------------------------------------|------------|
+| `drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c` | pinctrl: mediatek: add ACPI support   | `e21dfb788da1` checks the `of_iomap()` result for NULL | NVIDIA's `of_iomap()`/`ioremap()` selection with the stable NULL check                       | high       |
+| `drivers/watchdog/sbsa_gwdt.c`                     | stop the watchdog across system sleep | `b321d0765a90` programs WOR in `sbsa_gwdt_resume()`    | NVIDIA side, the resume callback is gone; `sbsa_gwdt_hw_start()` programs WOR on every start | medium     |
 
 The commit that adds `mtk-pcie-hotplug` also edits `debian.nvidia/config/annotations`; `stack.sh`
 drops paths below `debian*/` from picked commits.
@@ -79,7 +88,7 @@ Options of the NVIDIA config that are off in the stack build:
   `PHY_QCOM_MIPI_CSI2` (generic Ubuntu SAUCE).
 - Toolchain of the build host, not the tree: `RUST*`, `CC_HAS_*`, `ARM64_LSUI`, `AS_HAS_LSUI`,
   `OPENSSL_SUPPORTS_ML_DSA`, `TOOLS_SUPPORT_RELR` (the reference build loses the same ones).
-- Not in mainline 7.3.9 for other reasons: `AMCC_QT2025_PHY`, `DRM_TYR`, `CPUFREQ_DT_RUST` (Rust),
+- Not in mainline 7.3.10 for other reasons: `AMCC_QT2025_PHY`, `DRM_TYR`, `CPUFREQ_DT_RUST` (Rust),
   `INTEL_SSEI`, `PHY_GOOGLE_USB`, `SATA_INIC162X`.
 
 No vendor option of the required groups was dropped.
@@ -105,7 +114,7 @@ No vendor option of the required groups was dropped.
 CPPC choice: Canonical first carried the single SAUCE commit (`auto_sel_mode` boot parameter), then
 reverted it and took a 34-commit upstream series that provides the same parameter plus `_CPC`
 validation and hotplug/suspend fixes. Four commits of that series are already in v7.3.9. The stack
-uses the single SAUCE commit. It applies cleanly on v7.3.9; whether it behaves the same as the
+uses the single SAUCE commit. It applies cleanly on v7.3.9 and v7.3.10; whether it behaves the same as the
 series there is untested. Once the base contains the upstream series, drop `cppc-autosel`.
 
 ## What to check when upstream moves
@@ -117,7 +126,11 @@ New `v7.3.y` (mechanics: `obs/README.md`, "Bump to a new v7.3.y"):
   empty, i.e. the new base already contains the change. Remove it from `series.txt`.
 - A commit that went upstream in a changed form does not come out empty. It conflicts or applies on
   top of the upstream version. `apply` cannot tell, so check the four candidates below by hand.
-- A new conflict means the stable side touched the same code: record it in the conflict table above.
+- A new conflict means the stable side touched the same code: record it in the conflict table above
+  and keep the new `rr-cache/` entry.
+- Never apply the exported `patches/` of the old base to the new tarball: GNU patch and `git am`
+  accept hunks at an offset, and the `0034` hunk in `watchdog-parameters.rst` then lands in another
+  driver's section. `apply` (cherry-pick) followed by `export` places it correctly.
 
 Candidates for removal, each with the upstream posting to watch:
 
@@ -130,7 +143,7 @@ Candidates for removal, each with the upstream posting to watch:
 
 ```bash
 cd linux && git fetch stable --tags
-git log --oneline v7.3.9..v7.3.10 -- drivers/watchdog/sbsa_gwdt.c drivers/cpufreq/cppc_cpufreq.c drivers/acpi/cppc_acpi.c drivers/irqchip/irq-gic-v3.c
+git log --oneline <old tag>..<new tag> -- drivers/watchdog/sbsa_gwdt.c drivers/cpufreq/cppc_cpufreq.c drivers/acpi/cppc_acpi.c drivers/irqchip/irq-gic-v3.c
 git tag --contains 11f93e639d51 | grep -E '^v7\.'     # needs linux-next or mainline fetched
 ```
 

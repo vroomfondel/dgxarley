@@ -1,4 +1,4 @@
-From 64d6839e362b3377f202617b516eb359dc307f57 Mon Sep 17 00:00:00 2001
+From 8b354b38a1bf1244627bc1c29cc3a7a9a12cc49b Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 09:22:14 +0000
 Subject: [PATCH 10/99] NVIDIA: SAUCE: Rescan acpi devices that uses secure EC

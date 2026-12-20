@@ -1,4 +1,4 @@
-From a67022b72a172928b8a795e56140ef1a7008787c Mon Sep 17 00:00:00 2001
+From ebf6e6b3a2cb2973fa624ce5abc3ebcebf9b3805 Mon Sep 17 00:00:00 2001
 From: Jonas Chen <yung-chi.chen@mediatek.com>
 Date: Tue, 22 Apr 2025 09:30:44 +0800
 Subject: [PATCH 14/99] NVIDIA: SAUCE: MEDIATEK: pinctrl: mt8901: Add pinctrl

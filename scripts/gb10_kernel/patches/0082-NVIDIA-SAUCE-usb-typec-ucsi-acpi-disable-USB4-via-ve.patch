@@ -1,4 +1,4 @@
-From c46e60fb4b9d9f6b3f9a5a501e720e2a44625a81 Mon Sep 17 00:00:00 2001
+From c7e0a167c92043db4d941f3e9eb1b503cfedad00 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Tue, 25 Aug 2026 09:11:50 +0000
 Subject: [PATCH 82/99] NVIDIA: SAUCE: usb: typec: ucsi: acpi: disable USB4 via
@@ -43,10 +43,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 52 insertions(+)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi_acpi.c b/drivers/usb/typec/ucsi/ucsi_acpi.c
-index a71d070466a7..68082c1c196a 100644
+index 93019292a492..3c7c0a72e089 100644
 --- a/drivers/usb/typec/ucsi/ucsi_acpi.c
 +++ b/drivers/usb/typec/ucsi/ucsi_acpi.c
-@@ -283,6 +283,54 @@ static const struct dmi_system_id ucsi_acpi_quirks[] = {
+@@ -290,6 +290,54 @@ static const struct dmi_system_id ucsi_acpi_quirks[] = {
  	{ }
  };
  
@@ -101,7 +101,7 @@ index a71d070466a7..68082c1c196a 100644
  static void ucsi_acpi_notify(acpi_handle handle, u32 event, void *data)
  {
  	struct ucsi_acpi *ua = data;
-@@ -348,6 +396,8 @@ static int ucsi_acpi_probe(struct platform_device *pdev)
+@@ -355,6 +403,8 @@ static int ucsi_acpi_probe(struct platform_device *pdev)
  		return -ENODEV;
  	}
  
@@ -110,7 +110,7 @@ index a71d070466a7..68082c1c196a 100644
  	ret = ucsi_register(ua->ucsi);
  	if (ret) {
  		acpi_remove_notify_handler(ACPI_HANDLE(&pdev->dev),
-@@ -384,6 +434,8 @@ static int ucsi_acpi_resume(struct device *dev)
+@@ -391,6 +441,8 @@ static int ucsi_acpi_resume(struct device *dev)
  {
  	struct ucsi_acpi *ua = dev_get_drvdata(dev);
  

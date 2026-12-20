@@ -1,4 +1,4 @@
-From 8842192fd2ab07a60141e8ee3e3d8c8a5fde4519 Mon Sep 17 00:00:00 2001
+From fdaadcf1dbd0d25a5e9b16b2d7f1ffade964c2ca Mon Sep 17 00:00:00 2001
 From: Sumit Gupta <sumitg@nvidia.com>
 Date: Sat, 25 Apr 2026 01:48:14 +0530
 Subject: [PATCH 28/99] NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot
@@ -48,7 +48,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 97 insertions(+), 5 deletions(-)
 
 diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
-index b92d84e33b55..f7cc3f273b70 100644
+index 6a72d63f3781..a5dc55aab336 100644
 --- a/Documentation/admin-guide/kernel-parameters.txt
 +++ b/Documentation/admin-guide/kernel-parameters.txt
 @@ -1021,6 +1021,19 @@ Kernel parameters

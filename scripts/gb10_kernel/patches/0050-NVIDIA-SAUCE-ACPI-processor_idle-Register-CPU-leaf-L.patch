@@ -1,4 +1,4 @@
-From db75820629ed10e4b729bf8df7039b94ae5c7618 Mon Sep 17 00:00:00 2001
+From 9529cacdb7f5c1947228e24b22ab561f8c604e64 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 17:03:07 +0000
 Subject: [PATCH 50/99] NVIDIA: SAUCE: ACPI: processor_idle: Register CPU leaf

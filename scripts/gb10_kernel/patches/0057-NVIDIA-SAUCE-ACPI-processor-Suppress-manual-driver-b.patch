@@ -1,4 +1,4 @@
-From 3a0eb88d805d4c3e017f49163cd7130152dd675f Mon Sep 17 00:00:00 2001
+From 3d1eaaad311a72076ed772c1a20ad7d946ef07b2 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 15 Sep 2026 18:11:15 +0000
 Subject: [PATCH 57/99] NVIDIA: SAUCE: ACPI: processor: Suppress manual driver

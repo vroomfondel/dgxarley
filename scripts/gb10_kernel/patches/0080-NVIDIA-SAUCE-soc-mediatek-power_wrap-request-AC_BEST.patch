@@ -1,4 +1,4 @@
-From 879f15f024e1c56b5ede051b18d9ecbf57ebcc02 Mon Sep 17 00:00:00 2001
+From 1388da3683eb7f8dd24d74c11a951e0627ae383b Mon Sep 17 00:00:00 2001
 From: "sanket.diwate" <sanket.diwate@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:32 -0700
 Subject: [PATCH 80/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: request

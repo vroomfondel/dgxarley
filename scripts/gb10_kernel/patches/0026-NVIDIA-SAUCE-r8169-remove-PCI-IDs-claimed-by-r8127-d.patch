@@ -1,4 +1,4 @@
-From 4ce014424a39aa65521cbbdfcad003fa3c73a7b8 Mon Sep 17 00:00:00 2001
+From 4f7a0803a580b0d1da9fdeef2cff3f73b1bcb893 Mon Sep 17 00:00:00 2001
 From: Jamie Nguyen <jamien@nvidia.com>
 Date: Fri, 13 Mar 2026 09:55:03 -0700
 Subject: [PATCH 26/99] NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127

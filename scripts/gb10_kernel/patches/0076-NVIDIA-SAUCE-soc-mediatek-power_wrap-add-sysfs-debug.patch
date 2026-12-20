@@ -1,4 +1,4 @@
-From 67ef421c6d8475265faf921b20d9ceae4ee6ff85 Mon Sep 17 00:00:00 2001
+From 1d84708f9ce295e2a117841d86e8891b81d14797 Mon Sep 17 00:00:00 2001
 From: "mayuresh.wani" <mayuresh.wani@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:31 -0700
 Subject: [PATCH 76/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: add sysfs

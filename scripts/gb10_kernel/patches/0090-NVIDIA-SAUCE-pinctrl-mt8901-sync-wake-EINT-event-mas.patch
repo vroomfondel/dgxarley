@@ -1,4 +1,4 @@
-From 450ccb64165319a3eef303e060b66795218fc282 Mon Sep 17 00:00:00 2001
+From 3e99609892c2d697fab4ed45283cb5a98e313865 Mon Sep 17 00:00:00 2001
 From: Kaushal Rajeev Butala <kbutala@nvidia.com>
 Date: Thu, 8 Oct 2026 13:33:41 +0530
 Subject: [PATCH 90/99] NVIDIA: SAUCE: pinctrl: mt8901: sync wake EINT event

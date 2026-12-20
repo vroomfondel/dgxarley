@@ -1,4 +1,4 @@
-From 357d819be866665bd64b154023cffffc1fdae0ae Mon Sep 17 00:00:00 2001
+From 1facbdd5b00c0b455047ae4d1c296f4eb93ad042 Mon Sep 17 00:00:00 2001
 From: David Cemin <dcemin@nvidia.com>
 Date: Wed, 26 Aug 2026 20:04:48 -0700
 Subject: [PATCH 35/99] NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop the watchdog
@@ -86,11 +86,11 @@ Signed-off-by: Brad Figg <bfigg@nvidia.com>
 Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
 (cherry picked from commit b829d2a24c9b8dcc3d72986312a3a720c4e57216)
 ---
- drivers/watchdog/sbsa_gwdt.c | 263 ++++++++++++++++++++++++++++++-----
- 1 file changed, 230 insertions(+), 33 deletions(-)
+ drivers/watchdog/sbsa_gwdt.c | 270 +++++++++++++++++++++++++++++------
+ 1 file changed, 230 insertions(+), 40 deletions(-)
 
 diff --git a/drivers/watchdog/sbsa_gwdt.c b/drivers/watchdog/sbsa_gwdt.c
-index 621be31dbadc..84e6de67e955 100644
+index 4231894b9b06..84e6de67e955 100644
 --- a/drivers/watchdog/sbsa_gwdt.c
 +++ b/drivers/watchdog/sbsa_gwdt.c
 @@ -43,9 +43,12 @@
@@ -375,7 +375,7 @@ index 621be31dbadc..84e6de67e955 100644
  	if (status & SBSA_GWDT_WCS_EN)
  		set_bit(WDOG_HW_RUNNING, &wdd->status);
  
-@@ -415,32 +611,6 @@ static int sbsa_gwdt_probe(struct platform_device *pdev)
+@@ -415,39 +611,6 @@ static int sbsa_gwdt_probe(struct platform_device *pdev)
  	return 0;
  }
  
@@ -390,10 +390,17 @@ index 621be31dbadc..84e6de67e955 100644
 -	return 0;
 -}
 -
--/* Enable watchdog if necessary */
+-/* Restore the timeout and enable watchdog if necessary */
 -static int __maybe_unused sbsa_gwdt_resume(struct device *dev)
 -{
 -	struct sbsa_gwdt *gwdt = dev_get_drvdata(dev);
+-
+-	/*
+-	 * Firmware is not required to preserve WOR across system sleep, and
+-	 * some clear it. Enabling the watchdog with WOR = 0 makes it expire
+-	 * at once, so program it again before it can be enabled.
+-	 */
+-	sbsa_gwdt_set_timeout(&gwdt->wdd, gwdt->wdd.timeout);
 -
 -	if (watchdog_hw_running(&gwdt->wdd))
 -		sbsa_gwdt_start(&gwdt->wdd);
@@ -408,7 +415,7 @@ index 621be31dbadc..84e6de67e955 100644
  static const struct of_device_id sbsa_gwdt_of_match[] = {
  	{ .compatible = "arm,sbsa-gwdt", },
  	{},
-@@ -456,14 +626,41 @@ MODULE_DEVICE_TABLE(platform, sbsa_gwdt_pdev_match);
+@@ -463,14 +626,41 @@ MODULE_DEVICE_TABLE(platform, sbsa_gwdt_pdev_match);
  static struct platform_driver sbsa_gwdt_driver = {
  	.driver = {
  		.name = DRV_NAME,

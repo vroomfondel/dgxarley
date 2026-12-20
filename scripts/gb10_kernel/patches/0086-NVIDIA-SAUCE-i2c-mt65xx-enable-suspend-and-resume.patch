@@ -1,4 +1,4 @@
-From 1c95905f30b342589417bc0a42ce92a83a7a1b9d Mon Sep 17 00:00:00 2001
+From e0c2792c6a69dd2ad3cb03d3b47ab4ce344f17f0 Mon Sep 17 00:00:00 2001
 From: Housong Zhang <housong.zhang@mediatek.com>
 Date: Tue, 21 Jul 2026 10:11:01 +0800
 Subject: [PATCH 86/99] NVIDIA: SAUCE: i2c: mt65xx: enable suspend and resume

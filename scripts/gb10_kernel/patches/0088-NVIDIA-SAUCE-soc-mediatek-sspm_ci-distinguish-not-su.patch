@@ -1,4 +1,4 @@
-From 5b8621cf9a1ebbe34e2763d29922b99169a9616c Mon Sep 17 00:00:00 2001
+From e58595570c9cc8fe2f2024b3cc140a4e360f151b Mon Sep 17 00:00:00 2001
 From: David Cemin <dcemin@nvidia.com>
 Date: Mon, 28 Sep 2026 10:22:06 -0700
 Subject: [PATCH 88/99] NVIDIA: SAUCE: soc: mediatek: sspm_ci: distinguish "not

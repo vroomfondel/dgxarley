@@ -1,4 +1,4 @@
-From f26e5803b4ff52ca1be09ed593426343fb37f8e7 Mon Sep 17 00:00:00 2001
+From 8bc4767fd29c01d78e7af17326f76ae42bd00960 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 12:10:12 +0000
 Subject: [PATCH 32/99] NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM

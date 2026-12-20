@@ -1,4 +1,4 @@
-From 33ac57dbdf4e5da93d112a4c3c3b50f0f2909214 Mon Sep 17 00:00:00 2001
+From ca20296ce03e3cdc25787590d929a49d677590bf Mon Sep 17 00:00:00 2001
 From: "shubham.paralikar" <shubham.paralikar@mediatek.com>
 Date: Wed, 8 Jul 2026 15:19:19 +0800
 Subject: [PATCH 70/99] NVIDIA: SAUCE: pinctrl: mediatek: Add bus-hold bias and
@@ -65,7 +65,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  create mode 100644 include/linux/soc/mediatek/mtk-pinctrl.h
 
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
-index 2f531de25381..e4de7361d0a6 100644
+index 78b64f6599cf..edc302a23409 100644
 --- a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 @@ -15,6 +15,7 @@

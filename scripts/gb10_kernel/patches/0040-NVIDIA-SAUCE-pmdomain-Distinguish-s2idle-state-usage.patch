@@ -1,4 +1,4 @@
-From 61eabcdbbcd37d1c908c339f3267d3c7bff0a287 Mon Sep 17 00:00:00 2001
+From 1b4aeb8c42ae972df9c73be03aaa2ac57da0971f Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 15 Sep 2026 18:04:27 +0000
 Subject: [PATCH 40/99] NVIDIA: SAUCE: pmdomain: Distinguish s2idle state usage
@@ -61,7 +61,7 @@ index a13e90bb43bd..a84085a285e2 100644
  		pm_runtime_put_sync_suspend(pd_dev);
  
 diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
-index 078e2e13dc84..ba42fd7bb22a 100644
+index b416661b0e50..e77a16e0daad 100644
 --- a/drivers/pmdomain/core.c
 +++ b/drivers/pmdomain/core.c
 @@ -823,7 +823,7 @@ void pm_genpd_inc_rejected(struct generic_pm_domain *genpd,

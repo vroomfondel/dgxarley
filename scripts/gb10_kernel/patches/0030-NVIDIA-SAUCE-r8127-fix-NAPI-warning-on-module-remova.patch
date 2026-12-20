@@ -1,4 +1,4 @@
-From b9223527637c58bf9798ea9ed68d1de055b36313 Mon Sep 17 00:00:00 2001
+From 3194504247e2b2305abb522a40f48ca5f6190f73 Mon Sep 17 00:00:00 2001
 From: Nirmoy Das <nirmoyd@nvidia.com>
 Date: Fri, 13 Feb 2026 09:32:59 -0800
 Subject: [PATCH 30/99] NVIDIA: SAUCE: r8127: fix NAPI warning on module

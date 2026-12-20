@@ -1,4 +1,4 @@
-From 72b46cf4a7f82ccbd62dbcf151ce3c84e7b1a88d Mon Sep 17 00:00:00 2001
+From 45093ca68153810dedea91bab3b3951519a74bac Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 16:19:05 +0000
 Subject: [PATCH 46/99] NVIDIA: SAUCE: ACPI: processor_idle: Add FFH hierarchy

@@ -1,4 +1,4 @@
-From 03fe3e21b3b9ca2d9f20ab63d2a39917625fbd5e Mon Sep 17 00:00:00 2001
+From ee50c3fdf4a25366c44c683ca81ef3b89181d3e3 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 12:38:37 +0000
 Subject: [PATCH 67/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: retry FFA

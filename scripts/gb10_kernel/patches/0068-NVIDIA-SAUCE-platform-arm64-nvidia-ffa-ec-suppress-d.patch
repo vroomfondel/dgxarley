@@ -1,4 +1,4 @@
-From 55e159e0286722a42cfc1733c4592b0c32cf3f91 Mon Sep 17 00:00:00 2001
+From c6adc55427a5f4ebf19d72e625c30e7d5ec6696b Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 9 Sep 2026 10:14:47 +0000
 Subject: [PATCH 68/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: suppress

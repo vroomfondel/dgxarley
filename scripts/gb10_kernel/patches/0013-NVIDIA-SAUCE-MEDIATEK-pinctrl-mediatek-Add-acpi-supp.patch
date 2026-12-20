@@ -1,4 +1,4 @@
-From 8226de361f8be4ce478a69df006b7c2abe36c51a Mon Sep 17 00:00:00 2001
+From a4dd36598c2148a2537b3b553544d0f86ac8c39d Mon Sep 17 00:00:00 2001
 From: Jonas Chen <yung-chi.chen@mediatek.com>
 Date: Tue, 22 Apr 2025 09:18:17 +0800
 Subject: [PATCH 13/99] NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add acpi
@@ -36,7 +36,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 29 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
-index faa6dbf0f635..f6ad6cf6190f 100644
+index bf9d20b59213..b4b6f9a27b96 100644
 --- a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 @@ -1,6 +1,6 @@
@@ -88,8 +88,8 @@ index faa6dbf0f635..f6ad6cf6190f 100644
 +		res = platform_get_resource(pdev, IORESOURCE_MEM, i);
 +		hw->eint->base[j] = is_of_node(fwnode) ? of_iomap(np, i) :
 +					ioremap(res->start, resource_size(res));
- 		if (IS_ERR(hw->eint->base[j])) {
- 			ret = PTR_ERR(hw->eint->base[j]);
+ 		if (!hw->eint->base[j]) {
+ 			ret = -ENOMEM;
  			goto err_free_eint;
  		}
  	}

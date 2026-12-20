@@ -1,4 +1,4 @@
-From f9d82a725b1a3928c1519530c4199b3ea8295509 Mon Sep 17 00:00:00 2001
+From 3790307fd91c24de9274d0d527f17a9d4bbb02cd Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 17:12:21 +0000
 Subject: [PATCH 55/99] NVIDIA: SAUCE: ACPI: processor_idle: Validate

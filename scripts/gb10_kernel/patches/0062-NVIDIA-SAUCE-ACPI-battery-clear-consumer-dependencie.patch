@@ -1,4 +1,4 @@
-From 5b2936d7d48c9025dc940765e2ccd2c779fd2849 Mon Sep 17 00:00:00 2001
+From 3b1101bd24f0ebe0af6c4136e7fe5a4fc9925cee Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 27 May 2026 07:17:14 +0000
 Subject: [PATCH 62/99] NVIDIA: SAUCE: ACPI: battery: clear consumer

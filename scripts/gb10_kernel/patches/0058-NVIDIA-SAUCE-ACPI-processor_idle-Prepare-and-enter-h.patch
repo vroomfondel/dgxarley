@@ -1,4 +1,4 @@
-From 4bac96e3d82ad119a15ea66ecab1705eb9ca14ec Mon Sep 17 00:00:00 2001
+From cf29165bc0dd8a90c44e8aabf1ecf0156f708e6b Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 17:14:30 +0000
 Subject: [PATCH 58/99] NVIDIA: SAUCE: ACPI: processor_idle: Prepare and enter

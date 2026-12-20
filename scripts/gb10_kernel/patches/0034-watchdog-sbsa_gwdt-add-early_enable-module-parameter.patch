@@ -1,4 +1,4 @@
-From 151122855931bbacc143704a841f30dd6ced2a6b Mon Sep 17 00:00:00 2001
+From e898a78cb2fa16b234676cc028ed70fbbc1ff3bb Mon Sep 17 00:00:00 2001
 From: Zexin Wang <ot_zexin.wang@mediatek.com>
 Date: Mon, 17 Aug 2026 10:37:49 +0800
 Subject: [PATCH 34/99] watchdog: sbsa_gwdt: add early_enable module parameter
@@ -47,10 +47,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 19 insertions(+), 2 deletions(-)
 
 diff --git a/Documentation/watchdog/watchdog-parameters.rst b/Documentation/watchdog/watchdog-parameters.rst
-index 502cb6adbeda..348229ffcb43 100644
+index 37564c03fc8b..140cae872cf2 100644
 --- a/Documentation/watchdog/watchdog-parameters.rst
 +++ b/Documentation/watchdog/watchdog-parameters.rst
-@@ -515,6 +515,8 @@ sbsa_gwdt:
+@@ -508,6 +508,8 @@ sbsa_gwdt:
      nowayout:
  	Watchdog cannot be stopped once started
  	(default=kernel config parameter)
@@ -60,7 +60,7 @@ index 502cb6adbeda..348229ffcb43 100644
  -------------------------------------------------
  
 diff --git a/drivers/watchdog/sbsa_gwdt.c b/drivers/watchdog/sbsa_gwdt.c
-index a56c1a897b9c..621be31dbadc 100644
+index 4c0889fd3769..4231894b9b06 100644
 --- a/drivers/watchdog/sbsa_gwdt.c
 +++ b/drivers/watchdog/sbsa_gwdt.c
 @@ -122,6 +122,11 @@ MODULE_PARM_DESC(nowayout,

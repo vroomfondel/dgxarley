@@ -1,4 +1,4 @@
-From cb19e3a5f0d6e3610c8d4194405ee8b99d1048f3 Mon Sep 17 00:00:00 2001
+From aaa9058f6a5f8d4bbcdaa9346102e3a02bf62aad Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Thu, 17 Sep 2026 22:52:13 +0000
 Subject: [PATCH 71/99] NVIDIA: SAUCE: ACPI: processor_idle: Preserve maximum

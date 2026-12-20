@@ -1,4 +1,4 @@
-From 47a57c58f783313f7b0415ceba30022a544ed4ab Mon Sep 17 00:00:00 2001
+From d17fa3c9c33b4d8eb27d8a2e3d331973b2c580ee Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Wed, 14 Oct 2026 14:52:35 +0530
 Subject: [PATCH 98/99] NVIDIA: SAUCE: usb: xhci-plat: use the ACPI GpioInt as

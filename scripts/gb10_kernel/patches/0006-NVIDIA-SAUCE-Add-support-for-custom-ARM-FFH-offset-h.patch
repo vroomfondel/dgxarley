@@ -1,4 +1,4 @@
-From 357590900c532cbb817eced879a4018eead7fbac Mon Sep 17 00:00:00 2001
+From 98b8105f5469557c60b349e41853dc2fba7e326d Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 06:19:42 +0000
 Subject: [PATCH 06/99] NVIDIA: SAUCE: Add support for custom ARM FFH offset

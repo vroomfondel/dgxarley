@@ -1,4 +1,4 @@
-From 0364a0e6a4e616a0ca4411ca145288b25d3fffd4 Mon Sep 17 00:00:00 2001
+From ea519bf0f105e28f334e152e0bca380dad4fba84 Mon Sep 17 00:00:00 2001
 From: Housong Zhang <housong.zhang@mediatek.com>
 Date: Mon, 27 Jul 2026 11:33:03 +0530
 Subject: [PATCH 33/99] NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support

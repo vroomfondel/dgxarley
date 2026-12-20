@@ -1,4 +1,4 @@
-From a5a8432553d709c3d9c767f5856ea1e25b547be0 Mon Sep 17 00:00:00 2001
+From b4eb013d63fbd90721755b5893b142601a5cac3f Mon Sep 17 00:00:00 2001
 From: Ankit Pant <ankit.pant@mediatek.com>
 Date: Thu, 9 Jul 2026 18:21:28 +0800
 Subject: [PATCH 69/99] NVIDIA: SAUCE: pinctrl: mt8901: Enable ACPI wake-event
@@ -208,7 +208,7 @@ index 623cd0cd58f0..09f3ec336138 100644
  
  static const struct acpi_device_id mt8901_pinctrl_acpi_match[] = {
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
-index f6ad6cf6190f..2f531de25381 100644
+index b4b6f9a27b96..78b64f6599cf 100644
 --- a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 @@ -435,6 +435,8 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
@@ -274,7 +274,7 @@ index 517801d4f9e9..7da602170449 100644
  	platform_set_drvdata(pdev, hw);
  
 diff --git a/include/linux/gpio/driver.h b/include/linux/gpio/driver.h
-index 17511434ed07..be3ab142d09c 100644
+index 07a8eaf8600f..e4050b098be5 100644
 --- a/include/linux/gpio/driver.h
 +++ b/include/linux/gpio/driver.h
 @@ -630,6 +630,14 @@ int devm_gpiochip_add_data_with_key(struct device *dev, struct gpio_chip *gc,

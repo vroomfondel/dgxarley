@@ -1,4 +1,4 @@
-From bef3fe228f396edec985c0d8f17b7d091c2a3581 Mon Sep 17 00:00:00 2001
+From e13ee271b30b482bf8873584042c6049a518548d Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 15 Sep 2026 18:33:10 +0000
 Subject: [PATCH 59/99] NVIDIA: SAUCE: ACPI: processor_idle: Activate

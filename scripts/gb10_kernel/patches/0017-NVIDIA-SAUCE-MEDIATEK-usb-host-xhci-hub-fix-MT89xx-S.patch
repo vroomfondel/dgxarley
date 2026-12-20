@@ -1,4 +1,4 @@
-From d246628c7863d182def4843ef3496bae5471b23f Mon Sep 17 00:00:00 2001
+From 30e32d5775ab73bfb04c2a988d8d3e32ecc12f29 Mon Sep 17 00:00:00 2001
 From: Us Chien <us.chien@mediatek.com>
 Date: Mon, 26 May 2025 17:46:21 +0800
 Subject: [PATCH 17/99] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-hub: fix

@@ -1,4 +1,4 @@
-From 565397444afbb7ee9f40931e0520d3e0c005959d Mon Sep 17 00:00:00 2001
+From 19e8d49594cb4a2701a8cfed0469ee24ceba2d84 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 12:35:46 +0000
 Subject: [PATCH 63/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: map AML

@@ -1,4 +1,4 @@
-From a6ffbde85f5e1977eefc6a34b05754edecc636e4 Mon Sep 17 00:00:00 2001
+From be1b38ba4b84ec29b571b9990066d84396c841b1 Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Wed, 14 Oct 2026 14:52:35 +0530
 Subject: [PATCH 95/99] NVIDIA: SAUCE: pinctrl: paris: no-op pinmux hooks for

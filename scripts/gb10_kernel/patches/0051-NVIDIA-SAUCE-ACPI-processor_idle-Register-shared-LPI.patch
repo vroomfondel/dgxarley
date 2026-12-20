@@ -1,4 +1,4 @@
-From e1d321740fc6c50c4717584224c778f8f498deec Mon Sep 17 00:00:00 2001
+From f21fe21fa7cdcd5c1a966bf00a60ee1252050be2 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 17:07:15 +0000
 Subject: [PATCH 51/99] NVIDIA: SAUCE: ACPI: processor_idle: Register shared

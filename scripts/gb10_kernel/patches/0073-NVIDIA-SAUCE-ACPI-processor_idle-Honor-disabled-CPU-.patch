@@ -1,4 +1,4 @@
-From 8f92b367ddfd69581b5f28d32fb19fab3d3c47eb Mon Sep 17 00:00:00 2001
+From 0523ca728f9d0bbf1c93b7ffbeeecfd077f50ecf Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Thu, 17 Sep 2026 19:07:25 +0000
 Subject: [PATCH 73/99] NVIDIA: SAUCE: ACPI: processor_idle: Honor disabled

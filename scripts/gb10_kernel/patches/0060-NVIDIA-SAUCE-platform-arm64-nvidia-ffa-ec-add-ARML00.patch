@@ -1,4 +1,4 @@
-From 2c0eef7e5a8f072d2de4c508ea0861119109d77c Mon Sep 17 00:00:00 2001
+From ffea32b836b06cf74bc9a5c6a8acbee1e02f39cd Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 12:16:12 +0000
 Subject: [PATCH 60/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add

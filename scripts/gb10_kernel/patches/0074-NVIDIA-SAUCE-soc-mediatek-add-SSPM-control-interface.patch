@@ -1,4 +1,4 @@
-From 316819c26922bb4b7dc2423360494066678732be Mon Sep 17 00:00:00 2001
+From 607096d020d0c050e104788a010426c5306586af Mon Sep 17 00:00:00 2001
 From: "mayuresh.wani" <mayuresh.wani@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:30 -0700
 Subject: [PATCH 74/99] NVIDIA: SAUCE: soc: mediatek: add SSPM control

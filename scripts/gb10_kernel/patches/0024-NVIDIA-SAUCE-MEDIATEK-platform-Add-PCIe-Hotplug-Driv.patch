@@ -1,4 +1,4 @@
-From e9af434677aa5b850f6abdfd3a668ddcc6ba0e14 Mon Sep 17 00:00:00 2001
+From 237ceda220537e80219697dd2bf0f4e690ed7779 Mon Sep 17 00:00:00 2001
 From: Surabhi Chythanya Kumar <schythanyaku@nvidia.com>
 Date: Thu, 8 Jan 2026 18:13:30 -0800
 Subject: [PATCH 24/99] NVIDIA: SAUCE: MEDIATEK: platform: Add PCIe Hotplug

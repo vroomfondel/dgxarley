@@ -1,4 +1,4 @@
-From 165e91f5cf93b7eb3b2b8b5ccde632a7fbf2ff90 Mon Sep 17 00:00:00 2001
+From 32229eb867c301b549a468fb52adbb72f5b0c49e Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Thu, 4 Jun 2026 11:53:40 +0000
 Subject: [PATCH 66/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: add OEM

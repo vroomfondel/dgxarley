@@ -3,14 +3,14 @@
 # plus the NVIDIA open GPU modules built against it. Installs nothing, loads nothing.
 #
 # Usage: stack.sh [fetch|apply|resume|export|genconfig|config|kernel|nvidia|all]   (default: all)
-#   STABLE_TAG=v7.3.10 ./stack.sh apply     replays the series onto another upstream tag
+#   STABLE_TAG=v7.3.11 ./stack.sh apply     replays the series onto another upstream tag
 # series.txt holds the source commits (Canonical linux-nvidia tree) in order; resolutions of
 # conflicts are remembered in rr-cache/ (git rerere) and replayed automatically.
 set -euo pipefail
 
 WORK="${WORK:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 STABLE_URL="${STABLE_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git}"
-STABLE_TAG="${STABLE_TAG:-v7.3.9}"
+STABLE_TAG="${STABLE_TAG:-v7.3.10}"
 NV_URL="${NV_URL:-https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-nvidia/+git/resolute}"
 NV_REF="${NV_REF:-Ubuntu-nvidia-7.3-7.3.0-1003.3_26.04.1}"
 NV70_URL="${NV70_URL:-https://git.launchpad.net/~canonical-kernel/ubuntu/+source/linux-nvidia/+git/noble}"

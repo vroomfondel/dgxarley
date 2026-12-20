@@ -1,4 +1,4 @@
-From f3c75397f7c868e9fd54e35414615e848d115e77 Mon Sep 17 00:00:00 2001
+From 64865192f851f874b16dcbc65520e2e4d2195f75 Mon Sep 17 00:00:00 2001
 From: tbergstrom <tbergstrom@nvidia.com>
 Date: Tue, 22 Apr 2025 13:26:49 -0700
 Subject: [PATCH 05/99] NVIDIA: SAUCE: Add r8127 in kernel build

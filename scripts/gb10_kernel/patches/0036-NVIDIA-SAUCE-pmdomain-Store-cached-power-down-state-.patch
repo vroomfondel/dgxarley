@@ -1,4 +1,4 @@
-From 0faffe5aa23c1d1b8bc56af2cd48f20ffa58ba82 Mon Sep 17 00:00:00 2001
+From ad30c2d5274b9166c4d0a728d9364b88555518d0 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Sat, 6 Jun 2026 08:51:52 -0700
 Subject: [PATCH 36/99] NVIDIA: SAUCE: pmdomain: Store cached power-down state

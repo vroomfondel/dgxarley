@@ -1,4 +1,4 @@
-From 3e94e1c4ab3e14fae3061cd9ab44ed4328db68ac Mon Sep 17 00:00:00 2001
+From 445850c6a62154c4ae0e1154d999b8102ca0a9c3 Mon Sep 17 00:00:00 2001
 From: ChunHao Lin <hau@realtek.com>
 Date: Tue, 28 Oct 2025 23:01:21 +0800
 Subject: [PATCH 21/99] NVIDIA: SAUCE: r8127: add support for RTL8127 cable

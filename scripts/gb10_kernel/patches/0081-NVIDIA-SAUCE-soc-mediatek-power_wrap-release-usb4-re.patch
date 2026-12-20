@@ -1,4 +1,4 @@
-From 2e8ef981a0db83b8e80a522f692a873cb905fc4e Mon Sep 17 00:00:00 2001
+From 661888acea58bf61433029b3daab6fa93b387b2b Mon Sep 17 00:00:00 2001
 From: "mayuresh.wani" <mayuresh.wani@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:32 -0700
 Subject: [PATCH 81/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: release usb4

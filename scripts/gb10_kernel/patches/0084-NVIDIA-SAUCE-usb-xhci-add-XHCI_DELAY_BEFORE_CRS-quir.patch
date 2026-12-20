@@ -1,4 +1,4 @@
-From 55ba42ddbb039a0716a73e6a517bf3853d691871 Mon Sep 17 00:00:00 2001
+From 89db8c41e5e0921e8ac846237ff81534749eb81b Mon Sep 17 00:00:00 2001
 From: xin lin <xin.lin@mediatek.com>
 Date: Wed, 9 Sep 2026 15:26:23 +0800
 Subject: [PATCH 84/99] NVIDIA: SAUCE: usb: xhci: add XHCI_DELAY_BEFORE_CRS
@@ -43,7 +43,7 @@ index 08afa5b038bf..fd839a71fe4b 100644
  };
  #endif
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index 9e2d5d719032..81ffab79eef1 100644
+index e258282a2892..604af6e5c357 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
 @@ -1142,6 +1142,13 @@ int xhci_resume(struct xhci_hcd *xhci, bool power_lost, bool is_auto_resume)
@@ -61,7 +61,7 @@ index 9e2d5d719032..81ffab79eef1 100644
  		/* step 3: set CRS flag */
  		command = readl(&xhci->op_regs->command);
 diff --git a/drivers/usb/host/xhci.h b/drivers/usb/host/xhci.h
-index 87cdc02bdcea..6e76dd9d1620 100644
+index 53b97d62b419..08916e65ee4e 100644
 --- a/drivers/usb/host/xhci.h
 +++ b/drivers/usb/host/xhci.h
 @@ -1648,6 +1648,7 @@ struct xhci_hcd {

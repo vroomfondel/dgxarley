@@ -1,4 +1,4 @@
-From a18b7f75023e84127d9080faf5a1fec65c750394 Mon Sep 17 00:00:00 2001
+From 1e7a2caf5cb1934fb4274fd9d2bc06186ea58c71 Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Thu, 6 Aug 2026 15:46:01 +0530
 Subject: [PATCH 31/99] NVIDIA: SAUCE: gpiolib: acpi: route

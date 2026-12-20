@@ -1,4 +1,4 @@
-From 13ae92e4bba640175ec178e0e783bd43b6488081 Mon Sep 17 00:00:00 2001
+From c6100578b3c3d80c5e41ff135b536ff56d82afc1 Mon Sep 17 00:00:00 2001
 From: "mayuresh.wani" <mayuresh.wani@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:31 -0700
 Subject: [PATCH 78/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: expose client

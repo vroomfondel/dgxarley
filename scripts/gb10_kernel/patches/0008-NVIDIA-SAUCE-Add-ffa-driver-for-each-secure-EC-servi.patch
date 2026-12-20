@@ -1,4 +1,4 @@
-From 83551e56dd3019ad41d2c07241ecc92dd63e76c7 Mon Sep 17 00:00:00 2001
+From 0e7c504f829b114ddba2a9930ab0bb83ccf9abff Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 08:12:27 +0000
 Subject: [PATCH 08/99] NVIDIA: SAUCE: Add ffa driver for each secure EC

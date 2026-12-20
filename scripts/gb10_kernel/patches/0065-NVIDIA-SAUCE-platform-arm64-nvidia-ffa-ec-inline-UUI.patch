@@ -1,4 +1,4 @@
-From 80444c52f07352a3dd84f77a7291d977dc57b03b Mon Sep 17 00:00:00 2001
+From 7a6d0d6ae7ccc92404048afa0aac0129a2d26218 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Thu, 4 Jun 2026 11:14:58 +0000
 Subject: [PATCH 65/99] NVIDIA: SAUCE: platform/arm64: nvidia-ffa-ec: inline

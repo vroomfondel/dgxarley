@@ -1,4 +1,4 @@
-From 3c8d60f625396a2546c165890a03153491629c4f Mon Sep 17 00:00:00 2001
+From 89a0a5aaa628241f49bb0e89d7e127cb7209d1f2 Mon Sep 17 00:00:00 2001
 From: Kaushal Rajeev Butala <kbutala@nvidia.com>
 Date: Mon, 19 Oct 2026 11:06:22 +0530
 Subject: [PATCH 94/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: fix lid wake

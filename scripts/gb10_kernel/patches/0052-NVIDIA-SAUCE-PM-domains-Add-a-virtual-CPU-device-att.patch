@@ -1,4 +1,4 @@
-From f58bdb026b550754a80cb097997448dc238547ba Mon Sep 17 00:00:00 2001
+From 604e60dbd605b9a0693243da447e95ddbd60f49f Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Fri, 24 Jul 2026 08:59:10 -0700
 Subject: [PATCH 52/99] NVIDIA: SAUCE: PM: domains: Add a virtual CPU device
@@ -48,7 +48,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 81 insertions(+)
 
 diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
-index ba42fd7bb22a..db4a8dedf1c0 100644
+index e77a16e0daad..4f91bbf99f24 100644
 --- a/drivers/pmdomain/core.c
 +++ b/drivers/pmdomain/core.c
 @@ -1939,6 +1939,28 @@ static int genpd_get_cpu(struct generic_pm_domain *genpd, struct device *dev)

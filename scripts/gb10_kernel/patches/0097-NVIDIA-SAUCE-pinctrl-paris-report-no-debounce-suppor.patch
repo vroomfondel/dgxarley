@@ -1,4 +1,4 @@
-From 2aaf7252b6cd74d9df519c30d49d627be6ba5ece Mon Sep 17 00:00:00 2001
+From 1c20e2f3c4e059a621fdfa19cd71c5f977cdf106 Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Thu, 15 Oct 2026 11:04:41 +0530
 Subject: [PATCH 97/99] NVIDIA: SAUCE: pinctrl: paris: report no debounce

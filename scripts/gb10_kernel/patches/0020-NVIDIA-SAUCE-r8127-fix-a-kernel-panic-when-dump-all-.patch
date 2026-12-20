@@ -1,4 +1,4 @@
-From 0e005b543b0818fc233c4b36d56edc3a277f6cbc Mon Sep 17 00:00:00 2001
+From dd017ffc6cb7e36af922b02b73866497acffeef3 Mon Sep 17 00:00:00 2001
 From: ChunHao Lin <hau@realtek.com>
 Date: Tue, 28 Oct 2025 22:51:44 +0800
 Subject: [PATCH 20/99] NVIDIA: SAUCE: r8127: fix a kernel panic when dump all

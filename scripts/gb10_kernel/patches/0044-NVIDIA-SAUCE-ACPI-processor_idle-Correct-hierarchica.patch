@@ -1,4 +1,4 @@
-From d53e3a04f3e6ae2f98097f309342bb868db9dd62 Mon Sep 17 00:00:00 2001
+From 04a4177d0d34c6a5a72592f6ebd6e08af884c04e Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Fri, 4 Sep 2026 21:28:57 +0000
 Subject: [PATCH 44/99] NVIDIA: SAUCE: ACPI: processor_idle: Correct

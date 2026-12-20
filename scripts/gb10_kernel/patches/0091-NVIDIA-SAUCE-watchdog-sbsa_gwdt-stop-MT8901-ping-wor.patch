@@ -1,4 +1,4 @@
-From 5de6b2c3ddeab11d91f87b3aab2408779572dcd4 Mon Sep 17 00:00:00 2001
+From cb8dce075cb540aa72d7622be03d65286dfc03d7 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Wed, 7 Oct 2026 08:12:34 -0700
 Subject: [PATCH 91/99] NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop MT8901 ping

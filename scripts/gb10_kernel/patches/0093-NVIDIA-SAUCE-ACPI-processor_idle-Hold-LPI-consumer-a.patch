@@ -1,4 +1,4 @@
-From 4c7f7f5114a631b843cbbfcf3cf0f7cc350d79da Mon Sep 17 00:00:00 2001
+From e86b87ba59957b11ad9790fea2f154361ada8bf5 Mon Sep 17 00:00:00 2001
 From: Jamie Nguyen <jamien@nvidia.com>
 Date: Tue, 20 Oct 2026 11:37:42 -0700
 Subject: [PATCH 93/99] NVIDIA: SAUCE: ACPI: processor_idle: Hold LPI consumer

@@ -1,4 +1,4 @@
-From f9b3b03e4949e14f4f3616769c8c4d62d9da80f8 Mon Sep 17 00:00:00 2001
+From f5f1c707998540a28b6bb2b30e41904dcf993f84 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 11:24:06 +0000
 Subject: [PATCH 61/99] NVIDIA: SAUCE: ACPI: scan: add FF-A bridge HIDs to

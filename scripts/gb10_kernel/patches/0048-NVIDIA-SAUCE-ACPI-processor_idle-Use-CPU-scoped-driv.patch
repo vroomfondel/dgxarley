@@ -1,4 +1,4 @@
-From 3ac5dafd55c4126c836e5638626b83041e19fb28 Mon Sep 17 00:00:00 2001
+From 661052b6206912ef0896f32c6cddca07b1580478 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Thu, 25 Jun 2026 17:02:43 -0700
 Subject: [PATCH 48/99] NVIDIA: SAUCE: ACPI: processor_idle: Use CPU-scoped

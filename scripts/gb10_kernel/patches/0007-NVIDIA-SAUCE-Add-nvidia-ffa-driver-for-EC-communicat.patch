@@ -1,4 +1,4 @@
-From 79d46e39fc0357fffe1204985c9184730b9facdc Mon Sep 17 00:00:00 2001
+From 0d97f6899eaf5d8a127ff8b2417271405b5e43b6 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 07:32:22 +0000
 Subject: [PATCH 07/99] NVIDIA: SAUCE: Add nvidia ffa driver for EC

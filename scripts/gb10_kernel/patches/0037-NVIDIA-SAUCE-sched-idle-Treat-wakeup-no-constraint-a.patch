@@ -1,4 +1,4 @@
-From 0d1df405471244adaae414fab43111b2ad30cb2c Mon Sep 17 00:00:00 2001
+From 00b47adca8f7b9db8509716f28d3bac61138fde3 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 29 Jun 2026 21:36:09 -0700
 Subject: [PATCH 37/99] NVIDIA: SAUCE: sched: idle: Treat wakeup no-constraint
@@ -27,7 +27,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/kernel/sched/idle.c b/kernel/sched/idle.c
-index e0c10a5dbda2..de7e64d52840 100644
+index 717d566b0809..58dd1f7af414 100644
 --- a/kernel/sched/idle.c
 +++ b/kernel/sched/idle.c
 @@ -7,6 +7,7 @@

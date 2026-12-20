@@ -1,4 +1,4 @@
-From e9a2c140272575b12b3d9a39060c33bfcf4b3142 Mon Sep 17 00:00:00 2001
+From be4226ea399869841c6cb9dc03415a4274623e0a Mon Sep 17 00:00:00 2001
 From: Us Chien <us.chien@mediatek.com>
 Date: Sat, 12 Apr 2025 15:25:35 +0800
 Subject: [PATCH 01/99] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-plat: support
@@ -52,10 +52,10 @@ index 6fd595f81a30..cc415c411d5d 100644
  					 &xhci->imod_interval);
  		device_property_read_u16(tmpdev, "num-hc-interrupters",
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index c5000b82b107..69d163b0c18a 100644
+index e1d13f800c3c..085fd9291644 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
-@@ -3738,6 +3738,11 @@ static int xhci_alloc_streams(struct usb_hcd *hcd, struct usb_device *udev,
+@@ -3696,6 +3696,11 @@ static int xhci_alloc_streams(struct usb_hcd *hcd, struct usb_device *udev,
  	if (ret < 0)
  		goto cleanup;
  
@@ -68,7 +68,7 @@ index c5000b82b107..69d163b0c18a 100644
  	for (i = 0; i < num_eps; i++) {
  		ep_index = xhci_get_endpoint_index(&eps[i]->desc);
 diff --git a/drivers/usb/host/xhci.h b/drivers/usb/host/xhci.h
-index c7bfa7f028d3..87cdc02bdcea 100644
+index 52d86e02ce9b..53b97d62b419 100644
 --- a/drivers/usb/host/xhci.h
 +++ b/drivers/usb/host/xhci.h
 @@ -1647,6 +1647,7 @@ struct xhci_hcd {

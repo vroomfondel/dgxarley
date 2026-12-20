@@ -1,4 +1,4 @@
-From ff2d789105825aebfd0537057bbec2b992b70618 Mon Sep 17 00:00:00 2001
+From c6410fd7e8539448f4218b85b33f747ec93c0795 Mon Sep 17 00:00:00 2001
 From: Kaushal Rajeev Butala <kbutala@nvidia.com>
 Date: Mon, 28 Sep 2026 13:28:16 +0530
 Subject: [PATCH 89/99] NVIDIA: SAUCE: watchdog: sbsa_gwdt: park the watchdog

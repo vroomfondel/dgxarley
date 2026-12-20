@@ -1,4 +1,4 @@
-From 8bf9d05359e1b08be8c8aed6a01094b97b69aa02 Mon Sep 17 00:00:00 2001
+From 0b529c207e929f6d186c6ceb6831281fe7302839 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Mon, 14 Sep 2026 17:10:32 +0000
 Subject: [PATCH 53/99] NVIDIA: SAUCE: ACPI: processor_idle: Link LPI domains

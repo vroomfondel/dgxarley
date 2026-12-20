@@ -1,4 +1,4 @@
-From 9c821604b9169e533671a6a11f54038a97c7d166 Mon Sep 17 00:00:00 2001
+From 84615d79dd6b3ec8cd7b13dcfbac5a5a84559cad Mon Sep 17 00:00:00 2001
 From: Jonas Chen <yung-chi.chen@mediatek.com>
 Date: Mon, 21 Apr 2025 17:17:38 +0800
 Subject: [PATCH 12/99] NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add

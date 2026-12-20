@@ -1,4 +1,4 @@
-From bbbd927d5b6064d97aa5f5e8e529d6905b8c2d98 Mon Sep 17 00:00:00 2001
+From 4a25cb976f55101170e36d0b4d8073d20a27c776 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Thu, 17 Sep 2026 19:07:07 +0000
 Subject: [PATCH 72/99] NVIDIA: SAUCE: pmdomain: Add debugfs control to disable
@@ -48,7 +48,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  3 files changed, 229 insertions(+), 27 deletions(-)
 
 diff --git a/drivers/pmdomain/core.c b/drivers/pmdomain/core.c
-index 7f866c2b31de..8608d88d2981 100644
+index 10bd1999d6cd..a80fb504da43 100644
 --- a/drivers/pmdomain/core.c
 +++ b/drivers/pmdomain/core.c
 @@ -22,7 +22,9 @@
@@ -229,7 +229,7 @@ index 7f866c2b31de..8608d88d2981 100644
  	if (_genpd_power_off(genpd, false)) {
  		genpd->states[genpd->state_idx].rejected++;
  		return;
-@@ -4155,6 +4227,109 @@ static int idle_states_desc_show(struct seq_file *s, void *data)
+@@ -4161,6 +4233,109 @@ static int idle_states_desc_show(struct seq_file *s, void *data)
  	return ret;
  }
  
@@ -339,7 +339,7 @@ index 7f866c2b31de..8608d88d2981 100644
  static int active_time_show(struct seq_file *s, void *data)
  {
  	struct generic_pm_domain *genpd = s->private;
-@@ -4267,6 +4442,8 @@ static void genpd_debug_add(struct generic_pm_domain *genpd)
+@@ -4273,6 +4448,8 @@ static void genpd_debug_add(struct generic_pm_domain *genpd)
  			    d, genpd, &idle_states_fops);
  	debugfs_create_file("idle_states_desc", 0444,
  			    d, genpd, &idle_states_desc_fops);

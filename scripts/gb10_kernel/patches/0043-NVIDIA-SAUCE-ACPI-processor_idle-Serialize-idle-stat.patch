@@ -1,4 +1,4 @@
-From 410b9b2dbb78605a010980cea38b1aba85f09d9a Mon Sep 17 00:00:00 2001
+From 7c0d716613b09e047cd3afaa7c86d69a0944a37c Mon Sep 17 00:00:00 2001
 From: Ishan Shah <ishah@nvidia.com>
 Date: Mon, 14 Sep 2026 22:53:27 +0000
 Subject: [PATCH 43/99] NVIDIA: SAUCE: ACPI: processor_idle: Serialize

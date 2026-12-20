@@ -1,4 +1,4 @@
-From 000f81e6f649832d3a63b3d0732f265f0a8f40d8 Mon Sep 17 00:00:00 2001
+From 61193f0e4801e89ecf7ec7a9eb1617723d949a53 Mon Sep 17 00:00:00 2001
 From: srinivasareddy dasari <srinivasa.dasari@mediatek.com>
 Date: Wed, 24 Jun 2026 15:03:08 +0800
 Subject: [PATCH 85/99] NVIDIA: SAUCE: spi: mt65xx: enable ACPI and power

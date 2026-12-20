@@ -1,4 +1,4 @@
-From aa1ee37ddcaf31dcb1ab4bc03a7b8e4d5a3bc6c5 Mon Sep 17 00:00:00 2001
+From 984e3de45e957425384a3ad01db6201994b30fb4 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Thu, 25 Jun 2026 17:02:43 -0700
 Subject: [PATCH 47/99] NVIDIA: SAUCE: cpuidle: Increase idle-state description

@@ -1,4 +1,4 @@
-From ec0d6762afd48602d4469d52af78e65c16a50881 Mon Sep 17 00:00:00 2001
+From c132e5e55ccf27d6783ac3c30f50e2e2cdf2b033 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Sat, 26 Sep 2026 10:39:20 -0700
 Subject: [PATCH 87/99] NVIDIA: SAUCE: PCI: harden MediaTek Power Wrap system

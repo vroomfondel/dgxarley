@@ -1,4 +1,4 @@
-From 9f35c94d1d4ad53eb7b08b45ebd05a85f3e88bd3 Mon Sep 17 00:00:00 2001
+From 19c172164e80031379e7f15f6441870c943538d7 Mon Sep 17 00:00:00 2001
 From: Bharat Dintakurti <bdintakurti@nvidia.com>
 Date: Tue, 15 Sep 2026 18:07:31 +0000
 Subject: [PATCH 49/99] NVIDIA: SAUCE: ACPI: processor_idle: Negotiate

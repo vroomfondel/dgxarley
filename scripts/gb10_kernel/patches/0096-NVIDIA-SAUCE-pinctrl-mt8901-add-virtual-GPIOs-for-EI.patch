@@ -1,4 +1,4 @@
-From 0dd5c41868751b0bf7fb5c9359a346a064f10529 Mon Sep 17 00:00:00 2001
+From 5c7fb0e6e91e931e5f08910a6c0482bb8dbfee70 Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Wed, 14 Oct 2026 14:52:35 +0530
 Subject: [PATCH 96/99] NVIDIA: SAUCE: pinctrl: mt8901: add virtual GPIOs for

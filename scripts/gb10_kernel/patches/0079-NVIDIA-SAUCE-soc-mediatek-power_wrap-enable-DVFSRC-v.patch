@@ -1,4 +1,4 @@
-From ba1443dc0441c78d85cb15e5a490bd71fe3cf85e Mon Sep 17 00:00:00 2001
+From e4052b6aa9289d10338385de89325613fd172c71 Mon Sep 17 00:00:00 2001
 From: "mayuresh.wani" <mayuresh.wani@mediatek.com>
 Date: Thu, 3 Sep 2026 22:49:32 -0700
 Subject: [PATCH 79/99] NVIDIA: SAUCE: soc: mediatek: power_wrap: enable DVFSRC
