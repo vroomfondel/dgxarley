@@ -24,7 +24,7 @@
 6. Bump the `STABLE_TAG` default in `../stack.sh` and the base in `../STACK_NOTES.md`, then commit `../patches/`, `../rr-cache/` and, if changed, `../series.txt`.
 7. `upload`: it replaces every file of the OBS package with the staged ones (the `.orig.tar.xz` of the old version is removed) and commits with `osc`, which it looks for next to the Python interpreter first.
 
-Hosts pick the new kernel up through the metapackage `linux-gb10`, which depends on the exact image and headers version. The `dgx_prepare` role installs it with `dgx_gb10_kernel_package_state: present`, which does not upgrade an installed `linux-gb10`; use `latest` or `apt install linux-gb10`. The new kernel is a new kernel release, so DKMS builds the NVIDIA modules for it at install time and the host boots it at the next reboot.
+Hosts pick the new kernel up through the metapackage `linux-gb10`, which depends on the exact image and headers version. The `dgx_prepare` role installs it with `dgx_gb10_kernel_package_state: latest`, so every run of the `gb10_kernel` tasks upgrades an installed `linux-gb10`; `present` installs once and leaves upgrades to `apt install linux-gb10`. The new kernel is a new kernel release, so DKMS builds the NVIDIA modules for it at install time and the host boots it at the next reboot.
 
 ## OBS project
 

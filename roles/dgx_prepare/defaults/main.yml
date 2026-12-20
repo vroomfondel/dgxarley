@@ -142,7 +142,7 @@ dgx_gb10_kernel_enabled: false
 dgx_gb10_kernel_repo_url: "https://download.opensuse.org/repositories/home:/vroomfondel:/gb10/xUbuntu_{{ ansible_facts['distribution_version'] }}/"
 dgx_gb10_kernel_package: linux-gb10
 # `latest` follows new builds in the repository on every run; the new kernel only boots after a reboot.
-dgx_gb10_kernel_package_state: present
+dgx_gb10_kernel_package_state: latest  # or `present`: install once, never upgrade
 dgx_gb10_nvidia_dkms_enabled: true
 # Empty = branch of the installed `nvidia-kernel-common-<branch>`; the DKMS modules must match the userspace driver.
 dgx_gb10_nvidia_dkms_branch: ""
