@@ -53,6 +53,32 @@
         content: |
           BUILD_EXCLUSIVE_KERNEL="{{ dgx_gb10_nvidia_dkms_kernel_regex }}"
 
+    # nvidia-dkms registers its build as arm64, the DKMS kernel hook looks for aarch64 and aborts on the installed modules.
+    - name: Drop DKMS builds registered under the dpkg architecture name before the DKMS kernel hook
+      ansible.builtin.copy:
+        dest: /etc/kernel/postinst.d/00-dkms-arch-alias
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          kver="$1"
+          alias_arch="$(dpkg --print-architecture)"
+          [ -n "$kver" ] && [ "$alias_arch" != "$(uname -m)" ] || exit 0
+          command -v dkms >/dev/null || exit 0
+          for dir in /var/lib/dkms/*/*/"$kver"/"$alias_arch"; do
+              [ -d "$dir" ] || continue
+              version="${dir%/*/*}"
+              module="${version%/*}"
+              dkms unbuild "${module##*/}/${version##*/}" -k "$kver" -a "$alias_arch" || true
+          done
+          exit 0
+      when: dgx_gb10_nvidia_dkms_enabled | bool
+
+    - name: Remove the DKMS architecture alias hook
+      ansible.builtin.file:
+        path: /etc/kernel/postinst.d/00-dkms-arch-alias
+        state: absent
+      when: not (dgx_gb10_nvidia_dkms_enabled | bool)
+
     - name: Install the GB10 kernel packages
       ansible.builtin.apt:
         name: "{{ dgx_gb10_kernel_package }}"
