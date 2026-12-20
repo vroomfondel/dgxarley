@@ -52,6 +52,7 @@ define binary
 	$(Q)dh_testdir $(DH_OPTIONS)
 	$(Q)dh_testroot $(DH_OPTIONS)
 	$(Q)dh_prep $(DH_OPTIONS)
+	$(if $(filter binary-image,$@),$(Q)cd arch/$(ARCH)/boot/dts && find . -type d -printf '$(CURDIR)/debian/$(package)/usr/lib/linux-image-$(KERNELRELEASE)/%P\n' | xargs mkdir -p)
 	$(Q)+$(MAKE) $(make-opts) run-command KBUILD_RUN_COMMAND='+$$(srctree)/scripts/package/builddeb $(package)'
 	$(if $(filter binary-headers,$@),$(Q)cp .config debian/$(package)/usr/src/$(package)/.config)
 	$(if $(filter binary-image,$@),$(Q)sed -i 's|^hookdirs=$$|depmod -a $(KERNELRELEASE)\nhookdirs=|' debian/$(package)/DEBIAN/postinst)
