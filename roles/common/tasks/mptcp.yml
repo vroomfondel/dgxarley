@@ -5,7 +5,9 @@
 # use-after-free in the IPv4 TCP handshake; the demonstrated exploit needs an
 # MPTCP listener, the second path needs net.ipv4.tcp_migrate_req=1). Go >= 1.24
 # opens listeners as MPTCP by default and falls back to TCP when enabled=0.
-# Not a substitute for the kernel fix, only shrinks the attack surface.
+# Not a substitute for the kernel fix, only shrinks the attack surface: the bug
+# can also be triggered over a plain TCP connection without MPTCP, against that
+# only iptables_drop_tcp_ip_options helps.
 
 - name: check which mptcp-related sysctls this kernel has
   ansible.builtin.stat:
