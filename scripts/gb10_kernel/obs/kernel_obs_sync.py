@@ -344,7 +344,7 @@ def cmd_verify(a: argparse.Namespace) -> None:
         say("orig tarball == kernel.org sha256: yes")
 
     tree = vdir / f"{SRC_NAME}-{ver}"
-    say("dpkg-source -x (applies the 99 patches)")
+    say("dpkg-source -x (applies the patches)")
     dpkg_extract(dsc, tree)
     gdir = vdir / "git-head"
     gdir.mkdir(parents=True)
