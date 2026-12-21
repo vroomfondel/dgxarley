@@ -3,8 +3,8 @@
 Base: upstream `v7.4`. Source of the patches: Canonical `linux-nvidia` git, tag
 `Ubuntu-nvidia-7.3-7.3.0-1003.3_26.04.1` (849 commits on top of `v7.3`), plus one commit from
 `Ubuntu-nvidia-7.0-7.0.0-1027.28_24.04.1`. The stacks on `v7.3.9`, `v7.3.10` and `v7.4`
-have each been built, booted and used for single-node GPU inference on one DGX Spark; `v7.3.10` also
-runs a four-node TP group over RoCE.
+have each been built, booted and used for single-node GPU inference on one DGX Spark; `v7.3.10` and
+`v7.4` also run a four-node TP group over RoCE.
 Compile success says nothing about boot or function.
 
 ## Files
