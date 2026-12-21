@@ -1,7 +1,7 @@
-From 3d06e8d4a7b2995b6f68aaf73ab9871d60e2a855 Mon Sep 17 00:00:00 2001
+From 579d0c9f657be5b413b304df397d08783339d1b2 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Mon, 28 Apr 2025 15:45:04 +0000
-Subject: [PATCH 03/99] NVIDIA: SAUCE: r8127: Remove Realtek r8127 non required
+Subject: [PATCH 03/98] NVIDIA: SAUCE: r8127: Remove Realtek r8127 non required
  files
 
 BugLink: https://bugs.launchpad.net/bugs/2109730

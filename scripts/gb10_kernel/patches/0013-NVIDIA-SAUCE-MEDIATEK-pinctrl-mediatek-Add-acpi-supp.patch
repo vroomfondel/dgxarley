@@ -1,7 +1,7 @@
-From a4dd36598c2148a2537b3b553544d0f86ac8c39d Mon Sep 17 00:00:00 2001
+From 7698086b8a37ade0e029c53d2b0c53174c7ecb48 Mon Sep 17 00:00:00 2001
 From: Jonas Chen <yung-chi.chen@mediatek.com>
 Date: Tue, 22 Apr 2025 09:18:17 +0800
-Subject: [PATCH 13/99] NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add acpi
+Subject: [PATCH 13/98] NVIDIA: SAUCE: MEDIATEK: pinctrl: mediatek: Add acpi
  support
 
 BugLink: https://bugs.launchpad.net/bugs/2117784
@@ -36,7 +36,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 29 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
-index bf9d20b59213..b4b6f9a27b96 100644
+index ca8782f9358a..303c6627a296 100644
 --- a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 +++ b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
 @@ -1,6 +1,6 @@
@@ -61,7 +61,7 @@ index bf9d20b59213..b4b6f9a27b96 100644
 +	if (is_of_node(fwnode) && !of_property_read_bool(np, "interrupt-controller"))
  		return -ENODEV;
  
- 	hw->eint = devm_kzalloc(hw->dev, sizeof(*hw->eint), GFP_KERNEL);
+ 	hw->eint = devm_kzalloc_obj(hw->dev, *hw->eint);
  	if (!hw->eint)
  		return -ENOMEM;
  
@@ -80,7 +80,7 @@ index bf9d20b59213..b4b6f9a27b96 100644
  	if (count_reg_names < 0)
  		return -EINVAL;
  
-@@ -397,14 +409,18 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
+@@ -398,14 +410,18 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
  	}
  
  	for (i = hw->soc->nbase_names, j = 0; i < count_reg_names; i++, j++) {
@@ -102,18 +102,18 @@ index bf9d20b59213..b4b6f9a27b96 100644
  		ret = -EINVAL;
  		goto err_free_eint;
 diff --git a/drivers/pinctrl/mediatek/pinctrl-paris.c b/drivers/pinctrl/mediatek/pinctrl-paris.c
-index 572a044a8dd2..517801d4f9e9 100644
+index ce6f3bdcc197..196c2809978c 100644
 --- a/drivers/pinctrl/mediatek/pinctrl-paris.c
 +++ b/drivers/pinctrl/mediatek/pinctrl-paris.c
-@@ -1010,6 +1010,7 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
+@@ -1009,6 +1009,7 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
  	struct device *dev = &pdev->dev;
  	struct pinctrl_pin_desc *pins;
  	struct mtk_pinctrl *hw;
 +	struct fwnode_handle *fwnode = dev_fwnode(&pdev->dev);
  	int err, i;
  
- 	hw = devm_kzalloc(&pdev->dev, sizeof(*hw), GFP_KERNEL);
-@@ -1034,16 +1035,20 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
+ 	hw = devm_kzalloc_obj(&pdev->dev, *hw);
+@@ -1033,16 +1034,20 @@ int mtk_paris_pinctrl_probe(struct platform_device *pdev)
  		return -ENOMEM;
  
  	for (i = 0; i < hw->soc->nbase_names; i++) {

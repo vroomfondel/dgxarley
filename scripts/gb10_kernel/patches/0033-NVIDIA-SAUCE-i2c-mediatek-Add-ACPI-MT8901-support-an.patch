@@ -1,7 +1,7 @@
-From ea519bf0f105e28f334e152e0bca380dad4fba84 Mon Sep 17 00:00:00 2001
+From 89eac23d3e515cbec17d15397ada542e53472c4c Mon Sep 17 00:00:00 2001
 From: Housong Zhang <housong.zhang@mediatek.com>
 Date: Mon, 27 Jul 2026 11:33:03 +0530
-Subject: [PATCH 33/99] NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support
+Subject: [PATCH 33/98] NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support
  and firmware-managed clocks
 
 BugLink: https://bugs.launchpad.net/bugs/2163407
@@ -55,7 +55,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 85 insertions(+), 15 deletions(-)
 
 diff --git a/drivers/i2c/busses/i2c-mt65xx.c b/drivers/i2c/busses/i2c-mt65xx.c
-index 307925fb78e3..ac6df7b999f9 100644
+index 516a80ed96a5..2a79c06ff4dd 100644
 --- a/drivers/i2c/busses/i2c-mt65xx.c
 +++ b/drivers/i2c/busses/i2c-mt65xx.c
 @@ -4,6 +4,7 @@
@@ -169,7 +169,7 @@ index 307925fb78e3..ac6df7b999f9 100644
  	int i, irq, speed_clk;
 +	unsigned int parent_rate;
  
- 	i2c = devm_kzalloc(&pdev->dev, sizeof(*i2c), GFP_KERNEL);
+ 	i2c = devm_kzalloc_obj(&pdev->dev, *i2c);
  	if (!i2c)
 @@ -1406,10 +1451,12 @@ static int mtk_i2c_probe(struct platform_device *pdev)
  

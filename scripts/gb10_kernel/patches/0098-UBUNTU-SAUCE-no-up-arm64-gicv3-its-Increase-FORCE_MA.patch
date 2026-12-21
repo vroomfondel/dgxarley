@@ -1,0 +1,41 @@
+From 0f7cc789d3ed0a26dcb9b6a92a66e5158c002883 Mon Sep 17 00:00:00 2001
+From: Radha Mohan Chintakuntla <rchintakuntla@cavium.com>
+Date: Wed, 20 Aug 2014 15:10:58 -0700
+Subject: [PATCH 98/98] UBUNTU: SAUCE: (no-up) arm64: gicv3: its: Increase
+ FORCE_MAX_ZONEORDER for Cavium ThunderX
+
+BugLink: http://bugs.launchpad.net/bugs/1558828
+
+In case of ARCH_THUNDER, there is a need to allocate the GICv3 ITS table
+which is bigger than the allowed max order. So we are forcing it only in
+case of 4KB page size.
+
+Signed-off-by: Radha Mohan Chintakuntla <rchintakuntla@cavium.com>
+Signed-off-by: Robert Richter <rrichter@cavium.com>
+[ dannf: Depend on ARM64_4K_PAGES instead of !ARM64_64K_PAGES now that
+  16K pages are available ]
+Signed-off-by: dann frazier <dann.frazier@canonical.com>
+Signed-off-by: Tim Gardner <tim.gardner@canonical.com>
+[ arighi: context adjustment for 6.4-rc1 ]
+Signed-off-by: Andrea Righi <andrea.righi@canonical.com>
+(cherry picked from commit 1573db8b475120a26d95b724f51526baf95116ea)
+---
+ arch/arm64/Kconfig | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
+index dc4292f29a7f..18c239d62c99 100644
+--- a/arch/arm64/Kconfig
++++ b/arch/arm64/Kconfig
+@@ -1829,7 +1829,7 @@ config XEN
+ # 64K |       29          |      16      |       13             |         13              |
+ config ARCH_FORCE_MAX_ORDER
+ 	int
+-	default "13" if ARM64_64K_PAGES
++	default "13" if ARM64_64K_PAGES || (ARCH_THUNDER && ARM64_4K_PAGES)
+ 	default "11" if ARM64_16K_PAGES
+ 	default "10"
+ 	help
+-- 
+2.43.0
+

@@ -1,7 +1,7 @@
-From 49597b7bfe8fb9b3a6a6ad808b8596f4dd24b19a Mon Sep 17 00:00:00 2001
+From a48953a3e75ff826d01c1ed98129e514ddfe77ca Mon Sep 17 00:00:00 2001
 From: Nirmoy Das <nirmoyd@nvidia.com>
 Date: Thu, 20 Nov 2025 08:10:15 -0800
-Subject: [PATCH 22/99] NVIDIA: SAUCE: iommu/arm-smmu-v3: Add two more DGX
+Subject: [PATCH 22/98] NVIDIA: SAUCE: iommu/arm-smmu-v3: Add two more DGX
  Spark iGPU IDs for existing iommu quirk
 
 BugLink: https://bugs.launchpad.net/bugs/2132033
@@ -27,10 +27,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-index 0f2b4d35c50e..5c17f85c7689 100644
+index 2683d25c51ee..8acee62aa24b 100644
 --- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
 +++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-@@ -4434,7 +4434,9 @@ static int arm_smmu_def_domain_type(struct device *dev)
+@@ -4578,7 +4578,9 @@ static int arm_smmu_def_domain_type(struct device *dev)
  		if (IS_HISI_PTT_DEVICE(pdev))
  			return IOMMU_DOMAIN_IDENTITY;
  

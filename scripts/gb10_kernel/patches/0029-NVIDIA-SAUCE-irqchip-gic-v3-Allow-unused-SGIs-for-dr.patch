@@ -1,7 +1,7 @@
-From 098d8c14b54fa3cd750d594efe15866000a2037a Mon Sep 17 00:00:00 2001
+From d6cecbf6da697ca90f0f9c078023c4742cb68f68 Mon Sep 17 00:00:00 2001
 From: Shanker Donthineni <sdonthineni@nvidia.com>
 Date: Mon, 12 Aug 2024 22:39:25 -0500
-Subject: [PATCH 29/99] NVIDIA: SAUCE: irqchip/gic-v3: Allow unused SGIs for
+Subject: [PATCH 29/98] NVIDIA: SAUCE: irqchip/gic-v3: Allow unused SGIs for
  drivers/modules
 
 BugLink: https://bugs.launchpad.net/bugs/2114230
@@ -60,10 +60,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/irqchip/irq-gic-v3.c b/drivers/irqchip/irq-gic-v3.c
-index 187bd149f68c..41caa7b47509 100644
+index 94873646d46f..3e3a3fee3691 100644
 --- a/drivers/irqchip/irq-gic-v3.c
 +++ b/drivers/irqchip/irq-gic-v3.c
-@@ -1639,7 +1639,13 @@ static int gic_irq_domain_translate(struct irq_domain *d,
+@@ -1641,7 +1641,13 @@ static int gic_irq_domain_translate(struct irq_domain *d,
  		if(fwspec->param_count != 2)
  			return -EINVAL;
  

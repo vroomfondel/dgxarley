@@ -1,7 +1,7 @@
-From 98b8105f5469557c60b349e41853dc2fba7e326d Mon Sep 17 00:00:00 2001
+From 5370ce5f462c76d47a70a0de8bd3c33576e979b5 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 06:19:42 +0000
-Subject: [PATCH 06/99] NVIDIA: SAUCE: Add support for custom ARM FFH offset
+Subject: [PATCH 06/98] NVIDIA: SAUCE: Add support for custom ARM FFH offset
  handler
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -114,10 +114,10 @@ index 04380bab193d..8bce1070d371 100644
 +}
 +EXPORT_SYMBOL_GPL(acpi_arm64_ffh_update_custom_offset_handler);
 diff --git a/include/linux/acpi.h b/include/linux/acpi.h
-index f7e3efd328f7..08cfbedecfef 100644
+index 9d3f039ebd94..e0d165cdd0f0 100644
 --- a/include/linux/acpi.h
 +++ b/include/linux/acpi.h
-@@ -1655,10 +1655,26 @@ extern int acpi_ffh_address_space_arch_setup(void *handler_ctxt,
+@@ -1651,10 +1651,26 @@ extern int acpi_ffh_address_space_arch_setup(void *handler_ctxt,
  					     void **region_ctxt);
  extern int acpi_ffh_address_space_arch_handler(acpi_integer *value,
  					       void *region_context);

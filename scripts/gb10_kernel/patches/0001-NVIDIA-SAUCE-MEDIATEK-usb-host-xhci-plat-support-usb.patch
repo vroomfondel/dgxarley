@@ -1,7 +1,7 @@
-From be4226ea399869841c6cb9dc03415a4274623e0a Mon Sep 17 00:00:00 2001
+From 169acb1ecc91550e27c95c5100f61dba74d62b9b Mon Sep 17 00:00:00 2001
 From: Us Chien <us.chien@mediatek.com>
 Date: Sat, 12 Apr 2025 15:25:35 +0800
-Subject: [PATCH 01/99] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-plat: support
+Subject: [PATCH 01/98] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-plat: support
  usb3 bulks stream low power
 
 BugLink: https://bugs.launchpad.net/bugs/2107509
@@ -52,7 +52,7 @@ index 6fd595f81a30..cc415c411d5d 100644
  					 &xhci->imod_interval);
  		device_property_read_u16(tmpdev, "num-hc-interrupters",
 diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
-index e1d13f800c3c..085fd9291644 100644
+index 7f0d34c465f8..ea1d805b0936 100644
 --- a/drivers/usb/host/xhci.c
 +++ b/drivers/usb/host/xhci.c
 @@ -3696,6 +3696,11 @@ static int xhci_alloc_streams(struct usb_hcd *hcd, struct usb_device *udev,
@@ -68,10 +68,10 @@ index e1d13f800c3c..085fd9291644 100644
  	for (i = 0; i < num_eps; i++) {
  		ep_index = xhci_get_endpoint_index(&eps[i]->desc);
 diff --git a/drivers/usb/host/xhci.h b/drivers/usb/host/xhci.h
-index 52d86e02ce9b..53b97d62b419 100644
+index 6201b6b24252..7e165c920ed4 100644
 --- a/drivers/usb/host/xhci.h
 +++ b/drivers/usb/host/xhci.h
-@@ -1647,6 +1647,7 @@ struct xhci_hcd {
+@@ -1652,6 +1652,7 @@ struct xhci_hcd {
  #define XHCI_CDNS_SCTX_QUIRK	BIT_ULL(48)
  #define XHCI_ETRON_HOST	BIT_ULL(49)
  #define XHCI_LIMIT_ENDPOINT_INTERVAL_9 BIT_ULL(50)

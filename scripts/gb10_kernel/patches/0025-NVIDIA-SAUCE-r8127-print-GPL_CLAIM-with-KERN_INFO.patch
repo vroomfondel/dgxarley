@@ -1,7 +1,7 @@
-From bfc12d9b4b6c6d917bdea3753a94b4c0009f6a80 Mon Sep 17 00:00:00 2001
+From feba18c3110b4cb2764229273d9a0998e662bb51 Mon Sep 17 00:00:00 2001
 From: Muteeb Akram <mdoctor@nvidia.com>
 Date: Tue, 6 Jan 2026 01:58:48 +0000
-Subject: [PATCH 25/99] NVIDIA: SAUCE: r8127: print GPL_CLAIM with KERN_INFO
+Subject: [PATCH 25/98] NVIDIA: SAUCE: r8127: print GPL_CLAIM with KERN_INFO
 
 BugLink: https://bugs.launchpad.net/bugs/2137588
 

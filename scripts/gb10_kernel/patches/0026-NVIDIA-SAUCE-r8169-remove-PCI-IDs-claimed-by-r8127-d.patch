@@ -1,7 +1,7 @@
-From 4f7a0803a580b0d1da9fdeef2cff3f73b1bcb893 Mon Sep 17 00:00:00 2001
+From 5a525806b437d1293b33f47196d97746be722579 Mon Sep 17 00:00:00 2001
 From: Jamie Nguyen <jamien@nvidia.com>
 Date: Fri, 13 Mar 2026 09:55:03 -0700
-Subject: [PATCH 26/99] NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127
+Subject: [PATCH 26/98] NVIDIA: SAUCE: r8169: remove PCI IDs claimed by r8127
  driver
 
 BugLink: https://bugs.launchpad.net/bugs/2144345
@@ -22,10 +22,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 2 deletions(-)
 
 diff --git a/drivers/net/ethernet/realtek/r8169_main.c b/drivers/net/ethernet/realtek/r8169_main.c
-index 5f3b546fe36c..c0306070f891 100644
+index 1da64c6e39e2..64d6514ab99e 100644
 --- a/drivers/net/ethernet/realtek/r8169_main.c
 +++ b/drivers/net/ethernet/realtek/r8169_main.c
-@@ -244,10 +244,8 @@ static const struct pci_device_id rtl8169_pci_tbl[] = {
+@@ -281,10 +281,8 @@ static const struct pci_device_id rtl8169_pci_tbl[] = {
  	{ PCI_DEVICE_SUB(0x0001, 0x8168, PCI_ANY_ID, 0x2410) },
  	{ PCI_VDEVICE(REALTEK,	0x8125) },
  	{ PCI_VDEVICE(REALTEK,	0x8126) },

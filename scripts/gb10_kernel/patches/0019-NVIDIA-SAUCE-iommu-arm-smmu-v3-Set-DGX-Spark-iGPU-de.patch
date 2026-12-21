@@ -1,7 +1,7 @@
-From 111334d6c193b0b25345b1783660fab1cbc6f047 Mon Sep 17 00:00:00 2001
+From 465813af9cff2e49b3c1b832db5215e041246907 Mon Sep 17 00:00:00 2001
 From: Nirmoy Das <nirmoyd@nvidia.com>
 Date: Wed, 10 Sep 2025 08:23:52 -0700
-Subject: [PATCH 19/99] NVIDIA: SAUCE: iommu/arm-smmu-v3: Set DGX Spark iGPU
+Subject: [PATCH 19/98] NVIDIA: SAUCE: iommu/arm-smmu-v3: Set DGX Spark iGPU
  default domain type to DMA
 
 BugLink: https://bugs.launchpad.net/bugs/2129776
@@ -27,10 +27,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 3 insertions(+)
 
 diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-index 68f1f6e8ba7e..0f2b4d35c50e 100644
+index 100b34f07032..2683d25c51ee 100644
 --- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
 +++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-@@ -4433,6 +4433,9 @@ static int arm_smmu_def_domain_type(struct device *dev)
+@@ -4577,6 +4577,9 @@ static int arm_smmu_def_domain_type(struct device *dev)
  
  		if (IS_HISI_PTT_DEVICE(pdev))
  			return IOMMU_DOMAIN_IDENTITY;

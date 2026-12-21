@@ -1,7 +1,7 @@
-From fdaadcf1dbd0d25a5e9b16b2d7f1ffade964c2ca Mon Sep 17 00:00:00 2001
+From 51b318a074d34226536ccff9746bfe5ede3510ee Mon Sep 17 00:00:00 2001
 From: Sumit Gupta <sumitg@nvidia.com>
 Date: Sat, 25 Apr 2026 01:48:14 +0530
-Subject: [PATCH 28/99] NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot
+Subject: [PATCH 28/98] NVIDIA: SAUCE: cpufreq: CPPC: add autonomous mode boot
  parameter support
 
 BugLink: https://bugs.launchpad.net/bugs/2131705
@@ -48,10 +48,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  2 files changed, 97 insertions(+), 5 deletions(-)
 
 diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
-index 6a72d63f3781..a5dc55aab336 100644
+index 62868c746143..8f8f876e14df 100644
 --- a/Documentation/admin-guide/kernel-parameters.txt
 +++ b/Documentation/admin-guide/kernel-parameters.txt
-@@ -1021,6 +1021,19 @@ Kernel parameters
+@@ -1032,6 +1032,19 @@ Kernel parameters
  			policy to use. This governor must be registered in the
  			kernel before the cpufreq driver probes.
  
@@ -72,7 +72,7 @@ index 6a72d63f3781..a5dc55aab336 100644
  			[X86,EARLY] Delay for N microsec between assert and de-assert
  			of APIC INIT to start processors.  This delay occurs
 diff --git a/drivers/cpufreq/cppc_cpufreq.c b/drivers/cpufreq/cppc_cpufreq.c
-index fb0c27918e63..5743254b4ca5 100644
+index b2af24ae5008..40107bf60940 100644
 --- a/drivers/cpufreq/cppc_cpufreq.c
 +++ b/drivers/cpufreq/cppc_cpufreq.c
 @@ -29,6 +29,9 @@
@@ -85,7 +85,7 @@ index fb0c27918e63..5743254b4ca5 100644
  #ifdef CONFIG_ACPI_CPPC_CPUFREQ_FIE
  static enum {
  	FIE_UNSET = -1,
-@@ -684,6 +687,14 @@ static int cppc_cpufreq_cpu_init(struct cpufreq_policy *policy)
+@@ -679,6 +682,14 @@ static int cppc_cpufreq_cpu_init(struct cpufreq_policy *policy)
  	caps = &cpu_data->perf_caps;
  	policy->driver_data = cpu_data;
  
@@ -100,7 +100,7 @@ index fb0c27918e63..5743254b4ca5 100644
  	/*
  	 * Set min to lowest nonlinear perf to avoid any efficiency penalty (see
  	 * Section 8.4.7.1.1.5 of ACPI 6.1 spec)
-@@ -746,11 +757,71 @@ static int cppc_cpufreq_cpu_init(struct cpufreq_policy *policy)
+@@ -741,11 +752,71 @@ static int cppc_cpufreq_cpu_init(struct cpufreq_policy *policy)
  	policy->cur = cppc_perf_to_khz(caps, caps->highest_perf);
  	cpu_data->perf_ctrls.desired_perf =  caps->highest_perf;
  
@@ -177,7 +177,7 @@ index fb0c27918e63..5743254b4ca5 100644
  	}
  
  	cppc_cpufreq_cpu_fie_init(policy);
-@@ -1100,10 +1171,18 @@ static int __init cppc_cpufreq_init(void)
+@@ -1095,10 +1166,18 @@ static int __init cppc_cpufreq_init(void)
  
  static void __exit cppc_cpufreq_exit(void)
  {

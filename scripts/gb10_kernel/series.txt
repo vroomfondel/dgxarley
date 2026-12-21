@@ -32,7 +32,6 @@ da88f47b24ca20d87f1a43e871b02eae7b2cf823	r8127	NVIDIA: SAUCE: r8127: fix NAPI wa
 3df7b9fed49d84d71e639e7d25a60ba90572f764	mt8901-pinctrl	NVIDIA: SAUCE: gpiolib: acpi: route acpi_dev_gpio_irq_wake_get_by() debounce through the warn-only wrapper
 5b215d72f152026091d4878ce24bda7a51eafbd0	ffa-ec	NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM FF-A early before consumer enumeration
 6cd23e1a1a32ea9a3f7eb444a620f8979b064bf3	mtk-i2c-spi	NVIDIA: SAUCE: i2c: mediatek: Add ACPI/MT8901 support and firmware-managed clocks
-487ad0c86cca9fc0d6d5ec3d60c80040a9a8e635	sbsa-gwdt	watchdog: sbsa_gwdt: add early_enable module parameter
 b829d2a24c9b8dcc3d72986312a3a720c4e57216	sbsa-gwdt	NVIDIA: SAUCE: watchdog: sbsa_gwdt: stop the watchdog across the whole system-sleep transition
 66b06fb76d4de81bd76764c366415f2e37de27e4	hierarchical-lpi	NVIDIA: SAUCE: pmdomain: Store cached power-down state index as an unsigned int
 4e8ec7bcbd14a0884a0c151aa9c7c6a68642f0fa	hierarchical-lpi	NVIDIA: SAUCE: sched: idle: Treat wakeup no-constraint as unbounded

@@ -1,7 +1,7 @@
-From 03e41f573a29d43e4568d5676e9e450de06dac45 Mon Sep 17 00:00:00 2001
+From d5b69ca8c5d9212a3843c4f67f62386cd48c2831 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Tue, 22 Jul 2025 13:45:33 +0000
-Subject: [PATCH 15/99] NVIDIA: SAUCE: Fix FFH data response length
+Subject: [PATCH 15/98] NVIDIA: SAUCE: Fix FFH data response length
 
 BugLink: https://bugs.launchpad.net/bugs/2118357
 

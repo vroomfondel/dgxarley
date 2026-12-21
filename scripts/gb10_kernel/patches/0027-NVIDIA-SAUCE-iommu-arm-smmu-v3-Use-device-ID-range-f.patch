@@ -1,7 +1,7 @@
-From d5a6b41bbc832ff9288504c965fc9e945f7d1624 Mon Sep 17 00:00:00 2001
+From 54c524564867f41a521702a9c8cce659581f3347 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Mon, 27 Apr 2026 05:04:56 +0000
-Subject: [PATCH 27/99] NVIDIA: SAUCE: iommu/arm-smmu-v3: Use device ID range
+Subject: [PATCH 27/98] NVIDIA: SAUCE: iommu/arm-smmu-v3: Use device ID range
  for DGX Spark iGPU iommu quirk
 
 BugLink: https://bugs.launchpad.net/bugs/2150487
@@ -32,10 +32,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-index 5c17f85c7689..991e32ec7214 100644
+index 8acee62aa24b..c268d1f1bc36 100644
 --- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
 +++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
-@@ -4435,8 +4435,7 @@ static int arm_smmu_def_domain_type(struct device *dev)
+@@ -4579,8 +4579,7 @@ static int arm_smmu_def_domain_type(struct device *dev)
  			return IOMMU_DOMAIN_IDENTITY;
  
  		if (pdev->vendor == PCI_VENDOR_ID_NVIDIA &&

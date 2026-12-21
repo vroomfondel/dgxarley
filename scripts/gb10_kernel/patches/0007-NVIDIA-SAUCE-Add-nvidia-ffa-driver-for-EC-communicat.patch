@@ -1,7 +1,7 @@
-From 0d97f6899eaf5d8a127ff8b2417271405b5e43b6 Mon Sep 17 00:00:00 2001
+From 2d58816e658ec22d4b70d89b87ef2b7d950bdf2a Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 07:32:22 +0000
-Subject: [PATCH 07/99] NVIDIA: SAUCE: Add nvidia ffa driver for EC
+Subject: [PATCH 07/98] NVIDIA: SAUCE: Add nvidia ffa driver for EC
  communication
 
 BugLink: https://bugs.launchpad.net/bugs/2114230
@@ -44,10 +44,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  create mode 100644 drivers/platform/arm64/nvidia-ffa-ec.c
 
 diff --git a/drivers/platform/arm64/Kconfig b/drivers/platform/arm64/Kconfig
-index e32e01b2a9bd..690699b02ec9 100644
+index 3f879410b311..54686cfa4ebf 100644
 --- a/drivers/platform/arm64/Kconfig
 +++ b/drivers/platform/arm64/Kconfig
-@@ -103,4 +103,17 @@ config EC_QCOM_HAMOA
+@@ -142,4 +142,17 @@ config EC_QCOM_HAMOA
  
  	  This driver currently supports Hamoa/Purwa/Glymur reference devices.
  
@@ -66,12 +66,12 @@ index e32e01b2a9bd..690699b02ec9 100644
 +
  endif # ARM64_PLATFORM_DEVICES
 diff --git a/drivers/platform/arm64/Makefile b/drivers/platform/arm64/Makefile
-index 7681be4a46e9..265d356a9e61 100644
+index 3bc3d4669c27..e29d9bdad7e2 100644
 --- a/drivers/platform/arm64/Makefile
 +++ b/drivers/platform/arm64/Makefile
-@@ -10,3 +10,4 @@ obj-$(CONFIG_EC_HUAWEI_GAOKUN)	+= huawei-gaokun-ec.o
- obj-$(CONFIG_EC_LENOVO_YOGA_C630) += lenovo-yoga-c630.o
+@@ -12,3 +12,4 @@ obj-$(CONFIG_EC_LENOVO_YOGA_C630) += lenovo-yoga-c630.o
  obj-$(CONFIG_EC_LENOVO_THINKPAD_T14S) += lenovo-thinkpad-t14s.o
+ obj-$(CONFIG_EC_LENOVO_YOGA_SLIM7X_GEN11) += lenovo-yoga-slim7x-gen11-ec.o
  obj-$(CONFIG_EC_QCOM_HAMOA) += qcom-hamoa-ec.o
 +obj-$(CONFIG_NVIDIA_FFA_EC) += nvidia-ffa-ec.o
 diff --git a/drivers/platform/arm64/nvidia-ffa-ec.c b/drivers/platform/arm64/nvidia-ffa-ec.c

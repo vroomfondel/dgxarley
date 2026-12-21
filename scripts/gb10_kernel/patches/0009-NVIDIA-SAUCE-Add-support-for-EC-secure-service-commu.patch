@@ -1,7 +1,7 @@
-From a4247508bbd2aac902172d230cf7126f8b5fc1b7 Mon Sep 17 00:00:00 2001
+From b4ed10344102e095ea0ecc6a717fa28333025663 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 09:06:47 +0000
-Subject: [PATCH 09/99] NVIDIA: SAUCE: Add support for EC secure service
+Subject: [PATCH 09/98] NVIDIA: SAUCE: Add support for EC secure service
  communication
 
 BugLink: https://bugs.launchpad.net/bugs/2114230

@@ -1,7 +1,7 @@
-From 8b354b38a1bf1244627bc1c29cc3a7a9a12cc49b Mon Sep 17 00:00:00 2001
+From 07baa5f75d7d661c6cd221ab9a3a05172e514a34 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 7 May 2025 09:22:14 +0000
-Subject: [PATCH 10/99] NVIDIA: SAUCE: Rescan acpi devices that uses secure EC
+Subject: [PATCH 10/98] NVIDIA: SAUCE: Rescan acpi devices that uses secure EC
  communication
 
 BugLink: https://bugs.launchpad.net/bugs/2114230

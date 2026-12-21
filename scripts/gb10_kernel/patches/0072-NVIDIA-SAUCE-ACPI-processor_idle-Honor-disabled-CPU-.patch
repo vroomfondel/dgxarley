@@ -1,0 +1,101 @@
+From 383015cfcac37e76231d478c304eea1903c8c3bd Mon Sep 17 00:00:00 2001
+From: Bharat Dintakurti <bdintakurti@nvidia.com>
+Date: Thu, 17 Sep 2026 19:07:25 +0000
+Subject: [PATCH 72/98] NVIDIA: SAUCE: ACPI: processor_idle: Honor disabled
+ CPU-domain states
+
+BugLink: https://bugs.launchpad.net/bugs/2167301
+
+Hierarchical LPI entry falls back to the cpuidle state selected by the CPU
+governor when genpd does not select a composite domain state.  If the only
+state in the CPU's leaf domain has been disabled, that fallback would still
+enter the same physical LPI state and defeat the genpd control.
+
+Detect that case and enter the direct WFI state at cpuidle index 0 instead.
+Keep the existing fallback for a shared-domain rejection, because the local
+CPU state remains valid in that case, and report the state which was
+actually entered to cpuidle.
+
+The selected nonzero FFH state delegates RCU-idle bookkeeping to its entry
+callback.  Preserve that protocol around the substituted WFI so cpuidle
+core's decision based on the original state remains valid.
+
+Signed-off-by: Bharat Dintakurti <bdintakurti@nvidia.com>
+Co-developed-by: Ishan Shah <ishah@nvidia.com>
+Signed-off-by: Ishan Shah <ishah@nvidia.com>
+Assisted-by: OpenAI-Codex:gpt-5.6
+Acked-by: Jamie Nguyen <jamien@nvidia.com>
+Acked-by: Carol L Soto <csoto@nvidia.com>
+Signed-off-by: Brad Figg <bfigg@nvidia.com>
+(cherry picked from commit 67613356648dc5cd2ff35df0df1afe99ae45e40c resolute:linux-nvidia-bos)
+Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
+(cherry picked from commit 8e190bf6f6445333d9eeb76da77872493a71d299)
+---
+ drivers/acpi/processor_idle.c | 28 ++++++++++++++++++++++++++--
+ 1 file changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/acpi/processor_idle.c b/drivers/acpi/processor_idle.c
+index 23a5f625ab41..02cfa1583453 100644
+--- a/drivers/acpi/processor_idle.c
++++ b/drivers/acpi/processor_idle.c
+@@ -2299,6 +2299,18 @@ acpi_idle_lpi_enter_leaf(struct cpuidle_device *dev,
+ 	return ret < 0 ? ret : index;
+ }
+ 
++static bool acpi_lpi_leaf_domain_disabled(struct acpi_idle_data *data)
++{
++	struct generic_pm_domain *genpd;
++
++	if (!data->base_map_entry)
++		return false;
++
++	genpd = data->base_map_entry->genpd;
++	return genpd->state_count == 1 &&
++	       READ_ONCE(genpd->states[0].disable);
++}
++
+ static int __cpuidle
+ __acpi_idle_lpi_enter_domain(struct cpuidle_device *dev,
+ 			     struct cpuidle_driver *drv, int index,
+@@ -2308,6 +2320,8 @@ __acpi_idle_lpi_enter_domain(struct cpuidle_device *dev,
+ 	struct acpi_processor *pr;
+ 	struct acpi_idle_data *data;
+ 	struct acpi_lpi_state lpi;
++	bool fallback_rcu_idle = false;
++	int entered_index = index;
+ 	int resume_ret;
+ 	int ret;
+ 
+@@ -2345,17 +2359,27 @@ __acpi_idle_lpi_enter_domain(struct cpuidle_device *dev,
+ 	domain_state = data->domain_state;
+ 	if (domain_state)
+ 		acpi_lpi_prepare_ffh_entry_state(&lpi, &domain_state->state);
+-	else
++	else if (acpi_lpi_leaf_domain_disabled(data)) {
++		lpi = pr->power.lpi_states[0];
++		fallback_rcu_idle =
++			drv->states[index].flags & CPUIDLE_FLAG_RCU_IDLE;
++		entered_index = 0;
++	} else {
+ 		lpi = pr->power.lpi_states[index];
++	}
+ 
+ 	if (lpi.entry_method != ACPI_CSTATE_FFH) {
+ 		ret = -EINVAL;
+ 	} else {
+ 		ret = acpi_processor_ffh_lpi_prepare_state(&lpi);
+ 		if (!ret) {
++			if (fallback_rcu_idle)
++				ct_cpuidle_enter();
+ 			ret = acpi_processor_ffh_lpi_enter(&lpi);
++			if (fallback_rcu_idle)
++				ct_cpuidle_exit();
+ 			if (ret >= 0)
+-				ret = index;
++				ret = entered_index;
+ 		}
+ 	}
+ 	if (ret < 0)
+-- 
+2.43.0
+

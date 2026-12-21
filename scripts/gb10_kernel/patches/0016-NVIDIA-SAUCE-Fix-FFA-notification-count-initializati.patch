@@ -1,7 +1,7 @@
-From e38da8fa9767ff71c63d2ad530517a6b61c16650 Mon Sep 17 00:00:00 2001
+From 6e79db76403dc0afeb1903da35b59b91c7b03483 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Mon, 15 Sep 2025 17:23:32 +0530
-Subject: [PATCH 16/99] NVIDIA: SAUCE: Fix FFA notification count
+Subject: [PATCH 16/98] NVIDIA: SAUCE: Fix FFA notification count
  initialization
 
 BugLink: https://bugs.launchpad.net/bugs/2123861

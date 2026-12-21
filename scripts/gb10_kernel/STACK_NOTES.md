@@ -1,10 +1,10 @@
 # GB10 patch stack on upstream stable
 
-Base: upstream `v7.3.10`. Source of the patches: Canonical `linux-nvidia` git, tag
+Base: upstream `v7.4`. Source of the patches: Canonical `linux-nvidia` git, tag
 `Ubuntu-nvidia-7.3-7.3.0-1003.3_26.04.1` (849 commits on top of `v7.3`), plus one commit from
 `Ubuntu-nvidia-7.0-7.0.0-1027.28_24.04.1`. The stacks on `v7.3.9` and `v7.3.10` have each been
 built, booted and used for single-node GPU inference on one DGX Spark; `v7.3.10` also runs a four-node
-TP group over RoCE.
+TP group over RoCE. The stack on `v7.4` has only been compiled and packaged.
 Compile success says nothing about boot or function.
 
 ## Files
@@ -20,12 +20,12 @@ Compile success says nothing about boot or function.
 | `config.gb10`        | arm64 `nvidia` flavour config exported from the Canonical annotations           |
 | `logs/`              | one log per stage, `config_dropped.txt`, `apply_skipped.txt`                    |
 
-Replay on a newer tag: `export STABLE_TAG=v7.3.11`, then `./stack.sh fetch`, `apply`, `export` and
-`config` (full procedure: `obs/README.md`, "Bump to a new v7.3.y"). On a new conflict the script
+Replay on a newer tag: `export STABLE_TAG=v7.4.1`, then `./stack.sh fetch`, `apply`, `export` and
+`config` (full procedure: `obs/README.md`, "Bump to a new upstream tag"). On a new conflict the script
 stops; resolve, `git add`, `git cherry-pick --continue`, then `./stack.sh resume`. Do not edit
 `stack.sh` while a stage is running.
 
-## Stack: 99 commits
+## Stack: 98 commits
 
 | Group              | Commits | Content                                                                                  | Why GB10 needs it                                                          |
 |--------------------|--------:|------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
@@ -37,17 +37,18 @@ stops; resolve, `git add`, `git cherry-pick --continue`, then `./stack.sh resume
 | `cx7-pcie-hotplug` |       1 | `mtk-pcie-hotplug` (ACPI `MTKP0001`)                                                     | module is loaded on the sparks, handles ConnectX-7 presence                |
 | `mtk-i2c-spi`      |       3 | i2c-mt65xx ACPI/MT8901, suspend; spi-mt65xx ACPI                                         | I2C/SPI controllers are ACPI devices under power_wrap                      |
 | `smmu-igpu`        |       4 | io-pgtable contiguous bit, DGX Spark iGPU default domain DMA, ID list, ID range          | iGPU IOMMU setup (`iommu.passthrough=0` on the cmdline)                    |
-| `sbsa-gwdt`        |       4 | `early_enable`, stop/park around system sleep for the MediaTek implementation            | firmware-armed MediaTek SBSA watchdog                                      |
+| `sbsa-gwdt`        |       3 | stop/park around system sleep for the MediaTek implementation                            | firmware-armed MediaTek SBSA watchdog                                      |
 | `cppc-autosel`     |       1 | `cppc_cpufreq.auto_sel_mode` boot parameter                                              | `/etc/modprobe.d/cppc_cpufreq.conf` sets `auto_sel_mode=1` on the sparks   |
 | `hierarchical-lpi` |      28 | ACPI `_LPI` hierarchy through genpd, pmdomain/cpuidle fixes                              | stock kernel logs "ACPI: hierarchical LPI coordination enabled" on a GB10  |
 | `page-order`       |       1 | `ARCH_FORCE_MAX_ORDER` default 13 with `ARCH_THUNDER` + 4K pages (from the 7.0 tree)     | stock 7.0.0-1027-nvidia runs order 13; Canonical dropped the patch in 7.3  |
 
 Provenance: 97 commits are vendor-only (NVIDIA/MediaTek SAUCE carried through the
-`linux-nvidia-6.11/6.14/6.17/-bos` trees, never merged upstream), 1 is an Ubuntu SAUCE (`page-order`),
-1 is an upstream commit from linux-next (`watchdog: sbsa_gwdt: add early_enable module parameter`,
-not in v7.3.10). Three of the SAUCE commits are backports of mailing-list postings (CPPC autonomous
-mode, sbsa_gwdt stop across sleep, GICv3 SGI). Nothing in the stack is already in `v7.3.10`; the only
-required commit that is (`firmware: arm_ffa: Compare notify_id ...`) is dropped by patch-id.
+`linux-nvidia-6.11/6.14/6.17/-bos` trees, never merged upstream), 1 is an Ubuntu SAUCE (`page-order`).
+Three of the SAUCE commits are backports of mailing-list postings (CPPC autonomous mode, sbsa_gwdt
+stop across sleep, GICv3 SGI). Nothing in the stack is already in `v7.4`: `watchdog: sbsa_gwdt: add
+early_enable module parameter` is upstream there as `1376a013a1df` and was removed from `series.txt`
+(its cherry-pick does not come out empty, it duplicates the `module_param`), and
+`firmware: arm_ffa: Compare notify_id ...` is dropped by patch-id.
 
 ## Dependencies pulled in
 
@@ -70,12 +71,22 @@ New conflicts while applying onto v7.3.10 (the two above replayed from `rr-cache
 | `drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c` | pinctrl: mediatek: add ACPI support   | `e21dfb788da1` checks the `of_iomap()` result for NULL | NVIDIA's `of_iomap()`/`ioremap()` selection with the stable NULL check                       | high       |
 | `drivers/watchdog/sbsa_gwdt.c`                     | stop the watchdog across system sleep | `b321d0765a90` programs WOR in `sbsa_gwdt_resume()`    | NVIDIA side, the resume callback is gone; `sbsa_gwdt_hw_start()` programs WOR on every start | medium     |
 
+New conflicts while applying onto v7.4 (none of the older resolutions replayed, the conflicting text changed):
+
+| File                           | Source commit                                     | Upstream side                                                                   | Resolution                                                                                  | Confidence |
+|--------------------------------|---------------------------------------------------|---------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|------------|
+| `drivers/watchdog/sbsa_gwdt.c` | stop the watchdog across system sleep             | `2c79eb9cc6b6` adds the `stringify.h` include and a WOR-restore resume callback | NVIDIA side, the suspend/resume callbacks are gone; the include is kept                     | medium     |
+| `drivers/watchdog/sbsa_gwdt.c` | park the watchdog around system sleep             | `7a5d1a8d0c3c` limits the WS0 race workaround to `SBSA_GWDT_REV_RACE_WA`        | upstream revision check, NVIDIA's early and late `sbsa_gwdt_get_version()` calls            | medium     |
+| `drivers/pmdomain/governor.c`  | treat unconstrained CPU wake latency as unlimited | `06a695cdefc7` adds system-wide resume latency constraints                      | both: NVIDIA's no-constraint sentinel conversion, then the upstream `min_dev_latency` clamp | medium     |
+| `drivers/spi/spi-mt65xx.c`     | enable ACPI and power management                  | `4dd10fbbeb9c` converts the allocation to `devm_kmalloc_objs()`                 | NVIDIA's `mtk_spi_init_pad_sel()` helper, allocation converted to `devm_kmalloc_objs()`     | high       |
+
 The commit that adds `mtk-pcie-hotplug` also edits `debian.nvidia/config/annotations`; `stack.sh`
 drops paths below `debian*/` from picked commits.
 
 ## Config
 
-`config.gb10` is the annotations export (identical to the reference build). `stack.sh config` sets
+`config.gb10` is the annotations export of the 7.3 tree (identical to the reference build); on `v7.4`
+`olddefconfig` fills in the new symbols with their defaults and no value of an existing option changes. `stack.sh config` sets
 `PAGE_BLOCK_MAX_ORDER=13`, empties the Canonical key options, sets `LOCALVERSION=-gb10` and fails if
 `ARCH_FORCE_MAX_ORDER` or `PAGE_BLOCK_MAX_ORDER` is not 13.
 
@@ -83,13 +94,13 @@ Options of the NVIDIA config that are off in the stack build:
 
 - Left out on purpose: `SND_SOC_MT8901*`, `SND_SOC_SOF_MT8901`, `SND_SOC_MTK_SDCA`, `SOUNDWIRE_MTK*`
   (audio), `NVGRACE_EGM`, `VFIO_CXL`, `CXL_RESET`, `RESCTRL_IOMMU`, `ARM_SMMU_V3_KEXEC`, `ARM_LFA`,
-  `ARM_SMCCC_CACHE`, `ARM64_WORKAROUND_NC_TO_NGNRE`, `PREFERRED_CPU`, `STEAL_GOVERNOR` (datacenter
-  platforms), `UBUNTU_HOST`, `VERSION_SIGNATURE`, `LOCK_DOWN_IN_SECURE_BOOT`,
-  `SECURITY_PERF_EVENTS_RESTRICT`, `ANDROID_BINDER*` as module, `EC_LENOVO_YOGA_SLIM7X`,
-  `PHY_QCOM_MIPI_CSI2` (generic Ubuntu SAUCE).
+  `ARM_SMCCC_CACHE`, `ARM64_WORKAROUND_NC_TO_NGNRE` (datacenter platforms), `UBUNTU_HOST`,
+  `VERSION_SIGNATURE`, `LOCK_DOWN_IN_SECURE_BOOT`, `SECURITY_PERF_EVENTS_RESTRICT`, `ANDROID_BINDER*`
+  as module, `EC_LENOVO_YOGA_SLIM7X` (generic Ubuntu SAUCE). `PREFERRED_CPU`, `STEAL_GOVERNOR` and
+  `PHY_QCOM_MIPI_CSI2` are in mainline since `v7.4` and are on there.
 - Toolchain of the build host, not the tree: `RUST*`, `CC_HAS_*`, `ARM64_LSUI`, `AS_HAS_LSUI`,
   `OPENSSL_SUPPORTS_ML_DSA`, `TOOLS_SUPPORT_RELR` (the reference build loses the same ones).
-- Not in mainline 7.3.10 for other reasons: `AMCC_QT2025_PHY`, `DRM_TYR`, `CPUFREQ_DT_RUST` (Rust),
+- Not in mainline for other reasons: `AMCC_QT2025_PHY`, `DRM_TYR`, `CPUFREQ_DT_RUST` (Rust),
   `INTEL_SSEI`, `PHY_GOOGLE_USB`, `SATA_INIC162X`.
 
 No vendor option of the required groups was dropped.
@@ -120,32 +131,31 @@ series there is untested. Once the base contains the upstream series, drop `cppc
 
 ## What to check when upstream moves
 
-New `v7.3.y` (mechanics: `obs/README.md`, "Bump to a new v7.3.y"):
+New stable release (mechanics: `obs/README.md`, "Bump to a new upstream tag"):
 
-- `obs/kernel_obs_sync.py status` reports a newer `v7.3.y` on kernel.org.
+- `obs/kernel_obs_sync.py status` reports a newer release of the staged series on kernel.org.
 - After `apply`, read `logs/apply_skipped.txt`: a commit lands there when its cherry-pick came out
   empty, i.e. the new base already contains the change. Remove it from `series.txt`.
 - A commit that went upstream in a changed form does not come out empty. It conflicts or applies on
-  top of the upstream version. `apply` cannot tell, so check the four candidates below by hand.
+  top of the upstream version (`early_enable` on `v7.4` applied cleanly and duplicated the
+  `module_param`). `apply` cannot tell, so check the candidates below by hand.
 - A new conflict means the stable side touched the same code: record it in the conflict table above
   and keep the new `rr-cache/` entry.
 - Never apply the exported `patches/` of the old base to the new tarball: GNU patch and `git am`
-  accept hunks at an offset, and the `0034` hunk in `watchdog-parameters.rst` then lands in another
-  driver's section. `apply` (cherry-pick) followed by `export` places it correctly.
+  accept hunks at an offset, and a hunk in `watchdog-parameters.rst` then lands in another driver's
+  section. `apply` (cherry-pick) followed by `export` places it correctly.
 
 Candidates for removal, each with the upstream posting to watch:
 
 | Patch  | Group          | Subject                                         | Watch                                                                                                         | Drop when                                               |
 |--------|----------------|-------------------------------------------------|---------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
 | `0028` | `cppc-autosel` | cpufreq: CPPC: add autonomous mode boot param   | <https://lore.kernel.org/lkml/20260424201814.230071-1-sumitg@nvidia.com/>                                     | the base has the 34-commit CPPC series (4 are in 7.3.9) |
-| `0034` | `sbsa-gwdt`    | watchdog: sbsa_gwdt: add early_enable parameter | linux-next `11f93e639d51`, <https://patch.msgid.link/20260817023838.6459-1-ot_zexin.wang@mediatek.com>        | the commit is in the base tag                           |
-| `0035` | `sbsa-gwdt`    | watchdog: sbsa_gwdt: stop the watchdog (sleep)  | <https://lore.kernel.org/r/20260912182107.1156221-1-dcemin@nvidia.com>                                        | merged; then recheck `0089` and `0091` (same driver)    |
+| `0034` | `sbsa-gwdt`    | watchdog: sbsa_gwdt: stop the watchdog (sleep)  | <https://lore.kernel.org/r/20260912182107.1156221-1-dcemin@nvidia.com>                                        | merged; then recheck `0088` and `0090` (same driver)    |
 | `0029` | `ffa-ec`       | irqchip/gic-v3: Allow unused SGIs for drivers   | <https://patchwork.kernel.org/project/linux-arm-kernel/patch/20240813033925.925947-1-sdonthineni@nvidia.com/> | not expected, the posting was not taken upstream        |
 
 ```bash
 cd linux && git fetch stable --tags
 git log --oneline <old tag>..<new tag> -- drivers/watchdog/sbsa_gwdt.c drivers/cpufreq/cppc_cpufreq.c drivers/acpi/cppc_acpi.c drivers/irqchip/irq-gic-v3.c
-git tag --contains 11f93e639d51 | grep -E '^v7\.'     # needs linux-next or mainline fetched
 ```
 
 The other 95 commits are vendor-only with no upstream posting recorded in their messages; they stay
@@ -161,13 +171,13 @@ New Canonical tag (`NV_REF` in `stack.sh`, repo `linux-nvidia` `resolute`):
   fall into a required group.
 - The `page-order` commit comes from the 7.0 tree (`NV70_REF`) because Canonical dropped it in 7.3.
 
-New series (`v7.4`):
+New series (`v7.5`):
 
-- Canonical's tree for that series becomes the patch source: new `NV_REF`, regenerate the inputs
-  above against the new `vX.Y`, rerun `classify.py`.
-- `config.gb10` is the annotations export of the 7.3 tree and has to be exported again.
-- `rr-cache/` resolutions are tied to the conflicting text and may not replay.
-- `obs/kernel_obs_sync.py status` only looks at `v7.3.y` of the staged series.
+- Canonical's tree for that series becomes the patch source once it exists: new `NV_REF`, regenerate
+  the inputs above against the new `vX.Y`, rerun `classify.py`. The `v7.4` stack still replays the 7.3
+  series, and `config.gb10` is still the 7.3 annotations export.
+- `rr-cache/` resolutions are tied to the conflicting text and may not replay (none did on `v7.4`).
+- `stack.sh fetch` takes the tag from the stable tree, which also carries the mainline tags.
 - Recheck "Deliberately left out": the reasons are stated against 7.3.9.
 
 ## Open points and things to verify at first boot

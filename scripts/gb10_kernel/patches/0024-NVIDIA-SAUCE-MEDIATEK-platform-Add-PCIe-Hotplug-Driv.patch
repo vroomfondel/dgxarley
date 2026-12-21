@@ -1,7 +1,7 @@
-From 237ceda220537e80219697dd2bf0f4e690ed7779 Mon Sep 17 00:00:00 2001
+From eda8b89d952648ae3193f493b5d80d5266976d92 Mon Sep 17 00:00:00 2001
 From: Surabhi Chythanya Kumar <schythanyaku@nvidia.com>
 Date: Thu, 8 Jan 2026 18:13:30 -0800
-Subject: [PATCH 24/99] NVIDIA: SAUCE: MEDIATEK: platform: Add PCIe Hotplug
+Subject: [PATCH 24/98] NVIDIA: SAUCE: MEDIATEK: platform: Add PCIe Hotplug
  Driver for CX7 on DGX Spark
 
 BugLink: https://bugs.launchpad.net/bugs/2138269
@@ -68,10 +68,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  create mode 100644 drivers/platform/arm64/nvidia/mtk-pcie-hotplug.c
 
 diff --git a/drivers/platform/arm64/Kconfig b/drivers/platform/arm64/Kconfig
-index 690699b02ec9..82b6c0199623 100644
+index 54686cfa4ebf..17238e2d63c6 100644
 --- a/drivers/platform/arm64/Kconfig
 +++ b/drivers/platform/arm64/Kconfig
-@@ -116,4 +116,6 @@ config NVIDIA_FFA_EC
+@@ -155,4 +155,6 @@ config NVIDIA_FFA_EC
  
  	 Say M or Y here to include this support.
  
@@ -79,11 +79,11 @@ index 690699b02ec9..82b6c0199623 100644
 +
  endif # ARM64_PLATFORM_DEVICES
 diff --git a/drivers/platform/arm64/Makefile b/drivers/platform/arm64/Makefile
-index 265d356a9e61..ae691d690a12 100644
+index e29d9bdad7e2..221320a2bdd6 100644
 --- a/drivers/platform/arm64/Makefile
 +++ b/drivers/platform/arm64/Makefile
-@@ -11,3 +11,4 @@ obj-$(CONFIG_EC_LENOVO_YOGA_C630) += lenovo-yoga-c630.o
- obj-$(CONFIG_EC_LENOVO_THINKPAD_T14S) += lenovo-thinkpad-t14s.o
+@@ -13,3 +13,4 @@ obj-$(CONFIG_EC_LENOVO_THINKPAD_T14S) += lenovo-thinkpad-t14s.o
+ obj-$(CONFIG_EC_LENOVO_YOGA_SLIM7X_GEN11) += lenovo-yoga-slim7x-gen11-ec.o
  obj-$(CONFIG_EC_QCOM_HAMOA) += qcom-hamoa-ec.o
  obj-$(CONFIG_NVIDIA_FFA_EC) += nvidia-ffa-ec.o
 +obj-y += nvidia/

@@ -1,7 +1,7 @@
-From 30e32d5775ab73bfb04c2a988d8d3e32ecc12f29 Mon Sep 17 00:00:00 2001
+From 829b0b9843b355aa28a8846597f15b362c41d38c Mon Sep 17 00:00:00 2001
 From: Us Chien <us.chien@mediatek.com>
 Date: Mon, 26 May 2025 17:46:21 +0800
-Subject: [PATCH 17/99] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-hub: fix
+Subject: [PATCH 17/98] NVIDIA: SAUCE: MEDIATEK: usb: host: xhci-hub: fix
  MT89xx SoCs return PORTLI value
 
 BugLink: https://bugs.launchpad.net/bugs/2125126
@@ -43,10 +43,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 11 insertions(+)
 
 diff --git a/drivers/usb/host/xhci-hub.c b/drivers/usb/host/xhci-hub.c
-index 55430b673f1e..c0de268cf0e0 100644
+index d47d1e736a37..41fb45c6a190 100644
 --- a/drivers/usb/host/xhci-hub.c
 +++ b/drivers/usb/host/xhci-hub.c
-@@ -1272,6 +1272,17 @@ int xhci_hub_control(struct usb_hcd *hcd, u16 typeReq, u16 wValue,
+@@ -1279,6 +1279,17 @@ int xhci_hub_control(struct usb_hcd *hcd, u16 typeReq, u16 wValue,
  			}
  			port_li = readl(&port->port_reg->portli);
  			status = xhci_get_ext_port_status(portsc, port_li);

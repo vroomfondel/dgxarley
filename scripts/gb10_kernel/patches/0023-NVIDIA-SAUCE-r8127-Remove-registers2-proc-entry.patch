@@ -1,7 +1,7 @@
-From f16cf2ced8d4eb0f6a4dbf908cabc77090984c56 Mon Sep 17 00:00:00 2001
+From f8091f28284323e075d61aa619ad1ad2042f03bd Mon Sep 17 00:00:00 2001
 From: ChunHao Lin <hau@realtek.com>
 Date: Thu, 4 Dec 2025 16:51:16 +0800
-Subject: [PATCH 23/99] NVIDIA: SAUCE: r8127: Remove registers2 proc entry
+Subject: [PATCH 23/98] NVIDIA: SAUCE: r8127: Remove registers2 proc entry
 
 BugLink: https://bugs.launchpad.net/bugs/2134991
 

@@ -1,7 +1,7 @@
-From ebf6e6b3a2cb2973fa624ce5abc3ebcebf9b3805 Mon Sep 17 00:00:00 2001
+From b33e50cccaf497a28b4c73d36349c3dd57884a62 Mon Sep 17 00:00:00 2001
 From: Jonas Chen <yung-chi.chen@mediatek.com>
 Date: Tue, 22 Apr 2025 09:30:44 +0800
-Subject: [PATCH 14/99] NVIDIA: SAUCE: MEDIATEK: pinctrl: mt8901: Add pinctrl
+Subject: [PATCH 14/98] NVIDIA: SAUCE: MEDIATEK: pinctrl: mt8901: Add pinctrl
  driver
 
 BugLink: https://bugs.launchpad.net/bugs/2117784
@@ -41,10 +41,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  create mode 100644 drivers/pinctrl/mediatek/pinctrl-mtk-mt8901.h
 
 diff --git a/drivers/pinctrl/mediatek/Kconfig b/drivers/pinctrl/mediatek/Kconfig
-index 30ef3dc5dfb1..a1b84ca43c57 100644
+index 912d782fb6a5..0ebda2802d35 100644
 --- a/drivers/pinctrl/mediatek/Kconfig
 +++ b/drivers/pinctrl/mediatek/Kconfig
-@@ -276,6 +276,18 @@ config PINCTRL_MT8189
+@@ -283,6 +283,18 @@ config PINCTRL_MT8189
            In MTK platform, we support virtual gpio and use it to
            map specific eint which doesn't have real gpio pin.
  
@@ -64,16 +64,16 @@ index 30ef3dc5dfb1..a1b84ca43c57 100644
  	tristate "MediaTek MT8192 pin control"
  	depends on OF
 diff --git a/drivers/pinctrl/mediatek/Makefile b/drivers/pinctrl/mediatek/Makefile
-index 6ee3833dc6e2..b2d38ad29a77 100644
+index 9982866359af..ca8c666519fe 100644
 --- a/drivers/pinctrl/mediatek/Makefile
 +++ b/drivers/pinctrl/mediatek/Makefile
-@@ -43,3 +43,4 @@ obj-$(CONFIG_PINCTRL_MT8196)		+= pinctrl-mt8196.o
+@@ -44,3 +44,4 @@ obj-$(CONFIG_PINCTRL_MT8196)		+= pinctrl-mt8196.o
  obj-$(CONFIG_PINCTRL_MT8365)		+= pinctrl-mt8365.o
  obj-$(CONFIG_PINCTRL_MT8516)		+= pinctrl-mt8516.o
  obj-$(CONFIG_PINCTRL_MT6397)		+= pinctrl-mt6397.o
 +obj-$(CONFIG_PINCTRL_MT8901)		+= pinctrl-mt8901.o
 diff --git a/drivers/pinctrl/mediatek/mtk-eint.c b/drivers/pinctrl/mediatek/mtk-eint.c
-index 827231dc0d24..6bff2d57aeb9 100644
+index 389ceaffcee4..78f37aac440d 100644
 --- a/drivers/pinctrl/mediatek/mtk-eint.c
 +++ b/drivers/pinctrl/mediatek/mtk-eint.c
 @@ -73,6 +73,10 @@ const unsigned int debounce_time_mt6878[] = {

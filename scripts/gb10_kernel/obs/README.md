@@ -7,18 +7,18 @@
 ```bash
 ./kernel_obs_sync.py prepare --tarball <path>/linux-<ver>.tar.xz  # -> work.local/sources/linux-gb10/
 ./kernel_obs_sync.py verify        # tree == git HEAD of the stack, config == ../build/.config
-./kernel_obs_sync.py status        # staged version vs newest v7.3.y on kernel.org (--exit-code for CI)
+./kernel_obs_sync.py status        # staged version vs newest release of its series on kernel.org (--exit-code for CI)
 ./kernel_obs_sync.py setup-project --project home:<user>:gb10 --yes-really-upload
 ./kernel_obs_sync.py upload        --project home:<user>:gb10 --yes-really-upload
 ```
 
 `prepare` checks the tarball against kernel.org `sha256sums.asc` (and, best effort, the GPG signature of that file), checks that the stack branch is clean and has as many commits as patches, then runs `dpkg-source -b` and `dpkg-source -x`. Output: `linux-gb10_<ver>.orig.tar.xz` (byte-identical to kernel.org), `.debian.tar.xz`, `.dsc` (with `OBS-DCH-RELEASE: 1`) and `_constraints` (60 G disk, 16000 M memory, 8 jobs).
 
-## Bump to a new v7.3.y
+## Bump to a new upstream tag
 
-1. `export STABLE_TAG=v7.3.11`, then `../stack.sh fetch && ../stack.sh apply`. On a conflict: resolve, `git add`, `git cherry-pick --continue`, `../stack.sh resume`. Review the result as described in `../STACK_NOTES.md`, "What to check when upstream moves".
+1. `export STABLE_TAG=v7.4.1`, then `../stack.sh fetch && ../stack.sh apply`. On a conflict: resolve, `git add`, `git cherry-pick --continue`, `../stack.sh resume`. Review the result as described in `../STACK_NOTES.md`, "What to check when upstream moves".
 2. `../stack.sh export && ../stack.sh config`. `export` regenerates `../patches/` and `../patches/BASE`, `config` writes the `../build/.config` that `verify` compares against.
-3. `./kernel_obs_sync.py prepare --tarball <linux-7.3.11.tar.xz>` (omit `--tarball` to download it). The version comes from `../patches/BASE`, the Debian revision starts again at `-1` and `debian/changelog` is generated; `--rev N` is only for a packaging-only rebuild of the same upstream version.
+3. `./kernel_obs_sync.py prepare --tarball <linux-7.4.1.tar.xz>` (omit `--tarball` to download it). The version comes from `../patches/BASE` (a base without patch level such as `v7.4` gives the package version `7.4-1` and the kernel release `7.4.0-gb10`), the Debian revision starts again at `-1` and `debian/changelog` is generated; `--rev N` is only for a packaging-only rebuild of the same upstream version.
 4. `./kernel_obs_sync.py verify`
 5. Test build (below), install the packages on one host and boot it.
 6. Bump the `STABLE_TAG` default in `../stack.sh` and the base in `../STACK_NOTES.md`, then commit `../patches/`, `../rr-cache/` and, if changed, `../series.txt`.

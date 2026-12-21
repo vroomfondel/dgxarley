@@ -1,7 +1,7 @@
-From 1e7a2caf5cb1934fb4274fd9d2bc06186ea58c71 Mon Sep 17 00:00:00 2001
+From f3a46dc02a20bed8cc04b0f9a3520090e1aba901 Mon Sep 17 00:00:00 2001
 From: Kiran Maddaraki <kmaddaraki@nvidia.com>
 Date: Thu, 6 Aug 2026 15:46:01 +0530
-Subject: [PATCH 31/99] NVIDIA: SAUCE: gpiolib: acpi: route
+Subject: [PATCH 31/98] NVIDIA: SAUCE: gpiolib: acpi: route
  acpi_dev_gpio_irq_wake_get_by() debounce through the warn-only wrapper
 
 BugLink: https://bugs.launchpad.net/bugs/2163407
@@ -40,10 +40,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  1 file changed, 1 insertion(+), 4 deletions(-)
 
 diff --git a/drivers/gpio/gpiolib-acpi-core.c b/drivers/gpio/gpiolib-acpi-core.c
-index 220f0ac4204e..a8673d68134d 100644
+index 4737963e9acb..a3dc602e7f1b 100644
 --- a/drivers/gpio/gpiolib-acpi-core.c
 +++ b/drivers/gpio/gpiolib-acpi-core.c
-@@ -1057,10 +1057,7 @@ int acpi_dev_gpio_irq_wake_get_by(struct acpi_device *adev, const char *con_id,
+@@ -1066,10 +1066,7 @@ int acpi_dev_gpio_irq_wake_get_by(struct acpi_device *adev, const char *con_id,
  			if (ret < 0)
  				return ret;
  

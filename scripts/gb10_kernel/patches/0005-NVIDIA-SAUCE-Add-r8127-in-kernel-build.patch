@@ -1,7 +1,7 @@
-From 64865192f851f874b16dcbc65520e2e4d2195f75 Mon Sep 17 00:00:00 2001
+From 3354046e66d09e781474eb1b97c281d4a61101be Mon Sep 17 00:00:00 2001
 From: tbergstrom <tbergstrom@nvidia.com>
 Date: Tue, 22 Apr 2025 13:26:49 -0700
-Subject: [PATCH 05/99] NVIDIA: SAUCE: Add r8127 in kernel build
+Subject: [PATCH 05/98] NVIDIA: SAUCE: Add r8127 in kernel build
 
 BugLink: https://bugs.launchpad.net/bugs/2109730
 
@@ -57,7 +57,7 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  delete mode 100755 drivers/net/ethernet/realtek/r8127/r8127_rss.c
 
 diff --git a/drivers/net/ethernet/realtek/Kconfig b/drivers/net/ethernet/realtek/Kconfig
-index 9b0f4f9631db..ca58b70f6f31 100644
+index 5818a9a500a8..2ebcbc1bd41d 100644
 --- a/drivers/net/ethernet/realtek/Kconfig
 +++ b/drivers/net/ethernet/realtek/Kconfig
 @@ -126,4 +126,6 @@ config RTASE

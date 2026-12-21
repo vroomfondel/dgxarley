@@ -1,7 +1,7 @@
-From 8bc4767fd29c01d78e7af17326f76ae42bd00960 Mon Sep 17 00:00:00 2001
+From 8dc52dce0be740c40ea7259c8a7373e5b241f963 Mon Sep 17 00:00:00 2001
 From: Abhishek Sahu <abhsahu@nvidia.com>
 Date: Wed, 3 Jun 2026 12:10:12 +0000
-Subject: [PATCH 32/99] NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM
+Subject: [PATCH 32/98] NVIDIA: SAUCE: ACPI / firmware / platform: probe ARM
  FF-A early before consumer enumeration
 
 BugLink: https://bugs.launchpad.net/bugs/2167300
@@ -103,10 +103,10 @@ Signed-off-by: Jacob Martin <jacob.martin@canonical.com>
  5 files changed, 78 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/acpi/scan.c b/drivers/acpi/scan.c
-index ba2f03854591..efce63982386 100644
+index 9218264f8da1..0f18e4716425 100644
 --- a/drivers/acpi/scan.c
 +++ b/drivers/acpi/scan.c
-@@ -2893,6 +2893,70 @@ static void __init acpi_get_spcr_uart_addr(void)
+@@ -2891,6 +2891,70 @@ static void __init acpi_get_spcr_uart_addr(void)
  
  static bool acpi_scan_initialized;
  
@@ -177,7 +177,7 @@ index ba2f03854591..efce63982386 100644
  void __init acpi_scan_init(void)
  {
  	acpi_status status;
-@@ -2940,6 +3004,14 @@ void __init acpi_scan_init(void)
+@@ -2938,6 +3002,14 @@ void __init acpi_scan_init(void)
  	 * hotplug/hotunplug operations.
  	 */
  	mutex_lock(&acpi_scan_lock);
@@ -227,10 +227,10 @@ index ae8cc3a2ba2e..ada8c5d53828 100644
  static void __exit ffa_exit(void)
  {
 diff --git a/drivers/platform/arm64/Kconfig b/drivers/platform/arm64/Kconfig
-index 82b6c0199623..ea3d8a097391 100644
+index 17238e2d63c6..69f02a5aad18 100644
 --- a/drivers/platform/arm64/Kconfig
 +++ b/drivers/platform/arm64/Kconfig
-@@ -104,8 +104,8 @@ config EC_QCOM_HAMOA
+@@ -143,8 +143,8 @@ config EC_QCOM_HAMOA
  	  This driver currently supports Hamoa/Purwa/Glymur reference devices.
  
  config NVIDIA_FFA_EC
@@ -241,7 +241,7 @@ index 82b6c0199623..ea3d8a097391 100644
         depends on ACPI
         depends on ACPI_FFH
         help
-@@ -114,7 +114,7 @@ config NVIDIA_FFA_EC
+@@ -153,7 +153,7 @@ config NVIDIA_FFA_EC
  	 specification is being defined. It is currently in draft stage and maintained in
  	 https://github.com/OpenDevicePartnership/documentation/blob/main/bookshelf/Shelf%204%20Specifications/EC%20Interface/src/secure-ec-services-overview.md
  
