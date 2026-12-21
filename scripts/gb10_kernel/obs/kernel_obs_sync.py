@@ -98,7 +98,7 @@ def download(url: str, dest: Path) -> None:
 
 def stack_version(stack: Path) -> str:
     base = (stack / "patches" / "BASE").read_text().strip()
-    m = re.fullmatch(r"v(\d+\.\d+\.\d+)", base)
+    m = re.fullmatch(r"v(\d+\.\d+(?:\.\d+)?)", base)
     if not m:
         raise Fail(f"unexpected patches/BASE: {base!r}")
     return m.group(1)
@@ -109,7 +109,7 @@ def kernel_release(stack: Path, ver: str) -> str:
     m = re.search(r'^GB10_LOCALVERSION="([^"]*)"', text, flags=re.M)
     if not m:
         raise Fail("GB10_LOCALVERSION missing in config.tweaks")
-    return ver + m.group(1)
+    return (ver if ver.count(".") == 2 else ver + ".0") + m.group(1)
 
 
 def sums_url(ver: str) -> str:
@@ -398,18 +398,22 @@ def cmd_verify(a: argparse.Namespace) -> None:
     say("verify ok")
 
 
+def patch_level(ver: str) -> int:
+    return int(ver.split(".")[2]) if ver.count(".") == 2 else 0
+
+
 def newest_upstream(series: str) -> tuple[str, str]:
     try:
         data = json.loads(http_text(RELEASES_JSON))
-        vers = [r["version"] for r in data["releases"] if re.fullmatch(re.escape(series) + r"\.\d+", r["version"])]
+        vers = [r["version"] for r in data["releases"] if re.fullmatch(re.escape(series) + r"(\.\d+)?", r["version"])]
         if vers:
-            return max(vers, key=lambda v: int(v.split(".")[2])), "releases.json"
+            return max(vers, key=patch_level), "releases.json"
     except (OSError, ValueError, KeyError):
         pass
-    sums = re.findall(rf"linux-({re.escape(series)}\.\d+)\.tar\.xz", http_text(sums_url(series)))
+    sums = re.findall(rf"linux-({re.escape(series)}(?:\.\d+)?)\.tar\.xz", http_text(sums_url(series)))
     if not sums:
         raise Fail(f"no {series}.y release found on kernel.org")
-    return max(sums, key=lambda v: int(v.split(".")[2])), "sha256sums"
+    return max(sums, key=patch_level), "sha256sums"
 
 
 def cmd_status(a: argparse.Namespace) -> None:
