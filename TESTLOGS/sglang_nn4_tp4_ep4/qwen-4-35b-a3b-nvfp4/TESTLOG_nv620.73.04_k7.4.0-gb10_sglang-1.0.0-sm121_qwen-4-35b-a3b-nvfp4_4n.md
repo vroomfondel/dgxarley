@@ -15,7 +15,7 @@ First multi-node run on the GB10 patch stack rebased to upstream v7.4. Same mode
 | KV        | `kv_cache_dtype: auto` -> `fp4_e4m3_block16`, `max_total_num_tokens` 10076928                                                         |
 | Spec      | NEXTN on the built-in MTP layer, 3 steps / topk 1 / 4 draft tokens                                                                    |
 | Patches   | 73 `Patched` lines                                                                                                                    |
-| Date      | 2026-12-21, boot 17:01-17:04 UTC, GSM8K sweep 17:05:04-17:10:43 UTC                                                                   |
+| Date      | 2026-12-21, boot 17:01-17:04 UTC, GSM8K sweep 17:05:04-17:10:43 UTC, MATH-500 17:55:03-18:44:34 UTC                                   |
 
 Verified from the head log, NCCL init lines, `uname`, `nvidia-smi` and the running pods. `sglang-embed-head` (spark2) was running, co-located with worker 1.
 
@@ -51,7 +51,48 @@ Same as the 7.3.10 run: `gsm8k_chat.py` (`sglang-gsm8k`), levels n1/n4/n8/n16/n3
 
 No eager batches, no char_runs, no failed requests, no queueing, no answer at the token limit. No `Traceback` and no `NCCL WARN` in the head log, no pod restart.
 
-## Comparison with the earlier kernels
+## MATH-500 under sustained load
+
+`math500_chat.py` on the k3smaster in tmux against the `svc/sglang` ClusterIP, as in the 580 log: 500 problems, concurrency 32, `max_tokens` 32768, model card sampling, last `\boxed{}` scored with Hendrycks normalization plus `math_verify` (rescoring changed no status). Full passes back to back for 45 minutes; each pass got the time left as its budget, so pass 4 stopped dispatching early and is partial. With the in-flight requests of pass 4 the load lasted 49.5 min.
+
+| pass        | window (UTC)      | items | correct | wrong | truncated (32768) | wall s | avg completion tokens | latency p50 s | latency max s |
+|-------------|-------------------|------:|--------:|------:|------------------:|-------:|----------------------:|--------------:|--------------:|
+| 1           | 17:55:03-18:07:24 |   500 |     490 |     9 |                 1 |  740.0 |                  1123 |          15.5 |         650.9 |
+| 2           | 18:07:27-18:21:39 |   500 |     494 |     5 |                 1 |  851.4 |                  1193 |          15.5 |         613.7 |
+| 3           | 18:21:42-18:36:02 |   500 |     491 |     6 |                 3 |  859.5 |                  1237 |          16.0 |         692.7 |
+| 4 (partial) | 18:36:04-18:44:34 |   244 |     240 |     4 |                 0 |  231.6 |                   807 |          14.3 |         182.4 |
+| 580 / 7.0   | 2026-12-09        |   500 |     492 |     8 |                 0 |  749.7 |                  1111 |          16.7 |         654.9 |
+
+| pass        | level 1 | level 2 | level 3 | level 4 | level 5 |
+|-------------|--------:|--------:|--------:|--------:|--------:|
+| 1           |   43/43 |   87/90 | 105/105 | 127/128 | 128/134 |
+| 2           |   43/43 |   88/90 | 105/105 | 126/128 | 132/134 |
+| 3           |   43/43 |   88/90 | 104/105 | 126/128 | 130/134 |
+| 4 (partial) |   22/22 |   51/53 |   53/53 |   59/60 |   55/56 |
+| 580 / 7.0   |   43/43 |   87/90 | 103/105 | 127/128 | 132/134 |
+
+| pass        | `Decode batch` lines | engine max tok/s | median tok/s (30+ running) | accept len mean | max `#queue-req` | eager batches |
+|-------------|---------------------:|-----------------:|---------------------------:|----------------:|-----------------:|--------------:|
+| 1           |                  319 |           1333.2 |                     1047.1 |            2.96 |                0 |             0 |
+| 2           |                  398 |           1176.4 |                     1038.8 |            2.99 |                0 |             0 |
+| 3           |                  392 |           1275.5 |                     1066.3 |            2.97 |                0 |             0 |
+| 4 (partial) |                  282 |           1333.9 |                     1051.2 |            2.94 |                0 |             0 |
+| 580 / 7.0   |                  305 |             1165 |                       1009 |            2.99 |                - |             0 |
+
+- Accuracy per full pass is 98.0 to 98.8 % against 98.4 % in the 580 run.
+- All five truncations are answers at the 32768 token limit (`finish_reason: length`), none is an empty answer. They are the problems 154 (passes 1 and 3), 400 (passes 2 and 3) and 286 (pass 3); in the 580 run 154 took 30977 tokens and 286 took 21981.
+- Wrong ids: pass 1: 94, 101, 103, 284, 296, 307, 326, 398, 470; pass 2: 103, 213, 255, 307, 398; pass 3: 103, 230, 255, 260, 307, 398; pass 4: 51, 103, 138, 255. 103, 307 and 398 are box formatting cases already listed in the 580 log.
+- Passes 2 and 3 took about 110 s longer than pass 1 with longer answers on average and more requests running to the token limit.
+- Head log over the whole window: no `Traceback`, no `NCCL WARN`, no queueing, no eager batches. No pod restart. On all four nodes the count of Xid, NVRM error, Oops and watchdog lines in the kernel log did not change, GPU clock 2411 MHz before and directly after the run.
+
+RoCE counters over the run, both rails (`out_of_sequence`, `packet_seq_err`, `rnr_nak_retry_err`, `local_ack_timeout_err`, `duplicate_request`, `implied_nak_seq_err`):
+
+| rail             | sent GiB per node | received GiB per node | error counter deltas |
+|------------------|------------------:|----------------------:|----------------------|
+| `rocep1s0f0v0`   |              1804 |                  1804 | 0 on all four nodes  |
+| `roceP2p1s0f0v0` |              1704 |                  1704 | 0 on all four nodes  |
+
+## Comparison with the earlier kernels (GSM8K)
 
 One sweep per kernel, so single measurements per level.
 
@@ -90,5 +131,6 @@ Deltas of `/sys/class/infiniband/rocep1s0f0v0/ports/1/` over the sweep (`counter
 
 ## Not covered
 
-- MATH-500, long-running load, suspend and resume.
-- Only the first RoCE rail (`rocep1s0f0v0`) was read.
+- Suspend and resume, load beyond 50 minutes.
+- GPU clock, temperature and power under load; worker logs.
+- During the GSM8K sweep only the first RoCE rail (`rocep1s0f0v0`) was read.
