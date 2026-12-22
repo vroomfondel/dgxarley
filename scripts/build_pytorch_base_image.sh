@@ -98,6 +98,13 @@ CONTAINER_BUILD_DIR="${SCRIPT_DIR}/container-build"
 RECIPE_NAME="pytorch-2.14.1-dev-v4"
 IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
 
+# BUILD_PYTORCH_RECIPE=<name> builds another recipe from scripts/patches/ without editing this file; its IMAGE_TAG wins.
+if [[ -n "${BUILD_PYTORCH_RECIPE:-}" ]]; then
+    RECIPE_NAME="${BUILD_PYTORCH_RECIPE}"
+    IMAGE_TAG="$(grep -E '^IMAGE_TAG=' "${PATCHES_DIR}/${RECIPE_NAME}.recipe" | head -1 | cut -d= -f2- | tr -d '"')"
+    [[ -n "${IMAGE_TAG}" ]] || { echo "ERROR: recipe ${RECIPE_NAME} has no IMAGE_TAG" >&2; exit 2; }
+fi
+
 # Remote build host. Defaults match build_sm121_image.sh so the same
 # registered podman connection can be reused.
 REMOTE_HOST="${BUILD_PYTORCH_REMOTE_HOST:-root@spark5.local}"

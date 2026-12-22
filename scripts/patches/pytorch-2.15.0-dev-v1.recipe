@@ -1,0 +1,44 @@
+#
+# Custom pytorch dev base recipe: xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
+#
+# Built for SGLang v1.0.1, which hard-pins torch==2.15.0 / torchvision==0.29.2 / torchaudio==2.11.1 and ships its own image on CUDA 13.4.1.
+# Same pipeline and properties as pytorch-2.14.1-dev-v4.recipe (slim base, SQUASH_ALL, CUDA torchvision, nccl-tests gates):
+#   - TARGET=pytorch_slim + SQUASH_ALL=1, see the v2 header of the 2.14.1 recipe.
+#   - TORCHVISION_FORCE_CUDA=1: podman build has no GPU, the gated RUN asserts _cuda_version() > 0 and nvJPEG linkage.
+#   - NCCL 2.32.7 built from source, NOT torch's own pin (PyPI torch 2.15.0 still requires nvidia-nccl-cu13==2.30.7, SGLang v1.0.1 installs 2.31.2).
+#     2.31/2.32 fix the aarch64 NET/Socket task-slot race, a NET/IB CTS FIFO ordering bug, a NET/IB hang at request-counter wrap and
+#     RoCE GID refresh after IBV_EVENT_GID_CHANGE. Rubin (sm_100+) needs CUDA >= 13.4, which this base now satisfies.
+#   - TORCH_PEP517_BUILD=1 (scikit-build-core), NCCL_TESTS_SKIP_MPICXX=1 with nccl-tests v2.21.1.
+# Differences to the 2.14.1-v4 recipe:
+#   - CUDA 13.2.1 -> 13.4.1 (nvidia/cuda:13.4.1-devel-ubuntu24.04, arm64 manifest verified on the registry 2026-12-22). Driver branch R615 or newer
+#     for the native toolkit; CUDA 13.x minor compatibility accepts >= 580, so the host driver 620 is fine.
+#   - torch v2.15.0, torchvision v0.29.2, torchaudio v2.11.1 (all tags exist). torch 2.15 requires triton~=3.9.0; the source-built wheel
+#     declares no triton dependency, so the SGLang recipe has to pin TRITON_VERSION=3.9.0 itself.
+#   - NOT VERIFIED: that torch v2.15.0 builds with -gencode compute_121 on nvcc 13.4.1 (PyTorch's own 13.4 matrix builds it, sm_121 is not in their list).
+#
+DOCKERFILE=Dockerfile.base
+TARGET=pytorch_slim
+
+CUDA_VERSION=13.4.1
+CUDA_SHORT=134
+
+NCCL_VERSION=2.32.7-1
+NCCL_REF=v2.32.7-1
+NCCL_REPO=https://github.com/NVIDIA/nccl.git
+NCCL_TESTS_REF=v2.21.1
+NCCL_TESTS_SKIP_MPICXX=1
+TORCH_PEP517_BUILD=1
+TORCHVISION_FORCE_CUDA=1
+SQUASH_ALL=1
+
+BUILD_JOBS=8
+
+TORCH_CUDA_ARCH_LIST="12.0;12.1"
+NVCC_GENCODE="-gencode=arch=compute_120,code=sm_120 -gencode=arch=compute_121,code=sm_121"
+
+TORCH_VERSION=2.15.0
+# Pinned to sglang v1.0.1's torchaudio==2.11.1.
+TORCH_AUDIO_VERSION=2.11.1
+TORCH_VISION_VERSION=0.29.2
+
+IMAGE_TAG=xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
