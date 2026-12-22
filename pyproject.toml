@@ -69,6 +69,10 @@ sglang-bench = [
     "pybase64",
     "typer",
 ]
+# Symbolic answer equivalence for dgxarley.integration.math500_chat (optional, string and numeric match work without).
+math500 = [
+    "math-verify",
+]
 web = [
     "fastapi",
     "uvicorn[standard]",
@@ -181,6 +185,7 @@ module = [
     "aiohttp", "ascii_magic", "uvicorn", "fastapi", "fastapi.*",
     "sglang.*", "safetensors", "safetensors.*",
     "ruamel", "ruamel.*",
+    "math_verify",
 ]
 ignore_missing_imports = true
 
@@ -189,6 +194,7 @@ ignore_missing_imports = true
 sglang-raw = "dgxarley.integration.sglang_raw:main"
 sglang-bench = "dgxarley.integration.sglang_bench:main"
 sglang-gsm8k = "dgxarley.integration.gsm8k_chat:main"
+sglang-math500 = "dgxarley.integration.math500_chat:main"
 sglang-test = "dgxarley.integration.sglang_integration_test:main"
 openwebui-test = "dgxarley.integration.openwebui_integration_test:main"
 ollama-test = "dgxarley.integration.ollama_integration_test:main"

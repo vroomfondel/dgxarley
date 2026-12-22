@@ -82,10 +82,13 @@ def chat_call(
     stream: bool = True,
     top_p: float | None = None,
     top_k: int | None = None,
+    prompt_suffix: str | None = None,
 ) -> tuple[dict[str, Any], list[list[float]]]:
     body: dict[str, Any] = {
         "model": model,
-        "messages": [{"role": "user", "content": question + PROMPT_SUFFIX}],
+        "messages": [
+            {"role": "user", "content": question + (PROMPT_SUFFIX if prompt_suffix is None else prompt_suffix)}
+        ],
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
