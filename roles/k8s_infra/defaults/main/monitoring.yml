@@ -188,10 +188,9 @@ fluentbit_node_label: false
 #   ansible-playbook k8s_infra.yml --tags grafanalogs -e grafanalogs_teardown=true
 grafanalogs_enabled: false
 grafanalogs_teardown: false
-# Same pin as the Prometheus Grafana. The sister repo runs `:latest`; keel
-# (force + match-tag + poll) then walks majors unattended, which for Grafana
-# means unannounced schema migrations of grafana.db.
-grafanalogs_image: "grafana/grafana:13.3.1-ubuntu"
+# Same minor-floating tag as the Prometheus Grafana; `:latest` lets keel walk
+# majors unattended, which migrates grafana.db unannounced.
+grafanalogs_image: "grafana/grafana:13.4"
 grafanalogs_tls_issuer: "letsencrypt-production"
 # Set false to manage the grafanalogs A record outside this repo.
 grafanalogs_manage_dns: true

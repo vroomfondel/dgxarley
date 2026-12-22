@@ -325,7 +325,8 @@
                 mountPath: /var/lib/grafana/dashboards
             containers:
             - name: grafana
-              image: grafana/grafana:13.3.1-ubuntu
+              image: grafana/grafana:13.4
+              imagePullPolicy: Always
               ports:
               - name: grafanaport
                 containerPort: 3000

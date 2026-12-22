@@ -139,6 +139,7 @@
                 containers:
                   - name: grafanalogs
                     image: "{{ grafanalogs_image }}"
+                    imagePullPolicy: Always
                     ports:
                       - name: grafanaport
                         containerPort: 3000
