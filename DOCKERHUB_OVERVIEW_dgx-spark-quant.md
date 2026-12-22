@@ -23,26 +23,23 @@ which the shared serving base already does on GB10.
 
 Base = the **full `dgx-spark-sglang:<tag>` serving image, on purpose** — so
 quantize *and* smoke-serve share ONE image on the same Spark. The serving base
-already ships (measured on `1.0.0-sm121`) `nvidia-modelopt 0.48.0`, `torch 2.14.1`,
-`transformers 5.19.0`, `datasets 5.2.0`, `accelerate 1.16.0`, `huggingface-hub 2.6.0`
+already ships (measured on `1.0.1-sm121`) `nvidia-modelopt 0.49.0`, `torch 2.15.0` (CUDA 13.4),
+`transformers 5.19.0`, `datasets 5.2.0`, `accelerate 1.16.0`, `huggingface-hub 2.8.0`
 (+ the `hf` CLI; `1.23.0` on `0.5.23-sm121`),
 `ninja`, `typer` (older tags carry older versions, e.g. `0.5.15-sm121` has
 `nvidia-modelopt 0.45.0`, `torch 2.12.0/cu132`, `transformers 5.12.1`,
 `datasets 5.0.0`). This
-layer therefore adds **only the three genuinely-missing leaves** the quant scripts
-need:
+layer therefore adds **only the leaves** the quant scripts need on top:
 
-- **`accelerate`** — `device_map` weight placement / CPU offload for PTQ
-- **`hf_transfer`** — fast model download (`HF_XET_HIGH_PERFORMANCE=1` is set)
-- **`py-spy`** — self-contained Rust sampling profiler (no python deps) for
-  tracing a running quantize / smoke-serve process
+- **`hf_transfer`**: fast model download (`HF_XET_HIGH_PERFORMANCE=1` is set)
+- **`flash-linear-attention`** / `fla-core`: the standalone `fla` module for encoding
+  and quant scripts (SGLang only bundles a private copy)
+- **`py-spy`**: self-contained Rust sampling profiler for tracing a running quantize /
+  smoke-serve process (already in the base from `1.0.1-sm121` on)
 
-Everything else is reused as-is. To keep the add safe, the serving stack is first
-frozen with `pip freeze --all` as a **constraints file**, so the install can only
-ADD, never move, anything already pinned (torch / flashinfer / sgl-kernel / …).
-This deliberately sidesteps the base's internally-inconsistent
-`datasets 5.0.0` ⇄ `fsspec 2026.6.0` pin, which a naïve `pip install datasets`
-would trip over (`ResolutionImpossible`).
+`accelerate` (`device_map` weight placement / CPU offload for PTQ) comes from the
+serving base. The leaves are installed with `--no-deps`, so nothing already pinned
+(torch / flashinfer / sgl-kernel / …) can move.
 
 Build also **asserts `modelopt >= 0.45`** (the release with the mixed-precision
 `--recipe` system), **removes `deepspeed`** (its import aborts without a CUDA
@@ -64,20 +61,21 @@ arg), typically in three phases inside this container on a Spark:
 
 ## Tags
 
-| Tag                  | Notes                                                                                                         |
-|----------------------|---------------------------------------------------------------------------------------------------------------|
-| `1.0.0-sm121`        | ModelOpt PTQ toolchain on `dgx-spark-sglang:1.0.0-sm121` base (PyTorch 2.14.1, NCCL 2.32.7), arm64 (current)  |
-| `0.5.23-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.23-sm121` base, arm64 (previous)                              |
-| `0.5.21-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.21-sm121` base, arm64                                         |
-| `0.5.20-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.20-sm121` base, arm64                                         |
-| `0.5.19-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.19-sm121` base, arm64                                         |
-| `0.5.18-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.18-sm121` base, arm64                                         |
-| `0.5.17-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.17-sm121` base, arm64                                         |
-| `0.5.16-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.16-sm121` base, arm64                                         |
-| `0.5.16-dev-sm121`   | ModelOpt PTQ toolchain on the `dgx-spark-sglang:0.5.16-dev-sm121` (flashinfer 0.6.16rc3) serving image, arm64 |
-| `0.5.15.post1-sm121` | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.15.post1-sm121` base, arm64                                   |
-| `0.5.15-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.15-sm121` base, arm64                                         |
-| `0.5.14-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.14-sm121` base, arm64 (rollback)                              |
+| Tag                  | Notes                                                                                                                                    |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `1.0.1-sm121`        | ModelOpt PTQ toolchain on `dgx-spark-sglang:1.0.1-sm121` base (PyTorch 2.15.0, CUDA 13.4, NCCL 2.32.7, ModelOpt 0.49.0), arm64 (current) |
+| `1.0.0-sm121`        | ModelOpt PTQ toolchain on `dgx-spark-sglang:1.0.0-sm121` base (PyTorch 2.14.1, NCCL 2.32.7), arm64 (previous)                            |
+| `0.5.23-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.23-sm121` base, arm64                                                                    |
+| `0.5.21-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.21-sm121` base, arm64                                                                    |
+| `0.5.20-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.20-sm121` base, arm64                                                                    |
+| `0.5.19-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.19-sm121` base, arm64                                                                    |
+| `0.5.18-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.18-sm121` base, arm64                                                                    |
+| `0.5.17-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.17-sm121` base, arm64                                                                    |
+| `0.5.16-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.16-sm121` base, arm64                                                                    |
+| `0.5.16-dev-sm121`   | ModelOpt PTQ toolchain on the `dgx-spark-sglang:0.5.16-dev-sm121` (flashinfer 0.6.16rc3) serving image, arm64                            |
+| `0.5.15.post1-sm121` | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.15.post1-sm121` base, arm64                                                              |
+| `0.5.15-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.15-sm121` base, arm64                                                                    |
+| `0.5.14-sm121`       | ModelOpt PTQ toolchain on `dgx-spark-sglang:0.5.14-sm121` base, arm64 (rollback)                                                         |
 
 Tag tracks the serving base it layers on — bump both in lockstep. `linux/arm64`
 only; the FP4 serving kernels are not useful on non-GB10 hardware.

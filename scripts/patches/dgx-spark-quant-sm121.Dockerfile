@@ -9,7 +9,7 @@
 # Base = the full serving image ON PURPOSE (so quantize + smoke_sglang_spark.sh
 # share one image). Quant itself needs only torch + CUDA + modelopt, NOT sglang,
 # so if the dependency layering below ever conflicts, the clean fallback is to
-# rebase onto xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 (same torch/cuda,
+# rebase onto xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134 (same torch/cuda,
 # no sglang) -- see NOTE at the pip step.
 #
 # CONSUMED BY (from the quantizer dir, copied onto the Spark):
@@ -32,7 +32,7 @@
 # (Nothing here is built/pushed automatically -- this is a reviewable draft.)
 # ============================================================================
 
-ARG BASE_IMAGE=xomoxcc/dgx-spark-sglang:0.5.23-sm121
+ARG BASE_IMAGE=xomoxcc/dgx-spark-sglang:1.0.1-sm121
 FROM ${BASE_IMAGE}
 
 # WHAT THE BASE ALREADY SHIPS (verified on 0.5.14-sm121): nvidia-modelopt 0.45.0,
@@ -73,7 +73,7 @@ RUN python3 -m pip list --format=freeze > /tmp/serving-constraints.txt \
 # sgl-kernel. If a future base makes it ResolutionImpossible against the freeze,
 # install it separately with `--no-deps` and add its pure-python leaves explicitly.
 # NOTE (fallback): should a future base bump make even this conflict, rebase FROM
-# xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 (no sglang stack to constrain) and
+# xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134 (no sglang stack to constrain) and
 # run smoke serving from the serving image instead.
 # --no-deps: the 0.5.23 base ships huggingface-hub 2.4.0 against tokenizers' <2.0 pin, so any resolve is impossible.
 RUN python3 -m pip install --no-cache-dir --no-deps \

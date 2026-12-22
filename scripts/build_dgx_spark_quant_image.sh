@@ -75,14 +75,15 @@ DOCKERFILE="${PATCHES_DIR}/dgx-spark-quant-sm121.Dockerfile"
 # flashinfer-0.6.16rc3 serving image and stays as-is; do not overwrite it.
 # 2026-11-11: 0.5.21-sm121 → 0.5.23-sm121 with the serving image (slim PyTorch 2.14.1 base, modelopt 0.48.0,
 # transformers 5.19.0, datasets 5.2.0 in the base).
-TAG="${BUILD_QUANT_TAG:-0.5.23-sm121}"
+# 2026-12-22: 0.5.23-sm121 → 1.0.1-sm121 (PyTorch 2.15.0 / CUDA 13.4 base, modelopt 0.49.0).
+TAG="${BUILD_QUANT_TAG:-1.0.1-sm121}"
 
 # Produced image. Overridable wholesale via BUILD_QUANT_IMAGE.
 IMAGE="${BUILD_QUANT_IMAGE:-xomoxcc/dgx-spark-quant:${TAG}}"
 
 # The serving image this layers on (Dockerfile ARG BASE_IMAGE). Defaults to the
 # same tag; override with --base or BUILD_QUANT_BASE_IMAGE (e.g. to rebase onto
-# xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132 per the Dockerfile's NOTE).
+# xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134 per the Dockerfile's NOTE).
 BASE_IMAGE="${BUILD_QUANT_BASE_IMAGE:-xomoxcc/dgx-spark-sglang:${TAG}}"
 
 # Remote arm64 build host + its registered podman connection name + SSH key.
