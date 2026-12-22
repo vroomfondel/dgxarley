@@ -317,9 +317,13 @@ _litellm_client_fallbacks: >-
      | zip(_litellm_client_aliases_active | selectattr('fallbacks', 'defined') | selectattr('fallbacks') | map(attribute='fallbacks'))
      | batch(1) | map('community.general.dict') | list }}
 
+# Router optional_pre_call_checks; session_affinity pins requests with the same x-litellm-session-id to one deployment.
+litellm_optional_pre_call_checks: ["session_affinity"]
+
 litellm_router_settings: >-
   {{ ({'model_group_alias': _litellm_model_group_alias} if _litellm_model_group_alias else {})
-     | combine({'fallbacks': _litellm_client_fallbacks} if _litellm_client_fallbacks else {}) }}
+     | combine({'fallbacks': _litellm_client_fallbacks} if _litellm_client_fallbacks else {})
+     | combine({'optional_pre_call_checks': litellm_optional_pre_call_checks} if litellm_optional_pre_call_checks else {}) }}
 
 # litellm_settings: rendered as the litellm_settings block in config.yaml
 litellm_settings:
