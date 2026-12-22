@@ -43,9 +43,9 @@ regressions across that toolchain delta.
   [`NVIDIA/nccl`](https://github.com/NVIDIA/nccl) at `v2.32.7-1` against the CUDA version of the tag.
   2.31/2.32 fix an aarch64 NET/Socket task-slot race (NULL data sends), a missing
   load ordering on the NET/IB CTS FIFO, a NET/IB hang when the request counter
-  wraps, and refresh RoCE GIDs after a GID change. The CUDA 13.4.1 image
-  also brings an apt `libnccl2` 2.31.2; torch loads the source-built 2.32.7 from
-  `/usr/local/lib`. (Earlier builds
+  wraps, and refresh RoCE GIDs after a GID change. The apt `libnccl2` /
+  `libnccl-dev` 2.31.2 that the CUDA 13.4.1 image brings along are removed, so the
+  source-built 2.32.7 in `/usr/local/lib` is the only NCCL in the image. (Earlier builds
   pinned the `zyang-dev/nccl` `dgxspark-3node-ring` fork at `2.29.7-1`; reviewing
   that fork's diff showed its sole patch is a **default-off** subnet-aware-routing
   feature — a verified no-op on our single-`/24` switched QSFP fabric — so we
@@ -67,7 +67,7 @@ regressions across that toolchain delta.
   libcuda 595 is not in the ld cache, the host driver is used), nsight-compute,
   compute-sanitizer, cuda-gdb and `/usr/share/{doc,man,info}`. nvcc, the CUDA
   headers and shared libs, gcc/g++, ninja and cmake stay for JIT. It is squashed
-  once into **one layer of 7.2 GB** (6.3 GB for the 2.14.1 tags, vs 23.4 GB for `2.14.1-v1-cu132`), keeps all ENV of
+  once into **one layer of 6.2 GB** (6.3 GB for the 2.14.1 tags, vs 23.4 GB for `2.14.1-v1-cu132`), keeps all ENV of
   `pytorch_builder` and uses `WORKDIR /data`
 - Built from our vendored `pytorch_builder` stage (`scripts/container-build/Dockerfile.base`,
   derived from `scitrera/cuda-containers`) with our recipe pinned in the build script
@@ -77,7 +77,7 @@ regressions across that toolchain delta.
 
 | Tag               | Notes                                                                                                                                                                                                                                          |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `2.15.0-v1-cu134` | **PyTorch 2.15.0 + CUDA 13.4.1** + torchvision 0.29.2 with CUDA ops + nvJPEG + torchaudio 2.11.1 + NCCL 2.32.7, arm64, **slim** (single 7.2 GB layer; base of `dgx-spark-sglang:1.0.1-sm121`) (current)                                        |
+| `2.15.0-v1-cu134` | **PyTorch 2.15.0 + CUDA 13.4.1** + torchvision 0.29.2 with CUDA ops + nvJPEG + torchaudio 2.11.1 + NCCL 2.32.7, arm64, **slim** (single 6.2 GB layer; base of `dgx-spark-sglang:1.0.1-sm121`) (current)                                        |
 | `2.14.1-v4-cu132` | PyTorch 2.14.1 + CUDA 13.2.1 + torchvision 0.29.1 **with CUDA ops + nvJPEG** + torchaudio 2.11.0 + NCCL 2.32.7, arm64, **slim** (single 6.3 GB layer; v3 with only the torchvision rebuild; base of `dgx-spark-sglang:1.0.0-sm121`) (previous) |
 | `2.14.1-v3-cu132` | PyTorch 2.14.1 + CUDA 13.2.1 + torchvision 0.29.1 + torchaudio 2.11.0 + **NCCL 2.32.7**, arm64, **slim** (single 6.3 GB layer; v2 with only the NCCL bump)                                                                                     |
 | `2.14.1-v2-cu132` | PyTorch 2.14.1 + CUDA 13.2.1 + torchvision 0.29.1 + torchaudio 2.11.0 + NCCL 2.30.7, arm64, **slim** (single 6.3 GB layer vs 23.4 GB for v1; base of `dgx-spark-sglang:0.5.23-sm121`)                                                          |
