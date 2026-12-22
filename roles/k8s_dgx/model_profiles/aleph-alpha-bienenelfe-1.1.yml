@@ -12,7 +12,6 @@
 #   Testlog: TESTLOGS/standalone_nn1_tp2_ep2/bienenelfe-1.1-fp8/.
 #   Tested with context_length 32768, max_total_tokens 65536 and mem_fraction_static 0.90, sized for two ranks sharing
 #   121 GB. Below: context_length 262144, no max_total_tokens and mem_fraction_static 0.60 for one rank per node (untested).
-#   Untested: ep_size 1, context above 32768, more than 8 concurrent requests, long soak, throughput on two nodes.
 #
 # Constraints encoded below:
 #   - TP=2 only: the sparse kernels store 2 or 4 KV heads per rank, TP=4 leaves 1. TP=1 does not fit one GB10 with KV.
@@ -27,8 +26,9 @@ _model_profile:
     info_url: "https://huggingface.co/Aleph-Alpha/Bienenelfe-1.1"
     quantization: ""  # auto-detect, config.json quant_method fp8
     nccl_transport: "roce"
-    nodes: [1, 2]
-    tp_size: 2
+    nodes: [1, 2, 3, 4]  # split in order: copy 1 on 1+2, copy 2 on 3+4
+    replicas: 2  # independent copies, LiteLLM balances
+    tp_size: 2  # per copy
     ep_size: 2  # 384 experts -> 192 per rank, moe_intermediate 512 stays full
     num_experts: 384
     enable_eplb: false
