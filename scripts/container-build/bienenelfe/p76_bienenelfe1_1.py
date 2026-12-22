@@ -1,7 +1,8 @@
 """[dgxarley] Bienenelfe 1.1 (Aleph Alpha) model support, baked into the image at build time (install_bienenelfe.py).
 
 Architectures `Kolibri1_1ForCausalLM` / `Bienenelfe1_1ForCausalLM` (model_type `kolibri1_1` / `bienenelfe1_1`), target
-checkpoint pdchristian/Bienenelfe-1.1-NVFP4 (ModelOpt NVFP4 W4A4). SGLang v1.0.0 and v1.0.1 have no such model.
+checkpoints pdchristian/Bienenelfe-1.1-NVFP4 (ModelOpt NVFP4 W4A4, attention TP=1) and Aleph-Alpha/Bienenelfe-1.1
+(block FP8, attention TP 1 or 2). SGLang v1.0.0 and v1.0.1 have no such model.
 
 Adds three new files, sourced from the sibling data modules (`_p76_*.py`, not run on their own): srt/configs/bienenelfe1_1.py, srt/models/bienenelfe1_1_ops.py (torch-only routing, NVFP4 rounding,
 indexer/selector), srt/models/bienenelfe1_1.py (the model). Edits two existing files: hf_transformers/common.py
@@ -12,8 +13,9 @@ Design: 40 sliding layers go through RadixAttention (SWA pool, window 512). The 
 path (`_indexed_attend`, an `eager_on_graph` break) that reads and writes the full-pool KV of the 4 producer layers
 directly. The pool holds the RAW (unrounded) post-norm keys and values; NVFP4 rounding is applied on every read, so
 the block summaries (mean of raw keys) need no second store and stay correct under slot reuse. Decode needs
-`--cuda-graph-backend-decode breakable` (with p78) or disabled: a full graph would capture the host-side selection. Attention
-projections are replicated (all 48 query / 4 KV heads on every rank) so TP>1 only needs the pool head-count patch.
+`--cuda-graph-backend-decode breakable` (with p78) or disabled: a full graph would capture the host-side selection. At
+attention TP 1 the projections are replicated. At TP 2 q/k/v are column-parallel, o row-parallel (24 query / 2 KV heads
+per rank, needs unquantized projections), and every rank projects the routing heads of KV head 0 with `RouteProjection`.
 
 No gate: the code is inert for every other model (registry entries and the `indexed_attention` layer type only).
 Idempotent. Delete when SGLang ships the model natively.

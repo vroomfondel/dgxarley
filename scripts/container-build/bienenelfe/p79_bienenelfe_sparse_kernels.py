@@ -11,7 +11,8 @@ Edit: mem_cache/kv_cache_configurator.py `_build_hybrid_swa_kv_pool` passes the 
 (v1.0.1: as `hybrid_pool_class`'s).
 
 Requires --page-size 128 (a token slot is page * 128 + offset, the slot the kernels append at), kv-cache-dtype bfloat16 for the
-sliding layers, TP=1. The model switches over by calling `kernel_indexed_attend(self, q, k, v, out)` from `_indexed_attend`.
+sliding layers, 4 or 2 KV heads per rank (attention TP 1 or 2). The model switches over by calling `kernel_indexed_attend`
+from `_indexed_attend`.
 Union-tile prefill (FA4) is not shipped: FA4's SM120 forward has no paged-KV/block-sparsity support, prefill uses the direct kernel.
 
 Idempotent. Delete when SGLang ships the model with its own backend.

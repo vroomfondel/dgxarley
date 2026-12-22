@@ -17,6 +17,7 @@ from sglang.srt.hf_transformers import get_rope_config
 from sglang.srt.layers.activation import SiluAndMul
 from sglang.srt.layers.layernorm import RMSNorm
 from sglang.srt.layers.linear import (
+    ColumnParallelLinear,
     MergedColumnParallelLinear,
     ReplicatedLinear,
     RowParallelLinear,
@@ -26,6 +27,7 @@ from sglang.srt.layers.moe import post_experts_all_reduce
 from sglang.srt.layers.moe.fused_moe_triton.layer import FusedMoE
 from sglang.srt.layers.moe.topk import TopK
 from sglang.srt.layers.quantization.base_config import QuantizationConfig
+from sglang.srt.layers.quantization.unquant import UnquantizedLinearMethod
 from sglang.srt.layers.radix_attention import RadixAttention
 from sglang.srt.layers.rotary_embedding import get_rope
 from sglang.srt.layers.utils.common import add_prefix
@@ -37,10 +39,14 @@ from sglang.srt.model_executor.forward_batch_info import ForwardBatch
 from sglang.srt.model_executor.forward_context import get_kv_layers, get_req_to_token_pool
 from sglang.srt.model_loader.weight_utils import default_weight_loader
 from sglang.srt.models.bienenelfe1_1_ops import (
+    RouteProjection,
     SparseSpec,
     bienenelfe_routing,
+    checkpoint_param_name,
     indexed_attention,
+    tp_heads,
 )
+from sglang.srt.runtime_context import get_parallel
 from torch import nn
 from transformers import PretrainedConfig
 
@@ -68,9 +74,6 @@ except ImportError:
     KVWriteLoc = None
 
 logger = logging.getLogger(__name__)
-
-ROUTER_BIAS_CKPT = ".moe.router.expert_bias"
-ROUTER_BIAS_PARAM = ".mlp.gate.e_score_correction_bias"
 
 
 class _LayerHandle:
@@ -212,8 +215,9 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
     ) -> None:
         super().__init__()
         self.layer_id = layer_id
-        self.num_heads = config.num_attention_heads
-        self.num_kv_heads = config.num_key_value_heads
+        # Heads of this attention tensor-parallel rank.
+        tp_size = get_parallel().attn_tp_size
+        self.num_heads, self.num_kv_heads = tp_heads(config.num_attention_heads, config.num_key_value_heads, tp_size)
         self.head_dim = config.head_dim
         self.q_size = self.num_heads * self.head_dim
         self.kv_size = self.num_kv_heads * self.head_dim
@@ -225,37 +229,55 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
         self.sparse_state = sparse_state
         self.spec = _sparse_spec(config)
 
-        self.q_proj = ReplicatedLinear(
+        if tp_size == 1:
+            column_linear = row_linear = ReplicatedLinear
+        else:
+            column_linear = partial(ColumnParallelLinear, parallel_group="attn_tp")
+            row_linear = partial(RowParallelLinear, parallel_group="attn_tp", reduce_results=True)
+        total_q_size = config.num_attention_heads * self.head_dim
+        total_kv_size = config.num_key_value_heads * self.head_dim
+
+        self.q_proj = column_linear(
             config.hidden_size,
-            self.q_size,
+            total_q_size,
             bias=False,
             quant_config=quant_config,
             prefix=add_prefix("q_proj", prefix),
         )
         self.q_norm = RMSNorm(self.head_dim, config.rms_norm_eps)
         if not self.shares_kv:
-            self.k_proj = ReplicatedLinear(
+            self.k_proj = column_linear(
                 config.hidden_size,
-                self.kv_size,
+                total_kv_size,
                 bias=False,
                 quant_config=quant_config,
                 prefix=add_prefix("k_proj", prefix),
             )
-            self.v_proj = ReplicatedLinear(
+            self.v_proj = column_linear(
                 config.hidden_size,
-                self.kv_size,
+                total_kv_size,
                 bias=False,
                 quant_config=quant_config,
                 prefix=add_prefix("v_proj", prefix),
             )
             self.k_norm = RMSNorm(self.head_dim, config.rms_norm_eps)
-        self.o_proj = ReplicatedLinear(
-            self.q_size,
+        self.o_proj = row_linear(
+            total_q_size,
             config.hidden_size,
             bias=False,
             quant_config=quant_config,
             prefix=add_prefix("o_proj", prefix),
         )
+        if tp_size > 1:
+            self._require_unquantized_projections(tp_size)
+
+        self.route_proj = None
+        if tp_size > 1 and self.is_indexed:
+            self.route_proj = RouteProjection(
+                config.hidden_size,
+                self.spec.num_index_heads * self.head_dim,
+                0 if self.shares_kv else self.head_dim,
+            )
 
         if self.is_indexed:
             self.kv_handle = _LayerHandle(layer_id)
@@ -279,6 +301,22 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
                 prefix=add_prefix("attn", prefix),
             )
 
+    def _require_unquantized_projections(self, tp_size: int) -> None:
+        names = ("q_proj", "o_proj") if self.shares_kv else ("q_proj", "k_proj", "v_proj", "o_proj")
+        for name in names:
+            if not isinstance(getattr(self, name).quant_method, UnquantizedLinearMethod):
+                raise ValueError(
+                    f"Bienenelfe tensor parallel size {tp_size} requires unquantized attention projections, "
+                    f"layer {self.layer_id} {name} is quantized (use tensor parallel size 1 for this checkpoint)"
+                )
+
+    def _route_heads(self, hidden_states: torch.Tensor) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+        route_q, route_k = self.route_proj(hidden_states)
+        route_q = self.q_norm(route_q.reshape(-1, self.head_dim)).view(hidden_states.shape[0], -1)
+        if route_k is not None:
+            route_k = self.k_norm(route_k)
+        return route_q, route_k
+
     def forward(
         self,
         positions: torch.Tensor,
@@ -295,7 +333,10 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
 
         if self.is_indexed:
             attn_output = torch.empty_like(q)
-            self._indexed_attend(q, k, v, attn_output, forward_batch)
+            route_q = route_k = None
+            if self.route_proj is not None:
+                route_q, route_k = self._route_heads(hidden_states)
+            self._indexed_attend(q, k, v, attn_output, forward_batch, route_q, route_k)
         else:
             q, k = self.rotary_emb(positions, q, k)
             attn_output = self.attn(q, k, v, forward_batch)
@@ -327,12 +368,14 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
         v: Optional[torch.Tensor],
         out: torch.Tensor,
         batch: ForwardBatch,
+        route_q: Optional[torch.Tensor] = None,
+        route_k: Optional[torch.Tensor] = None,
     ) -> None:
         out.zero_()
         if sparse_kernels_enabled():
             from sglang.srt.layers.attention.bienenelfe_sparse_attn import kernel_indexed_attend
 
-            kernel_indexed_attend(self, q, k, v, out, batch)
+            kernel_indexed_attend(self, q, k, v, out, batch, route_q, route_k)
             return
         if k is not None:
             self._write_kv(batch, k, v)
@@ -351,15 +394,24 @@ class Bienenelfe1_1Attention(nn.Module):  # noqa: N801
         for i, (count, seq_len) in enumerate(zip(counts, seq_lens)):
             slots = req_to_token[batch.req_pool_indices[i], :seq_len].long()
             queries = q[offset : offset + count].view(count, self.num_heads, self.head_dim)
+            keys = key_buffer[slots]
+            route_queries = route_keys = None
+            if route_q is not None and seq_len > self.spec.budget:
+                route_queries = route_q[offset : offset + count].view(count, -1, self.head_dim)
+                # Only attention TP rank 0 stores KV head 0.
+                route_keys = keys[:, 0].contiguous()
+                get_parallel().attn_tp_group.broadcast(route_keys, src=0)
             result, request_pool = indexed_attention(
                 queries,
-                key_buffer[slots],
+                keys,
                 value_buffer[slots],
                 seq_len - count,
                 self.spec,
                 self.scaling,
                 self.is_pool_source,
                 None if self.is_pool_source or i >= len(carried) else carried[i],
+                route_queries,
+                route_keys,
             )
             out[offset : offset + count] = result
             new_pools.append(request_pool)
@@ -510,6 +562,12 @@ class Bienenelfe1_1ForCausalLM(nn.Module):  # noqa: N801
             num_experts=self.config.num_experts,
         )
         params_dict = dict(self.named_parameters())
+        routes = {
+            name: module.route_proj
+            for name, module in self.named_modules()
+            if isinstance(module, Bienenelfe1_1Attention) and module.route_proj is not None
+        }
+        route_sources = {f"{n}.{kind}_proj.weight": (p, kind) for n, p in routes.items() for kind in ("q", "k")}
         unmatched: List[str] = []
         loaded_count = 0
         loaded_params = set()
@@ -517,7 +575,10 @@ class Bienenelfe1_1ForCausalLM(nn.Module):  # noqa: N801
         for name, loaded_weight in weights:
             if "rotary_emb.inv_freq" in name:
                 continue
-            name = name.replace(ROUTER_BIAS_CKPT, ROUTER_BIAS_PARAM)
+            name = checkpoint_param_name(name)
+            if name in route_sources:
+                projection, kind = route_sources[name]
+                projection.load(kind, loaded_weight)
 
             is_found = False
             for param_name, weight_name, shard_id in stacked_params_mapping:
@@ -566,6 +627,11 @@ class Bienenelfe1_1ForCausalLM(nn.Module):  # noqa: N801
             getattr(param, "weight_loader", default_weight_loader)(param, loaded_weight)
             loaded_count += 1
             loaded_params.add(name)
+
+        for name, projection in routes.items():
+            if projection.loaded != projection.expected:
+                raise ValueError(f"The checkpoint lacks the query or key projection of {name}")
+            loaded_params.add(f"{name}.route_proj.weight")
 
         missing = sorted(set(params_dict) - loaded_params)
         logger.info(

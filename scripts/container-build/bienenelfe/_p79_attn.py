@@ -6,7 +6,7 @@
 """SGLang adapter of the Bienenelfe sparse-attention kernels: scratch arena, runtime cache, batch-to-kernel metadata.
 
 `SparseAdapter.attend` takes tensors only (no forward batch), so the GPU test drives it directly. `kernel_indexed_attend`
-binds it to SGLang's forward batch (`kernel_indexed_attend(attn, q, k, v, out, batch)`, called from the model's `_indexed_attend`).
+binds it to SGLang's forward batch (called from the model's `_indexed_attend`).
 
 CUDA graphs: the plugin graph-captures only uniform single-token decode (`UNIFORM_SINGLE_TOKEN_DECODE`); prefill plans its
 kernels from host-side query starts. Here too: decode is one device-only call chain (no host sync, arena views, runtimes
@@ -143,12 +143,17 @@ class SparseAdapter:
         query_starts: Tuple[int, ...] = (),
         min_context: int = 0,
         max_seq_len: int = 0,
+        route_q: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
-        """Route every query row and attend; q and out are [rows, 48 * 128] BF16, out is written."""
+        """Route every query row and attend; q and out are [rows, q_heads * 128] BF16, out is written.
+
+        route_q [rows, 12 * 128] replaces the first 12 heads of q for routing (tensor parallelism).
+        """
         rows = q.shape[0]
         g = self.geometry
         q4 = q.view(rows, 1, g.q_heads, g.head_dim)
         out4 = out.view(rows, 1, g.q_heads, g.head_dim)
+        routed = {} if route_q is None else {"route_q": route_q.view(rows, 1, GROUP_HEADS, g.head_dim)}
         runtime = self.runtime(cache, table, rows, max_seq_len, decode)
         role = "source" if is_pool_source else "reindex"
         if not is_pool_source and step.pool is None:
@@ -164,13 +169,14 @@ class SparseAdapter:
             bounds=step.bounds,
             query_starts=query_starts,
             min_context=min_context,
+            **routed,
         )
         if is_pool_source:
             step.pool = runtime.pool
         return out
 
 
-def warmup(adapter: SparseAdapter, cache, prefill_rows: int = 256) -> None:
+def warmup(adapter: SparseAdapter, cache, prefill_rows: int = 256, routed: bool = False) -> None:
     """Run decode and prefill steps on a scratch cache so every CuTe executable is compiled before serving."""
     device = adapter.device
     g = adapter.geometry
@@ -182,6 +188,8 @@ def warmup(adapter: SparseAdapter, cache, prefill_rows: int = 256) -> None:
         table[0, :pages] = torch.arange(1, pages + 1, device=device, dtype=torch.int32)
         q = torch.randn(rows, g.q_heads * g.head_dim, device=device, dtype=torch.bfloat16)
         out = torch.empty_like(q)
+        # The same contiguous layout as in serving: the CuTe executables are keyed by strides.
+        route_q = torch.randn(rows, GROUP_HEADS * g.head_dim, device=device, dtype=torch.bfloat16) if routed else None
         cu = (
             torch.arange(rows + 1, device=device, dtype=torch.int32)
             if decode
@@ -202,6 +210,7 @@ def warmup(adapter: SparseAdapter, cache, prefill_rows: int = 256) -> None:
                 is_pool_source=is_source,
                 query_starts=() if decode else (0, rows),
                 max_seq_len=context,
+                route_q=route_q,
             )
     torch.cuda.synchronize()
 
@@ -246,7 +255,14 @@ def _batch_meta(batch, q: torch.Tensor, n: int, adapter):
 
 
 def kernel_indexed_attend(
-    attn, q: torch.Tensor, k: Optional[torch.Tensor], v: Optional[torch.Tensor], out: torch.Tensor, batch
+    attn,
+    q: torch.Tensor,
+    k: Optional[torch.Tensor],
+    v: Optional[torch.Tensor],
+    out: torch.Tensor,
+    batch,
+    route_q: Optional[torch.Tensor] = None,
+    route_k: Optional[torch.Tensor] = None,
 ) -> None:
     """Drop-in for the model's `_indexed_attend`: write K/V (producer layers), route, attend."""
     from sglang.srt.mem_cache.memory_pool import KVWriteLoc, unwrap_write_loc
@@ -257,6 +273,8 @@ def kernel_indexed_attend(
     pool = getattr(kv_pool, "full_kv_pool", kv_pool)
     mapping = getattr(kv_pool, "layers_mapping", None)
     index_of = (lambda layer: mapping[layer][0]) if mapping is not None else (lambda layer: layer)
+    if pool.routed != (route_q is not None):
+        raise ValueError(f"Bienenelfe sparse pool routed={pool.routed} does not match the model's routing heads")
     non_padded = getattr(batch, "global_num_token_non_padded_cpu", None)
     n = q.shape[0] if non_padded is None else min(q.shape[0], int(non_padded))
     if n == 0:
@@ -270,6 +288,7 @@ def kernel_indexed_attend(
             k[:n].view(n, g.kv_heads, g.head_dim).contiguous(),
             v[:n].view(n, g.kv_heads, g.head_dim).contiguous(),
             slots,
+            route_k=None if route_k is None else route_k[:n].contiguous(),
         )
     adapter = pool.adapter()
     step = _step_for(attn.layer_id)
@@ -289,6 +308,7 @@ def kernel_indexed_attend(
         query_starts=() if decode else starts,
         min_context=min_context,
         max_seq_len=max_seq,
+        route_q=None if route_q is None else route_q[:n],
     )
 
 

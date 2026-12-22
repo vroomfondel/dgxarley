@@ -9,7 +9,10 @@
 from typing import NamedTuple
 
 import torch
+from torch import nn
 
+ROUTER_BIAS_CKPT = ".moe.router.expert_bias"
+ROUTER_BIAS_PARAM = ".mlp.gate.e_score_correction_bias"
 NVFP4_BLOCK = 16
 QUERY_BLOCK = 64
 
@@ -30,6 +33,55 @@ class SparseSpec(NamedTuple):
     @property
     def head_weight(self) -> float:
         return float(self.head_dim**-0.5 / self.num_index_heads)
+
+
+def checkpoint_param_name(name: str) -> str:
+    return name.replace(ROUTER_BIAS_CKPT, ROUTER_BIAS_PARAM)
+
+
+def tp_heads(num_heads: int, num_kv_heads: int, tp_size: int) -> tuple[int, int]:
+    """Query and KV heads of one attention tensor-parallel rank."""
+    if tp_size == 1:
+        return num_heads, num_kv_heads
+    if num_kv_heads % tp_size or num_heads % num_kv_heads or num_kv_heads // tp_size not in (2, 4):
+        raise ValueError(
+            f"Bienenelfe attention needs 2 or 4 KV heads per rank; {num_heads} query and {num_kv_heads} KV heads "
+            f"do not split that way at tensor parallel size {tp_size}"
+        )
+    return num_heads // tp_size, num_kv_heads // tp_size
+
+
+class RouteProjection(nn.Module):
+    """Routing heads of KV head 0, projected by every tensor-parallel rank from a copy of the q/k_proj rows."""
+
+    loaded: set[str]
+
+    def __init__(self, hidden_size: int, query_rows: int, key_rows: int) -> None:
+        super().__init__()
+        self.query_rows = query_rows
+        self.key_rows = key_rows
+        self.weight = nn.Parameter(
+            torch.empty(query_rows + key_rows, hidden_size, dtype=torch.get_default_dtype()), requires_grad=False
+        )
+        self.loaded = set()
+
+    @property
+    def expected(self) -> set[str]:
+        return {"q", "k"} if self.key_rows else {"q"}
+
+    def load(self, kind: str, weight: torch.Tensor) -> None:
+        if weight.dtype not in (torch.bfloat16, torch.float16, torch.float32):
+            raise ValueError(f"Bienenelfe routing heads need unquantized attention projections, got {weight.dtype}")
+        start, rows = (0, self.query_rows) if kind == "q" else (self.query_rows, self.key_rows)
+        if rows:
+            self.weight.data[start : start + rows].copy_(weight[:rows])
+            self.loaded.add(kind)
+
+    def forward(self, hidden_states: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
+        route = torch.nn.functional.linear(hidden_states, self.weight)
+        if not self.key_rows:
+            return route, None
+        return route[:, : self.query_rows].contiguous(), route[:, self.query_rows :].contiguous()
 
 
 def nvfp4_fake_quantize(x: torch.Tensor) -> torch.Tensor:
@@ -168,10 +220,12 @@ def prepare_selection(
     spec: SparseSpec,
     is_pool_source: bool,
     pool_in: torch.Tensor | None,
+    route_q: torch.Tensor | None = None,
+    route_k: torch.Tensor | None = None,
 ) -> Selection:
     total = k_raw.shape[0]
-    q_index = nvfp4_fake_quantize(q[:, : spec.num_index_heads]).float()
-    k0 = k_raw[:, 0]
+    q_index = nvfp4_fake_quantize(q[:, : spec.num_index_heads] if route_q is None else route_q).float()
+    k0 = k_raw[:, 0] if route_k is None else route_k
     k_index = nvfp4_fake_quantize(k0).float()
     summaries = block_summaries(k0, spec.compression) if is_pool_source and total > spec.pool_size else None
     carried = None if is_pool_source else pool_in
@@ -206,14 +260,17 @@ def indexed_attention(
     scaling: float,
     is_pool_source: bool,
     pool_in: torch.Tensor | None,
+    route_q: torch.Tensor | None = None,
+    route_k: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor | None]:
+    """route_q [rows, index heads, D] and route_k [tokens, D] replace the first heads of q and k_raw when given."""
     num_q = q.shape[0]
     k_rounded = nvfp4_fake_quantize(k_raw)
     v_rounded = nvfp4_fake_quantize(v_raw)
     if k_raw.shape[0] <= spec.budget:
         return dense_attention(q, k_rounded, v_rounded, first_position, scaling), None
 
-    sel = prepare_selection(q, k_raw, spec, is_pool_source, pool_in)
+    sel = prepare_selection(q, k_raw, spec, is_pool_source, pool_in, route_q, route_k)
     out = torch.empty(num_q, q.shape[1] * q.shape[2], dtype=q.dtype, device=q.device)
     for start in range(0, num_q, QUERY_BLOCK):
         stop = min(start + QUERY_BLOCK, num_q)

@@ -17,7 +17,13 @@ from typing import Dict, List, Optional, Sequence
 
 import torch
 from sglang.srt.layers.attention.bienenelfe_kernels.summary_cache import SummaryCache
-from sglang.srt.layers.attention.bienenelfe_sparse_layout import PAGE, SparseGeometry, record_bytes, record_fields
+from sglang.srt.layers.attention.bienenelfe_sparse_layout import (
+    GROUP_HEADS,
+    PAGE,
+    SparseGeometry,
+    record_bytes,
+    record_fields,
+)
 from sglang.srt.mem_cache.memory_pool import KVCache, unwrap_write_loc
 
 logger = logging.getLogger(__name__)
@@ -46,8 +52,16 @@ class BienenelfeSparseKVPool(KVCache):
     ) -> None:
         if page_size != PAGE:
             raise ValueError(f"Bienenelfe sparse KV pool requires --page-size {PAGE}, got {page_size}")
-        if head_num != 4 or head_dim != 128:
-            raise ValueError(f"Bienenelfe sparse KV pool requires 4 KV heads of 128, got {head_num}x{head_dim}")
+        # head_num is per attention TP rank, geometry.kv_heads the model's total.
+        total_kv_heads = geometry.kv_heads
+        if head_num not in (2, 4) or head_dim != 128 or total_kv_heads % head_num:
+            raise ValueError(
+                f"Bienenelfe sparse KV pool requires 2 or 4 of {total_kv_heads} KV heads of 128 per rank, "
+                f"got {head_num}x{head_dim}"
+            )
+        self.routed = head_num != total_kv_heads
+        if self.routed:
+            geometry = geometry._replace(kv_heads=head_num, q_heads=GROUP_HEADS * head_num)
         super().__init__(
             size,
             page_size,
@@ -90,7 +104,7 @@ class BienenelfeSparseKVPool(KVCache):
         try:
             from sglang.srt.layers.attention.bienenelfe_sparse_attn import warmup
 
-            warmup(self.adapter(), self.caches[0])
+            warmup(self.adapter(), self.caches[0], routed=self.routed)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Bienenelfe sparse kernel warmup failed, kernels compile on first use: %s", exc)
 
@@ -110,8 +124,17 @@ class BienenelfeSparseKVPool(KVCache):
     def owns(self, layer_index: int) -> bool:
         return layer_index in self._slot
 
-    def write(self, layer_index: int, k: torch.Tensor, v: torch.Tensor, slots: torch.Tensor) -> None:
-        self.cache(layer_index).append(k, v, slots.reshape(-1).to(torch.int64))
+    def write(
+        self,
+        layer_index: int,
+        k: torch.Tensor,
+        v: torch.Tensor,
+        slots: torch.Tensor,
+        route_k: Optional[torch.Tensor] = None,
+    ) -> None:
+        if self.routed and route_k is None:
+            raise ValueError("Bienenelfe sparse pool with per-rank KV heads needs the routing key of KV head 0")
+        self.cache(layer_index).append(k, v, slots.reshape(-1).to(torch.int64), route_k=route_k)
 
     def set_kv_buffer(
         self,
