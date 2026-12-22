@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# build_pytorch_base_image.sh — Build xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132.
+# build_pytorch_base_image.sh — Build xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134.
 #
-# Produces the PyTorch 2.14.1 + CUDA 13.2.1 + NCCL 2.30.7 base image that our
+# Produces the PyTorch 2.15.0 + CUDA 13.4.1 + NCCL 2.32.7 base image that our
 # custom sgl-kernel sm121 sglang image builds on top of. This replaces the
 # scitrera/dgx-spark-pytorch-dev:2.10.0-v2-cu131 fallback we've been using
 # (see reference_sm121_build_base_regression memory for context on why the
@@ -40,8 +40,8 @@
 # Cold build on a GB10 Spark node: approximately 3-5 hours. Breakdown:
 #   - NCCL from source:                    ~5-10 min
 #   - NCCL tests:                          ~5 min
-#   - PyTorch 2.14 from source:            ~120-180 min  (the bulk)
-#   - torchvision 0.28 from source:        ~15-25 min
+#   - PyTorch 2.15 from source:            ~120-180 min  (the bulk)
+#   - torchvision 0.29 from source:        ~15-25 min
 #   - torchaudio 2.11 from source:         ~15-25 min
 # With warm ccache from a previous run: expect 30-60 min for rebuilds of
 # the same commits (most TUs hit cache).
@@ -95,8 +95,10 @@ CONTAINER_BUILD_DIR="${SCRIPT_DIR}/container-build"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132"
 #RECIPE_NAME="pytorch-2.14.1-dev-v3"
 #IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v3-cu132"
-RECIPE_NAME="pytorch-2.14.1-dev-v4"
-IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
+#RECIPE_NAME="pytorch-2.14.1-dev-v4"
+#IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
+RECIPE_NAME="pytorch-2.15.0-dev-v1"
+IMAGE_TAG="xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134"
 
 # BUILD_PYTORCH_RECIPE=<name> builds another recipe from scripts/patches/ without editing this file; its IMAGE_TAG wins.
 if [[ -n "${BUILD_PYTORCH_RECIPE:-}" ]]; then

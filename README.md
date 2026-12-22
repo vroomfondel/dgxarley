@@ -229,7 +229,7 @@ Multi-node pipeline-parallel setup across up to 4 DGX Sparks:
 | GPU            | 1x (CDI)              | 1x (CDI)              | 1x (CDI)              | 1x (CDI)              |
 
 - **Model**: configurable via `sglang_model` (default: `nvidia/MiniMax-M2.5-NVFP4`), with per-model profiles in `sglang_model_profiles`
-- **Image**: `scitrera/dgx-spark-sglang:0.5.10rc0`
+- **Image**: `xomoxcc/dgx-spark-sglang:1.0.1-sm121` (`default_sglang_image`, a model profile can pin its own), built by `scripts/build_sm121_image.sh` on `xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134`
 - **Config**: `--tp 1 --nnodes 4` (PP=4 auto-derived), context-length/kv-cache-dtype/mem-fraction-static pulled from model profile
 - **Reasoning parser**: `--reasoning-parser` (e.g. `qwen3`) extracts `<think>...</think>` blocks into a separate `reasoning_content` field in the OpenAI-compatible API response. Set per model via `reasoning_parser` in `sglang_model_profiles` (empty = disabled)
 - **Tool-call parser**: `--tool-call-parser` (e.g. `qwen3_coder`) parses structured tool/function calls from model output into the `tool_calls` API field. Required for OpenWebUI tool use, LangChain agents, etc. Set per model via `tool_call_parser` in `sglang_model_profiles` (empty = disabled). Note: [known issue](https://github.com/sgl-project/sglang/issues/8331) where the qwen3 parser may eagerly misparse normal output as tool calls

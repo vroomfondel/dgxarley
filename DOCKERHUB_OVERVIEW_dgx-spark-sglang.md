@@ -36,7 +36,7 @@ ecosystem is only slowly shipping kernels for.
 
 ## What's inside
 
-- **SGLang** built from upstream tags (currently `v1.0.0`; `0.5.23-sm121` covers v0.5.22 too)
+- **SGLang** built from upstream tags (currently `v1.0.1`; `0.5.23-sm121` covers v0.5.22 too)
 - **sgl-kernel** with SM121 build patches: arch-prune to `sm_121` only, FA3 /
   sm90 targets / FlashMLA stripped (the bundled FlashMLA is Hopper-only). From
   `0.5.17-sm121` on all four are repathed, because SGLang RFC #29630 relocated
@@ -54,10 +54,10 @@ ecosystem is only slowly shipping kernels for.
   The CUTLASS NVFP4 blockwise-MoE patch (`StageCount<1>` +
   `KernelPtrArrayTmaWarpSpecialized`) is present only on `0.5.15.post1-sm121`
   and below, see above.
-- **DeepSeek-V4 EAGLE-MTP marlin + TileLang indexer compat**, still patched on
-  the current tags: `HybridFp8NvFp4Config.get_quant_method` has no marlin branch
-  for the MTP/nextn draft-MoE layers, and TileLang's uint8 arg check still bites
-  on the DSA indexer kernel.
+- **DeepSeek-V4 EAGLE-MTP marlin + TileLang indexer compat**: up to `1.0.0-sm121`
+  both are patched. v1.0.1 has the marlin branch for the MTP/nextn draft-MoE layers
+  natively, so `1.0.1-sm121` only carries the TileLang patch (its uint8 arg check
+  still bites on the DSA indexer kernel).
 - **DeepSeek-V4-Flash NVFP4 MoE (sm_121, experimental)** — the `0.5.13-sm121`
   tag carries upstream [PR #25820](https://github.com/sgl-project/sglang/pull/25820)
   ("DeepSeek-V4 NVFP4 MoE", unmerged at build time) rebased onto v0.5.13, so the
@@ -76,14 +76,19 @@ ecosystem is only slowly shipping kernels for.
   (`SGLANG_OPT_FP8_WO_A_GEMM=0`), `mem_fraction_static`, node swap for the load
   peak — in
   [`UPSTREAM_DSV4_BUGS.md`](https://github.com/vroomfondel/dgxarley/blob/main/UPSTREAM_DSV4_BUGS.md).
-- **flashinfer `0.7.4`** on `1.0.0-sm121` (upstream's own pin), installed **with the
-  `flashinfer-jit-cache-sm121a` provider**: since flashinfer 0.7.3 `flashinfer-jit-cache`
-  is a meta package and the prebuilt modules live in per-arch wheels, which the
-  upstream Dockerfile's `--no-deps` install drops. Without the provider every module
-  is JIT-compiled at first use (e.g. the `fused_moe_120` MoE GEMM, 96 objects, tens
-  of minutes per cold pod); `0.5.23-sm121` has that gap. Gemma-4 attention still
-  runs on `triton`: SGLang's attention-backend allowlist rejects `flashinfer` for
-  that architecture, independent of the flashinfer version.
+- **Bienenelfe 1.1 / Kolibri 1.1** (`1.0.1-sm121`): port of `Kolibri1_1ForCausalLM`
+  baked into the `sglang` package (model, reasoning parser `bienenelfe`, sparse
+  attention kernels), because neither v1.0.0 nor v1.0.1 has the model upstream. Inert
+  for other models; the kernels need `SGLANG_BIENENELFE_SPARSE_KERNELS=1` at run time.
+  Source and third-party licenses:
+  [`scripts/container-build/bienenelfe/`](https://github.com/vroomfondel/dgxarley/tree/main/scripts/container-build/bienenelfe).
+- **flashinfer `0.7.7`** on `1.0.1-sm121`, `0.7.4` on `1.0.0-sm121` (upstream's own
+  pins), installed **with the `flashinfer-jit-cache-sm121a` provider**: since 0.7.3
+  `flashinfer-jit-cache` is a meta package and the prebuilt modules live in per-arch
+  wheels, which the upstream Dockerfile's `--no-deps` install drops. Without the
+  provider every module is JIT-compiled at first use (tens of minutes per cold pod);
+  `0.5.23-sm121` has that gap. Gemma-4 attention still runs on `triton`: SGLang's
+  attention-backend allowlist rejects `flashinfer` for that architecture.
 - **flashinfer pinned to `0.7.3`** on `0.5.23-sm121`, deliberately past upstream's
   own `0.7.2` pin and paired with **nvidia-cutlass-dsl `4.8.0`** (upstream main
   already pins that same 0.7.3 / 4.8.0 pair). `0.5.19-sm121` through
@@ -92,8 +97,8 @@ ecosystem is only slowly shipping kernels for.
   0.6.18 is required on `0.5.19-sm121`, the SM12x fix list, the missing native
   `sm_121a` cubins in the 0.6.18 aarch64 wheels, rollback options) are in the
   [file history](https://github.com/vroomfondel/dgxarley/commits/main/DOCKERHUB_OVERVIEW_dgx-spark-sglang.md).
-- **transformers pinned to `5.19.0`** on `1.0.0-sm121` and `0.5.23-sm121` (needs tokenizers
-  `0.23.2`, see below). Up to `0.5.21-sm121` it is pinned to `5.12.1` (exactly SGLang's own pyproject pin,
+- **transformers pinned to `5.19.0`** from `0.5.23-sm121` on (needs newer
+  tokenizers, see below). Up to `0.5.21-sm121` it is pinned to `5.12.1` (exactly SGLang's own pyproject pin,
   unchanged from v0.5.15 through v0.5.19; was `5.8.1` on v0.5.13/v0.5.14), required for
   the Gemma-4 `*-assistant` drafter checkpoints used by NEXTN/MTP speculative
   decoding (`google/gemma-4-{26B-A4B,31B}-it-assistant`).
@@ -103,17 +108,11 @@ ecosystem is only slowly shipping kernels for.
   image pins `5.11.0` instead — `diffusion_gemma` is an unregistered
   `model_type` before then (AutoConfig `KeyError`), and 5.11.0 is the
   version DiffusionGemma's upstream PR #28054 pins.
-- **tokenizers pinned to `0.22.2`** (`0.5.19-sm121` through `0.5.21-sm121`;
-  `0.23.2` on `0.5.23-sm121`, since transformers 5.19.0 requires `>=0.23.1`). v0.5.19 is the
-  first SGLang ref to pin tokenizers at all, with the note that `0.23.0rc0` is
-  incompatible with transformers' `CLIPTokenizer`, and the build does not
-  arrive there on its own: the dependency completion step compares *presence*
-  and not version, and the late transformers install runs with `--pre`, so pip
-  is free to resolve the release candidate inside transformers' own
-  `tokenizers>=0.22.0,<=0.23.0` range. The first `0.5.19-sm121` build shipped
-  `0.23.0rc0` for exactly that reason; the pin is now an explicit build knob
-  applied as the last pip action of the builder stage. Affects the CLIP-based
-  multimodal / diffusion tokenizer paths rather than the NVFP4 text models.
+- **tokenizers** `0.23.3` on `1.0.1-sm121` and `1.0.0-sm121` (upstream pins `0.23.2`,
+  which caps huggingface-hub below 2.0; the images ship hub 2.x), `0.23.2` on
+  `0.5.23-sm121`, `0.22.2` on `0.5.19-sm121` through `0.5.21-sm121`. Applied as an
+  explicit pin at the end of the builder stage, because the dependency completion step
+  compares presence and not version.
 - **Gemma-4 MTP (Frozen-KV) speculative-decoding patch** — the
   `0.5.11-gemma4-sm121` tag carries a cherry-pick of upstream
   [PR #24436](https://github.com/sgl-project/sglang/pull/24436)
@@ -132,51 +131,16 @@ ecosystem is only slowly shipping kernels for.
   tok/s), drafter acceptance rate median ~0.68, 5/5 requests stopped on
   natural EOS. The 26B-A4B MoE sibling's MTP sweep is still in progress
   ([TESTLOG](https://github.com/vroomfondel/dgxarley/blob/main/TESTLOGS/sglang_nn4_tp4_ep1/gemma-4-26b-a4b-it/TESTLOG_nv580.142_sglang-0.5.11_gemma-4-26b-a4b-it_4n.md)).
-- **NemotronH MTP + radix cache (experimental)** — the
-  `0.5.13-dev-nemotronh-mtp-sm121` tag carries upstream
-  [PR #27998](https://github.com/sgl-project/sglang/pull/27998) (unmerged),
-  which enables native MTP speculative decoding for
-  `nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4` **without**
-  `--disable-radix-cache`. It differs from the production `0.5.13-sm121` tag
-  by exactly this one Python-only source patch so the MTP behaviour can be
-  A/B'd against production. **First-contact / unvalidated** — validate
-  `accept_len > 1` and no NaN logits (an NVFP4-MTP risk,
-  [#27828](https://github.com/sgl-project/sglang/issues/27828)) on first boot.
-- **DiffusionGemma dLLM (experimental, main-ahead)** — the
-  `0.5.14-gemmadiffusion-sm121` tag is **the unified Gemma-4 image**: one
-  build that serves all five Gemma-4 profiles — BF16 + FROZEN_KV_MTP,
-  NVFP4, and the diffusion-LLM `nvidia/diffusiongemma-26B-A4B-it-NVFP4`. It
-  is pinned forward to SGLang `main @ 3a1417a` (post-v0.5.13, 2026-06-12)
-  rather than the v0.5.13 tag because (1)
-  [PR #28081](https://github.com/sgl-project/sglang/pull/28081) fixes a
-  short-lived broken `FrozenKVMTPCudaGraphRunner` that crashes Gemma-4 BF16
-  MTP at boot on the v0.5.13 tag, and (2) the DiffusionGemma bake
-  ([PR #28054](https://github.com/sgl-project/sglang/pull/28054), unmerged)
-  applies far more cleanly main-vs-main. Carries the Gemma-4 GeGLU/FP4
-  NaN-clamp source patch ([PR #22928](https://github.com/sgl-project/sglang/pull/22928))
-  and uses the `-mainahead` sgl-kernel patch variants (one day of main drift
-  shifted the mscclpp link lines). **First-contact / main-ahead, not a
-  tagged release.**
-- **Qwen4-Exp / Qwen3.8-Flash-Next (source patch on `0.5.18-sm121` ONLY, not in
-  `0.5.19-sm121`; native upstream from `0.5.20-sm121` via
-  [#37500](https://github.com/sgl-project/sglang/pull/37500))**: upstream
-  [PR #36497](https://github.com/sgl-project/sglang/pull/36497) (still open,
-  not in v0.5.18, v0.5.19 or `main`) applied to the source before install. It is
-  the only implementation of `Qwen4ExpForConditionalGeneration` / `model_type
-  qwen4_exp` anywhere; without it the image refuses
-  `RadixArk/Qwen3.8-Flash-Next-NVFP4` at load with *"has no SGLang
-  implementation"*. The build is only half of it: the two GB10/SM121 QSA
-  decode fixes are deliberately **runtime** patches in the Ansible role, one of
-  them a defensive veto against an upstream gate expression that was respelled
-  three times in three days, one spelling of which silently corrupts
-  long-context output on GB10. An image built from the source patch alone
-  crashes at backend init on a Spark.
-  **Why it is absent from `0.5.19-sm121`:** the patch is a squash of the
-  upstream branch cut against a v0.5.18-era base and it does not rebase onto
-  v0.5.19 by `patch(1)` (15 files with rejected hunks), while the upstream
-  branch itself has moved on. So `0.5.19-sm121` refuses
-  `RadixArk/Qwen3.8-Flash-Next-NVFP4` at load and `0.5.18-sm121` stays the tag
-  for that model.
+- **Experimental one-off tags**: `0.5.13-dev-nemotronh-mtp-sm121` (NemotronH MTP with
+  radix cache, [PR #27998](https://github.com/sgl-project/sglang/pull/27998)) and
+  `0.5.14-gemmadiffusion-sm121` (SGLang `main @ 3a1417a` plus DiffusionGemma,
+  [PR #28054](https://github.com/sgl-project/sglang/pull/28054)). First-contact /
+  unvalidated, details in the [file history](https://github.com/vroomfondel/dgxarley/commits/main/DOCKERHUB_OVERVIEW_dgx-spark-sglang.md).
+- **Qwen4-Exp / Qwen3.8-Flash-Next**: native from `0.5.20-sm121` on
+  ([#37500](https://github.com/sgl-project/sglang/pull/37500)), source patch
+  ([PR #36497](https://github.com/sgl-project/sglang/pull/36497)) on `0.5.18-sm121`,
+  absent from `0.5.19-sm121`, which refuses the model at load. The GB10 QSA decode
+  fixes are **runtime** patches in the Ansible role, see below.
 - **Nemotron-3.5-Lightning speculative decoding (`0.5.18-sm121`)**: upstream
   [PR #36186](https://github.com/sgl-project/sglang/pull/36186) (merged
   2026-08-25, three days after the v0.5.18 tag) backported together with its
@@ -191,18 +155,18 @@ ecosystem is only slowly shipping kernels for.
   target **unspeculated** does not need this patch. That expiry has **arrived**:
   v0.5.19 contains the merged commit, so `0.5.19-sm121` serves all three
   drafters natively and applies no backport.
-- Built on a CUDA 13.2 base for the GB10 codegen path. `1.0.0-sm121` uses
-  [`xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132`](https://hub.docker.com/r/xomoxcc/dgx-spark-pytorch-dev)
-  (NCCL **2.32.7** built from source and torchvision built with CUDA ops + nvJPEG,
-  otherwise identical to v2) and no longer
-  apt-installs an unpinned second `libnccl2`: torch loaded the base's copy anyway,
-  so the apt one was ~200 MB of dead weight. NCCL 2.31/2.32 fix an aarch64
-  NET/Socket task-slot race, a missing load ordering on the NET/IB CTS FIFO, a
-  NET/IB hang at request-counter wrap and refresh RoCE GIDs after a GID change.
-  Earlier tags: NCCL 2.30.7; PyTorch 2.14.1
-  on `0.5.23-sm121`, PyTorch 2.13 on `0.5.19-sm121` through `0.5.21-sm121` (CUDA
-  13.1 / PyTorch 2.10 fallback is ~45 % slower end-to-end). `0.5.23-sm121` uses the
-  new **slim** base
+- **Base image**: `1.0.1-sm121` is built on
+  [`xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134`](https://hub.docker.com/r/xomoxcc/dgx-spark-pytorch-dev)
+  (**PyTorch 2.15.0, CUDA 13.4.1**, triton 3.9.0). It needs a host driver that can run
+  CUDA 13.4 containers (R580 or newer by CUDA minor-version compatibility; tested on
+  620.73.04 only). NCCL is **2.32.7** built from source, as on `1.0.0-sm121`; the
+  CUDA 13.4.1 image also brings an apt `libnccl2` 2.31.2, which torch does not load.
+  `1.0.0-sm121` uses `2.14.1-v4-cu132` (PyTorch 2.14.1, CUDA 13.2.1). NCCL 2.31/2.32 fix
+  an aarch64 NET/Socket task-slot race, a missing load ordering on the NET/IB CTS FIFO,
+  a NET/IB hang at request-counter wrap and refresh RoCE GIDs after a GID change.
+  Earlier tags: NCCL 2.30.7; PyTorch 2.14.1 on `0.5.23-sm121`, PyTorch 2.13 on
+  `0.5.19-sm121` through `0.5.21-sm121` (CUDA 13.1 / PyTorch 2.10 fallback is ~45 %
+  slower end-to-end). `0.5.23-sm121` introduced the **slim** base
   [`xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132`](https://hub.docker.com/r/xomoxcc/dgx-spark-pytorch-dev)
   and removes the flashinfer trtllm-gen cubins (fmha / batched_gemm, ~7 GB, built
   for sm100/sm103/sm107 only and unloadable on sm121) in the builder stage. The
@@ -213,12 +177,12 @@ ecosystem is only slowly shipping kernels for.
   ([NVIDIA/nccl#2167](https://github.com/NVIDIA/nccl/issues/2167)) — set
   `NCCL_NVLS_ENABLE=0` when running these (free on non-NVLink hardware; the
   Ansible role does this for you). The issue is still open; that 2.32.7 fixes it
-  is not verified, so keep the setting on `1.0.0-sm121` too
-- **SGLang v1.0.0 notes** (`1.0.0-sm121`): settings SGLang cannot honor now fail at
+  is not verified, so keep the setting on `1.0.0-sm121` and `1.0.1-sm121` too
+- **SGLang v1.0.x notes** (`1.0.0-sm121` and later): settings SGLang cannot honor now fail at
   startup instead of being adjusted with a warning, and the flags deprecated in 0.5.x
   are removed (e.g. `--disable-cuda-graph`, tool parser `qwen25` -> `qwen`); the
   dgxarley launch scripts and profiles are adapted. Admin routes need
-  `--admin-api-key`. The image reports `sglang 1.0.0` (v1.0 derives the version from
+  `--admin-api-key`. The images report `sglang 1.0.0` / `1.0.1` (v1.0 derives the version from
   git via setuptools_scm, which a tarball build cannot see; pinned statically).
 - **orjson replaced by meteorjson** (`1.0.0-sm121` builds from 2026-12-11 on): orjson
   up to 3.13.0 has five unpatched memory-safety flaws, among them code execution and
@@ -229,10 +193,11 @@ ecosystem is only slowly shipping kernels for.
   [`meteorjson`](https://github.com/trailofbits/meteorjson) (orjson 3.13.0 API) plus
   `meteorjson-orjson`, whose `.pth` import hook makes every `import orjson` resolve to
   meteorjson, and uninstalls orjson. Check with
-  `python3 -c "import orjson; print(orjson.__name__)"` (prints `meteorjson`); `pip check`
-  reporting sglang's missing `orjson` requirement is expected. Earlier tags still ship
+  `python3 -c "import orjson; print(orjson.__name__)"` (prints `meteorjson`). SGLang
+  v1.0.1 requires meteorjson itself; on `1.0.0-sm121` `pip check` reports the missing
+  `orjson`, which is expected. Earlier tags still ship
   the vulnerable orjson. Trail of Bits maintains meteorjson only until **2027-05-31**,
-  so this is a stopgap until upstream orjson is fixed or SGLang drops it.
+  so this is a stopgap.
 - **SGLang v0.5.22 / v0.5.23 items relevant to GB10** (`0.5.23-sm121`):
   [#32779](https://github.com/sgl-project/sglang/pull/32779) SM120 Triton
   sparse-MLA prefill backend for DSA,
@@ -277,14 +242,15 @@ actionable error instead.
 
 ## Tags
 
-| Tag            | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `1.0.0-sm121`  | SGLang v1.0.0 + SM121 patches; base `xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132` (PyTorch 2.14.1, CUDA 13.2.1, **NCCL 2.32.7** from source, torchvision with CUDA ops + nvJPEG; no apt `libnccl2`); flashinfer **0.7.4** + `flashinfer-jit-cache-sm121a` provider (no JIT compile at boot) + nvidia-cutlass-dsl 4.8.0; transformers 5.19.0; reports `sglang 1.0.0`; image 14.0 GB uncompressed in 9 layers. Patch-set acceptance gate clean. GPU-validated on the previous build (v3 base), single DGX Spark (TP1): Qwen4-35B-A3B-NVFP4 GSM8K 98.4 % (MTP) / 98.6 % (no MTP), engine max 723 tok/s at 32 concurrent with MTP (accept len ~3.4). The first 1.0.0 build (v2 base, NCCL 2.30.7) also ran Qwen3.8-27B-NVFP4 + DSpark (GSM8K 97.5 %, engine max +9 % at 32 concurrent vs `0.5.21-sm121`) and Gemma-4-26B-A4B-NVFP4 + MTP (GSM8K 96.8 % thinking off / 98.0 % on). **Not yet validated multi-node (TP4 / RoCE). (current)** |
-| `0.5.23-sm121` | SGLang v0.5.23 (covers v0.5.22 too) + SM121 patches; **new slim PyTorch 2.14.1 base** (`xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132`); flashinfer **0.7.3** (deliberately past upstream's 0.7.2 pin) + nvidia-cutlass-dsl 4.8.0; transformers 5.19.0 + tokenizers 0.23.2; flashinfer trtllm-gen cubins (sm100/sm103/sm107 only, ~7 GB, unloadable on sm121) removed in the builder stage, image 13.5 GB uncompressed in 9 layers (38.2 GB in 37 layers on the fat base). Patch-set acceptance gate clean; GPU smoke on a single DGX Spark only (Nemotron-3.5-Lightning-30B-A3B-NVFP4 + DSPARK draft, TP1, GSM8K 10/10, decode with CUDA graphs, no cubin download attempts). Not validated multi-node (TP4 / RoCE) or with GLM-DSA / Qwen3.8 profiles.                                                                                                                                                                                 |
-| `0.5.21-sm121` | SGLang v0.5.21 + SM121 patches; quiet build side (only the cosmetic sgl-kernel patch suffix moves); xgrammar 0.2.7 + sentencepiece 0.2.1 pinned; speculative kernels moved from AOT to JIT upstream (#40033); PyTorch 2.13 base, flashinfer 0.6.18.post1 + cutlass-dsl 4.6.2. Deployed default on the private cluster since 2026-10-03                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `0.5.20-sm121` | SGLang v0.5.20 + SM121 patches; Qwen3.8-Flash-Next is **native** (#37500), no 20k-line source patch needed; SM121 QSA pieces upstreamed (our p65 self-gates off, p66 only widens the TP contract); PyTorch 2.13 base, flashinfer 0.6.18.post1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `0.5.19-sm121` | SGLang v0.5.19 + SM121 patches; PyTorch 2.13 base, flashinfer 0.6.18.post1; no Qwen4-Exp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| older tags     | `0.5.18-sm121` and older, incl. `-gemma4`/`-gemmadiffusion`/`-dev` variants: still pullable, notes in the [file history](https://github.com/vroomfondel/dgxarley/commits/main/DOCKERHUB_OVERVIEW_dgx-spark-sglang.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Tag            | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `1.0.1-sm121`  | SGLang v1.0.1 + SM121 patches; base `xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134` (**PyTorch 2.15.0, CUDA 13.4.1**, NCCL 2.32.7 from source, torchvision 0.29.2 with CUDA ops + nvJPEG); flashinfer **0.7.7** + `flashinfer-jit-cache-sm121a` + nvidia-cutlass-dsl 4.8.0; triton 3.9.0; transformers 5.19.0; xgrammar 0.2.9; **Bienenelfe 1.1 port baked in**; image 15.2 GB uncompressed in 9 layers. GPU-validated on a single DGX Spark: Bienenelfe-1.1-NVFP4 (TP1) GSM8K 156/160, engine max 57 tok/s single stream, 326 tok/s at 8 concurrent; Bienenelfe-1.1 FP8 (TP2/EP2, both ranks on one GPU) GSM8K 158/160. **Not yet validated multi-node (TP4 / RoCE); other models only smoke-tested. (current)**                                                                                                                                                                                                                                                                                                                                                                  |
+| `1.0.0-sm121`  | SGLang v1.0.0 + SM121 patches; base `xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132` (PyTorch 2.14.1, CUDA 13.2.1, **NCCL 2.32.7** from source, torchvision with CUDA ops + nvJPEG; no apt `libnccl2`); flashinfer **0.7.4** + `flashinfer-jit-cache-sm121a` provider (no JIT compile at boot) + nvidia-cutlass-dsl 4.8.0; transformers 5.19.0; reports `sglang 1.0.0`; image 14.0 GB uncompressed in 9 layers. Patch-set acceptance gate clean. GPU-validated on the previous build (v3 base), single DGX Spark (TP1): Qwen4-35B-A3B-NVFP4 GSM8K 98.4 % (MTP) / 98.6 % (no MTP), engine max 723 tok/s at 32 concurrent with MTP (accept len ~3.4). The first 1.0.0 build (v2 base, NCCL 2.30.7) also ran Qwen3.8-27B-NVFP4 + DSpark (GSM8K 97.5 %, engine max +9 % at 32 concurrent vs `0.5.21-sm121`) and Gemma-4-26B-A4B-NVFP4 + MTP (GSM8K 96.8 % thinking off / 98.0 % on). Validated on 4 nodes (TP4/EP4 over RoCE): Qwen4-35B-A3B-NVFP4 GSM8K 252/256, engine max 1286 tok/s at 32 concurrent; Qwen3.8-Flash-Next-NVFP4 252/256; MiMo-V2.6-Flash-RL-NVFP4 250/256 (previous) |
+| `0.5.23-sm121` | SGLang v0.5.23 (covers v0.5.22 too) + SM121 patches; **new slim PyTorch 2.14.1 base** (`xomoxcc/dgx-spark-pytorch-dev:2.14.1-v2-cu132`); flashinfer **0.7.3** (deliberately past upstream's 0.7.2 pin) + nvidia-cutlass-dsl 4.8.0; transformers 5.19.0 + tokenizers 0.23.2; flashinfer trtllm-gen cubins (sm100/sm103/sm107 only, ~7 GB, unloadable on sm121) removed in the builder stage, image 13.5 GB uncompressed in 9 layers (38.2 GB in 37 layers on the fat base). Patch-set acceptance gate clean; GPU smoke on a single DGX Spark only (Nemotron-3.5-Lightning-30B-A3B-NVFP4 + DSPARK draft, TP1, GSM8K 10/10, decode with CUDA graphs, no cubin download attempts). Not validated multi-node (TP4 / RoCE) or with GLM-DSA / Qwen3.8 profiles.                                                                                                                                                                                                                                                                                                                           |
+| `0.5.21-sm121` | SGLang v0.5.21 + SM121 patches; quiet build side (only the cosmetic sgl-kernel patch suffix moves); xgrammar 0.2.7 + sentencepiece 0.2.1 pinned; speculative kernels moved from AOT to JIT upstream (#40033); PyTorch 2.13 base, flashinfer 0.6.18.post1 + cutlass-dsl 4.6.2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `0.5.20-sm121` | SGLang v0.5.20 + SM121 patches; Qwen3.8-Flash-Next is **native** (#37500), no 20k-line source patch needed; SM121 QSA pieces upstreamed (our p65 self-gates off, p66 only widens the TP contract); PyTorch 2.13 base, flashinfer 0.6.18.post1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `0.5.19-sm121` | SGLang v0.5.19 + SM121 patches; PyTorch 2.13 base, flashinfer 0.6.18.post1; no Qwen4-Exp                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| older tags     | `0.5.18-sm121` and older, incl. `-gemma4`/`-gemmadiffusion`/`-dev` variants: still pullable, notes in the [file history](https://github.com/vroomfondel/dgxarley/commits/main/DOCKERHUB_OVERVIEW_dgx-spark-sglang.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 All tags are **`linux/arm64` only** — these images are useless on x86_64 and on
 non-GB10 NVIDIA hardware (the kernels are arch-pruned to `sm_121`).
@@ -303,7 +269,7 @@ Relevant entry points:
 - [`scripts/container-build/Dockerfile.sglang-nightly`](https://github.com/vroomfondel/dgxarley/blob/main/scripts/container-build/Dockerfile.sglang-nightly)
   — the Dockerfile itself (derived from `scitrera/cuda-containers`, maintained
   here); optional steps are build ARGs set from the recipe
-- [`scripts/patches/sglang-0.5.23-sm121.recipe`](https://github.com/vroomfondel/dgxarley/blob/main/scripts/patches/sglang-0.5.23-sm121.recipe)
+- [`scripts/patches/sglang-1.0.1-sm121.recipe`](https://github.com/vroomfondel/dgxarley/blob/main/scripts/patches/sglang-1.0.1-sm121.recipe)
   — recipe pinned by the build (SGLang + flashinfer + cutlass-dsl + transformers
   pins, plus the per-release patch gates). One recipe per tag, they are kept
   rather than edited in place
