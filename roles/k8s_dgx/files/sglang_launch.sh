@@ -805,6 +805,9 @@ if [ "$SGLANG_DISABLE_CUDA_GRAPH" = "true" ] || [ "$SGLANG_CUDA_GRAPH_MAX_BS" = 
 elif [ -n "$SGLANG_CUDA_GRAPH_MAX_BS" ] && [ "$SGLANG_CUDA_GRAPH_MAX_BS" != "256" ]; then
   args+=(--cuda-graph-max-bs-decode "$SGLANG_CUDA_GRAPH_MAX_BS")
 fi
+if [ -n "$SGLANG_CUDA_GRAPH_BACKEND_DECODE" ] && [ "$SGLANG_DISABLE_CUDA_GRAPH" != "true" ] && [ "$SGLANG_CUDA_GRAPH_MAX_BS" != "0" ]; then
+  args+=(--cuda-graph-backend-decode "$SGLANG_CUDA_GRAPH_BACKEND_DECODE")
+fi
 # An explicit prefill backend (full|breakable|tc_piecewise|disabled) wins over
 # disable_piecewise_cuda_graph; disable_cuda_graph above still wins over both.
 if [ -n "$SGLANG_CUDA_GRAPH_BACKEND_PREFILL" ] && [ "$_cg_prefill_disabled" != "1" ]; then

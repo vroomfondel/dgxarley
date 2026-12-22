@@ -1,0 +1,75 @@
+---
+# Model profile: pdchristian/Bienenelfe-1.1-NVFP4
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+#
+# Community ModelOpt 0.48.0 NVFP4 W4A4 quant (group 16) of Aleph-Alpha/Bienenelfe-1.1 (Apache-2.0), 41 GB.
+# Kolibri1_1ForCausalLM: 50 layers, 384 experts top-6 + 1 shared, 48 Q / 4 KV heads, head_dim 128, 40 sliding-window
+# layers (513, RoPE) + 10 indexed-attention layers (NoPE, sparse top-2048 selection, KV shared between layers).
+# Quantized: routed + shared experts, dense MLPs of layers 0-1, q/k/v/o_proj. BF16: lm_head, embed_tokens, router
+# gates, norms, q_proj of the shared-KV consumer layers 9, 14, 34, 39, 44, 49.
+#
+# STATUS: starts and generates correctly on one GB10 (standalone, 2026-12-22) with the native sparse-attention kernels
+#   (p79): GSM8K 157/160 at the model card sampling (same as the torch path), needle prompts from 3k to 115k tokens,
+#   mixed-length batches, 2700-token generations, aborts with slot reuse, tool call, reasoning switch (verified on v1.0.0
+#   with the port delivered at pod start). SGLang v1.0.0/v1.0.1 have no such model: the image 1.0.1-sm121 carries the port
+#   baked in at build time (recipe APPLY_BIENENELFE_PORT, scripts/container-build/bienenelfe/): model, config, ops,
+#   reasoning parser `bienenelfe`, breakable decode graph output fix and the sparse-kernel adapter with the vendored
+#   Aleph Alpha NVFP4 CuTe/CUDA kernels (KV pool of 128-token page records). Everything is inert for other models; the
+#   kernels switch on only with bienenelfe_sparse_kernels "1" (SGLANG_BIENENELFE_SPARSE_KERNELS) at run time.
+#   The native extensions and the CuTe kernels compile on the first start (GPU needed); their caches live under
+#   FLASH_ATTENTION_CUTE_DSL_CACHE_DIR (set by the role, TORCH_EXTENSIONS_DIR defaults to <dir>/torch_extensions), so
+#   keep that directory persistent.
+#   Single stream ~50 tok/s at any context (torch path: 46 short, 22 at 6k, 7 at 20k), 8 streams ~320 tok/s peak,
+#   prefill ~4.7k tok/s (torch path ~650 tok/s). The kernels keep K/V of the 10 indexed layers in NVFP4, so logits differ
+#   slightly from the torch path (top-1 agreement 89-99 % teacher-forced); unset bienenelfe_sparse_kernels and page_size
+#   for the exact BF16 torch path.
+#
+# Constraints encoded below:
+#   - Single node, TP=1: attention is replicated by design, TP>1 needs a KV-pool head-count patch (not written).
+#   - page_size 128 + bienenelfe_sparse_kernels "1": the kernel KV pool stores one 128-token page record per page.
+#   - kv_cache_dtype bfloat16: the checkpoint declares an FP8 KV cache; the 40 sliding layers (and the torch path) need BF16.
+#   - cuda_graph_backend_decode breakable: the indexed layers are eager breaks inside the decode graph, so the MoE
+#     stays graph-captured; needs the baked-in BCG dataclass fix. A full graph would capture the host-side selection and crash; "disabled" works too
+#     for this model (eager flashinfer_cutlass measured fine) at about 20 tok/s single stream.
+#   - disable_deep_gemm: DeepGEMM would round the FP32 block scales (plugin requirement).
+_model_profile:
+  "pdchristian/Bienenelfe-1.1-NVFP4":
+    knowledge_cutoff: null  # not stated on the card
+    release_date: null  # not verified
+    info_url: "https://huggingface.co/pdchristian/Bienenelfe-1.1-NVFP4"
+    nccl_transport: "roce"
+    nodes: [1]
+    tp_size: 1
+    ep_size: 1
+    num_experts: 384
+    enable_eplb: false
+    enable_expert_distribution_metrics: false
+    context_length: 131072  # native 262144; kernel path checked with needles up to 115k tokens
+    quantization: "modelopt_fp4"
+    sglang_image: "xomoxcc/dgx-spark-sglang:1.0.1-sm121"  # first image with the port baked in
+    trust_remote_code: false
+    kv_cache_dtype: "bfloat16"
+    attention_backend: "triton"
+    moe_runner_backend: "flashinfer_cutlass"
+    fp4_gemm_backend: "flashinfer_cutlass"
+    disable_deep_gemm: true
+    disable_cuda_graph: false
+    disable_piecewise_cuda_graph: true
+    cuda_graph_backend_decode: "breakable"
+    cuda_graph_max_bs: 8
+    max_running_requests: 8
+    chunked_prefill_size: 4096  # the torch selection path scales with chunk x history
+    page_size: 128  # --page-size, the kernel KV pool record size
+    bienenelfe_sparse_kernels: "1"  # run-time gate of the native kernels; remove together with page_size for the torch path
+    jit_max_jobs: 4
+    pp_async_batch_depth: 0
+    mem_fraction_static: "0.60"  # post-weight KV reserve
+    weight_loader_drop_cache_after_load: true  # GB10 unified memory: page cache blocks other CUDA contexts
+    reasoning_parser: "bienenelfe"
+    reasoning_efforts: ["high", "medium", "low", "none"]
+    tool_call_parser: "qwen"  # <tool_call>{"name": ..., "arguments": ...}</tool_call>, same wire format as Hermes
+    recommended_sampling:  # model card
+      temperature: 1.0
+      top_p: 0.99
+      top_k: 128
+    # EOS ids from generation_config: 127906 and 127901; check that SGLang stops on both.

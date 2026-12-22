@@ -15,6 +15,7 @@
 #   qwen38_27b       vroomfondel/Qwen3.8-27B-NVFP4-ModelOpt, DSPARK draft (SPEC=eagle: MTP head)
 #   nemotron3_super  nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4, EAGLE MTPv2 draft (SPEC=builtin: MTP head)
 #   qwen4_radixark   RadixArk/Qwen4-35B-A3B-NVFP4, NEXTN MTP, image 1.0.0-sm121 + p71/p72 (FP4 KV)
+#   bienenelfe_nvfp4 pdchristian/Bienenelfe-1.1-NVFP4, modelopt_fp4, TP=1, image 1.0.1-sm121 with the port baked in (native sparse kernels, page size 128; BIENENELFE_KERNELS=0: torch indexed attention)
 #   custom           any MODEL, args only from MODEL_ARGS / the command line
 # Both Qwen3.8 checkpoints exceed the unified pool, so their presets offload the 51 GB
 # PLE table to a file-backed mmap (PLE_DIR, must be local NVMe). Not cluster-validated.
@@ -29,7 +30,7 @@
 #   PRESET=list scripts/run_standalone.sh
 #
 # Environment overrides:
-#   PRESET        qwen38_nvidia | qwen38_radixark | nemotron35_lightning | qwen38_27b | nemotron3_super | qwen4_radixark | custom | list
+#   PRESET        qwen38_nvidia | qwen38_radixark | nemotron35_lightning | qwen38_27b | nemotron3_super | qwen4_radixark | bienenelfe_nvfp4 | custom | list
 #   MODEL         from the preset (required for custom)
 #   IMAGE         from the preset (xomoxcc/dgx-spark-sglang:0.5.23-sm121)
 #   MODEL_ARGS    sglang args replacing the preset args entirely
@@ -305,6 +306,39 @@ preset_qwen4_radixark() {
             --speculative-eagle-topk 1
             --speculative-num-draft-tokens "$((steps + 1))"
         )
+    fi
+}
+
+preset_bienenelfe_nvfp4() {
+    P_IMAGE="xomoxcc/dgx-spark-sglang:1.0.1-sm121"
+    P_MODEL="pdchristian/Bienenelfe-1.1-NVFP4"
+    P_ENV=(SGLANG_ENABLE_JIT_DEEPGEMM=false)
+    P_PLE=0
+    P_DRAFTS=()
+    P_ARGS=(
+        --quantization modelopt_fp4
+        --kv-cache-dtype bfloat16
+        --attention-backend triton
+        --moe-runner-backend flashinfer_cutlass
+        --fp4-gemm-backend flashinfer_cutlass
+        --mem-fraction-static "${MEM_FRACTION:-0.60}"
+        --context-length "${CONTEXT_LENGTH:-$([[ "${BIENENELFE_KERNELS:-1}" == "1" ]] && echo 131072 || echo 32768)}"
+        --max-running-requests "${MAX_RUNNING:-8}"
+        --cuda-graph-max-bs-decode "${MAX_RUNNING:-8}"
+        --cuda-graph-backend-decode breakable
+        --cuda-graph-backend-prefill disabled
+        --chunked-prefill-size 4096
+        --reasoning-parser bienenelfe
+        --tool-call-parser qwen
+    )
+    if [[ "${BIENENELFE_KERNELS:-1}" == "1" ]]; then
+        P_ENV+=(
+            SGLANG_BIENENELFE_SPARSE_KERNELS=1
+            FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED=1
+            FLASH_ATTENTION_CUTE_DSL_CACHE_DIR=/root/.cache/sglang/bienenelfe_cute
+            TORCH_EXTENSIONS_DIR=/root/.cache/sglang/bienenelfe_cute/torch_extensions
+        )
+        P_ARGS+=(--page-size 128)
     fi
 }
 

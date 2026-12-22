@@ -399,6 +399,10 @@ sglang_disable_piecewise_cuda_graph: "{{ sglang_model_profiles[_sglang_active_mo
 # value overrides disable_piecewise_cuda_graph and bypasses that auto-disable.
 # disable_cuda_graph still wins (both phases disabled).
 sglang_cuda_graph_backend_prefill: "{{ sglang_model_profiles[_sglang_active_model].cuda_graph_backend_prefill | default('') }}"
+# Bienenelfe sparse-attention kernels (patch p79): "1" turns them on, empty = torch path. Needs page_size 128.
+sglang_bienenelfe_sparse_kernels: "{{ sglang_model_profiles[_sglang_active_model].bienenelfe_sparse_kernels | default('') }}"
+# Explicit decode CUDA-graph backend -> --cuda-graph-backend-decode (full, breakable, disabled). Empty = no flag.
+sglang_cuda_graph_backend_decode: "{{ sglang_model_profiles[_sglang_active_model].cuda_graph_backend_decode | default('') }}"
 # Disable the flashinfer_cutlass MoE FP4 allgather path
 # (--disable-flashinfer-cutlass-moe-fp4-allgather). Diagnostic switch for the
 # cudaErrorIllegalInstruction crashes seen on SM121 with moe_runner_backend=
