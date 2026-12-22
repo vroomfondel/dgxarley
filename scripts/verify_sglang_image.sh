@@ -43,11 +43,12 @@ CONNECTION="${2:-}"
 [[ -n "${IMAGE}" ]] || { sed -n '/^# Usage:/,/^# Exit codes:/p' "$0"; exit 2; }
 [[ -d "${PATCH_SRC}" ]] || { echo "ERROR: patch dir not found: ${PATCH_SRC}" >&2; exit 2; }
 
-# Mirrors the model-name gates in the patch set (gate_model()).
+# Mirrors the model-name gates in the patch set (gate_model()); the bienenelfe scenario proves the runtime patches do not collide with the baked-in port.
 SCENARIOS=(
     "bare::"
     "glm:SGLANG_MODEL=zai-org/GLM-5.2-NVFP4:SGLANG_DSA_INDEXER_TRITON=1"
     "hy3:SGLANG_MODEL=tencent/Hy3-NVFP4:SGLANG_HUNYUAN_TOKEN_SUFFIX=1"
+    "bienenelfe:SGLANG_MODEL=pdchristian/Bienenelfe-1.1-NVFP4:SGLANG_REASONING_PARSER=bienenelfe"
 )
 
 run_podman() {
@@ -291,6 +292,62 @@ else
         echo "        (p66_qsa_sm121_kda_kernel.py TP4 widening did not take effect)"
         failures=$((failures + 1))
     fi
+fi
+
+# Baked-in Bienenelfe port (recipe APPLY_BIENENELFE_PORT): EXPECT_BIENENELFE=1 makes its absence a failure, unset the section self-skips.
+echo
+echo "--- bienenelfe (baked in)"
+bien_out="$(run_podman run --rm -i "${IMAGE}" python3 - <<"PY" 2>&1 || true
+import os, sys
+
+def emit(tag, ok, detail=""):
+    print(f"{tag}={'1' if ok else '0'} {detail}")
+
+try:
+    from sglang.srt.models.registry import ModelRegistry
+    names = set(getattr(ModelRegistry, "models", {}) or {})
+    emit("ARCH", "Bienenelfe1_1ForCausalLM" in names and "Kolibri1_1ForCausalLM" in names)
+except Exception as exc:  # noqa: BLE001
+    emit("ARCH", False, f"{type(exc).__name__}: {exc}")
+    sys.exit(0)
+
+try:
+    from sglang.srt.parser.reasoning_parser import BienenelfeDetector, ReasoningParser
+    emit("PARSER", "bienenelfe" in ReasoningParser.DetectorMap and not BienenelfeDetector.thinking_enabled({}, "none"))
+except Exception as exc:  # noqa: BLE001
+    emit("PARSER", False, f"{type(exc).__name__}: {exc}")
+
+try:
+    import sglang
+    from sglang.srt.layers.attention.bienenelfe_sparse_layout import sparse_kernels_enabled
+    root = os.path.dirname(sglang.__file__)
+    kernels = os.path.join(root, "srt/layers/attention/bienenelfe_kernels")
+    emit("KERNELS", os.path.isfile(os.path.join(kernels, "nvfp4_attention.cu")) and os.path.isfile(os.path.join(kernels, "LICENSE.aleph-alpha")))
+    emit("GATE_OFF", not sparse_kernels_enabled())
+except Exception as exc:  # noqa: BLE001
+    emit("KERNELS", False, f"{type(exc).__name__}: {exc}")
+PY
+)"
+bien_val() { grep -oP "(?<=^$1=)[01]" <<< "${bien_out}" | head -1; }
+if [[ "$(bien_val ARCH)" != "1" ]]; then
+    if [[ "${EXPECT_BIENENELFE:-0}" == "1" ]]; then
+        echo "  FAIL  the Bienenelfe port is NOT in this image, but EXPECT_BIENENELFE=1"
+        grep -E "^ARCH=" <<< "${bien_out}" | sed 's/^/        /'
+        failures=$((failures + 1))
+    else
+        echo "  skip  no Bienenelfe port in this image (set EXPECT_BIENENELFE=1 to require it)"
+    fi
+else
+    echo "  ok    Bienenelfe1_1ForCausalLM and Kolibri1_1ForCausalLM are in the model registry"
+    for check in PARSER KERNELS GATE_OFF; do
+        if [[ "$(bien_val "${check}")" == "1" ]]; then
+            echo "  ok    ${check}"
+        else
+            echo "  FAIL  ${check}"
+            grep -E "^${check}=" <<< "${bien_out}" | sed 's/^/        /'
+            failures=$((failures + 1))
+        fi
+    done
 fi
 
 echo

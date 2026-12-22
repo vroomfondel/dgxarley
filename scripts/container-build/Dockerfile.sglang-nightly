@@ -747,6 +747,19 @@ RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
         python3 -c "import importlib.metadata as m, orjson, meteorjson; assert orjson is meteorjson; assert not any(d.metadata['Name'] == 'orjson' for d in m.distributions()); print('orjson ->', orjson.__name__, orjson.__version__)"; \
     fi
 
+# dgxarley: Bienenelfe 1.1 port (model, reasoning parser, BCG dataclass fix, sparse-kernel adapter + vendored kernels) installed into
+# the sglang package by bienenelfe/install_bienenelfe.py. Any anchor drift, uncompilable file or failed import fails the build.
+# Native extensions compile on first start (needs a GPU); their caches are set at run time via FLASH_ATTENTION_CUTE_DSL_CACHE_DIR.
+ARG APPLY_BIENENELFE_PORT=0
+COPY bienenelfe/ /tmp/bienenelfe/
+RUN if [ "$APPLY_BIENENELFE_PORT" = "1" ]; then \
+        echo "=== Installing the Bienenelfe port ===" && \
+        python3 /tmp/bienenelfe/install_bienenelfe.py --import-smoke; \
+    else \
+        echo "=== Skipping the Bienenelfe port (APPLY_BIENENELFE_PORT=${APPLY_BIENENELFE_PORT}) ==="; \
+    fi; \
+    rm -rf /tmp/bienenelfe
+
 # Break up dist-packages into smaller layers to avoid hitting Docker layer size limits
 COPY stages/directory_split2.sh /opt/directory_split2.sh
 RUN chmod +x /opt/directory_split2.sh && \

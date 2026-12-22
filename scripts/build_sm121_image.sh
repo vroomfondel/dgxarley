@@ -1404,6 +1404,7 @@ resolve_source_patch_gates() {
     GATE_QWEN36_MIXED_NVFP4=0;  if recipe_flag_on APPLY_QWEN36_MIXED_NVFP4_PR27906; then GATE_QWEN36_MIXED_NVFP4=1;  fi
     GATE_QWEN4EXP=0;            if recipe_flag_on APPLY_QWEN4EXP_PR36497;            then GATE_QWEN4EXP=1;            fi
     GATE_NEMOTRON35_SPEC=0;     if recipe_flag_on APPLY_NEMOTRON35_SPEC_PR36186;     then GATE_NEMOTRON35_SPEC=1;     fi
+    GATE_BIENENELFE=0;          if recipe_flag_on APPLY_BIENENELFE_PORT;             then GATE_BIENENELFE=1;          fi
 }
 
 cleanup_build_context() {
@@ -1420,6 +1421,8 @@ stage_build_context() {
     cp -a "${CONTEXT_SRC_DIR}/." "${BUILD_CTX}/"
     mkdir -p "${BUILD_CTX}/patches"
     echo "Build context: ${BUILD_CTX}"
+    # Single source of the patch helper: the runtime patch set; the Bienenelfe installer runs the same _patchlib at build time.
+    install -m 0644 "${SGLANG_PATCHES_DIR}/_patchlib.py" "${BUILD_CTX}/bienenelfe/_patchlib.py"
 
     # Always staged: the Dockerfile COPYs the sgl-kernel files unconditionally, their application is gated by APPLY_SGL_KERNEL_* build args.
     local always_source_patches=(
@@ -1651,6 +1654,7 @@ run_build() {
     echo "    qwen36-mixed PR27906    = ${GATE_QWEN36_MIXED_NVFP4}  (recipe APPLY_QWEN36_MIXED_NVFP4_PR27906)"
     echo "    qwen4exp PR36497        = ${GATE_QWEN4EXP}  (recipe APPLY_QWEN4EXP_PR36497)"
     echo "    nemotron35-spec PR36186 = ${GATE_NEMOTRON35_SPEC}  (recipe APPLY_NEMOTRON35_SPEC_PR36186)"
+    echo "    bienenelfe port         = ${GATE_BIENENELFE}  (recipe APPLY_BIENENELFE_PORT; scripts/container-build/bienenelfe/)"
     echo "    tilelang variant   = $(recipe_tilelang_variant || true)  (empty = canonical file; recipe TILELANG_PATCH_VARIANT)"
     echo "    sgl-kernel variant = $(recipe_sgl_kernel_variant || true)  (empty = -mainahead/canonical; recipe SGL_KERNEL_PATCH_VARIANT)"
 
@@ -1702,6 +1706,7 @@ run_build() {
         --build-arg "APPLY_QWEN36_MIXED_NVFP4_PR27906=${GATE_QWEN36_MIXED_NVFP4}" \
         --build-arg "APPLY_QWEN4EXP_PR36497=${GATE_QWEN4EXP}" \
         --build-arg "APPLY_NEMOTRON35_SPEC_PR36186=${GATE_NEMOTRON35_SPEC}" \
+        --build-arg "APPLY_BIENENELFE_PORT=${GATE_BIENENELFE}" \
         -t "${IMAGE_TAG}" \
         -t "docker.io/${IMAGE_TAG}" \
         "${BUILD_CTX}"
