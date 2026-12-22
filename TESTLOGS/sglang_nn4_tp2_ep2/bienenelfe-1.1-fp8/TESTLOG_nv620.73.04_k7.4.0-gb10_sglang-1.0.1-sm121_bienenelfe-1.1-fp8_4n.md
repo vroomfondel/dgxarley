@@ -1,6 +1,6 @@
 # SGLang Test Log: Bienenelfe-1.1 FP8 (Aleph Alpha), 4 Nodes, 2 replicas of TP=2 EP=2 over RoCE, v1.0.1-sm121
 
-First run of the tensor-parallel path of the Bienenelfe port on two physical nodes per copy, and first start with the full context length and 32 parallel requests. Both copies came up without a restart. GSM8K at 16 and 64 parallel requests in total: 157/160 and 252/256 correct, cluster peak 394.6 and 991.7 tok/s, no failed request.
+First run of the tensor-parallel path of the Bienenelfe port on two physical nodes per copy, and first start with the full context length and 32 parallel requests. Both copies came up without a restart. GSM8K at 16 and 64 parallel requests in total: 157/160 and 252/256 correct, cluster peak 402.1 and 1029.4 tok/s, no failed request.
 
 The same checkpoint ran on the same day with both ranks on one GPU, see `../../standalone_nn1_tp2_ep2/bienenelfe-1.1-fp8/TESTLOG_nv620.73.04_k7.4.0-gb10_sglang-1.0.1-sm121_bienenelfe-1.1-fp8_1n.md`. That run used context 32768, 8 parallel requests, `max_total_tokens` 65536 and `mem_fraction_static` 0.90.
 
@@ -102,32 +102,37 @@ Not available for this model, so the run has no draft and no MTP figures.
 
 ## GSM8K
 
-PARTIAL: the levels with 2, 4, 8 and 32 parallel requests in total are still running and are added when they are done.
+PARTIAL: the levels with 4, 8, 32 parallel requests in total are still running and are added when they are done.
 
-`sglang-gsm8k run` (`gsm8k_chat.py`, streaming) from the control node, GSM8K test split, `max_tokens` 12000, model card sampling (`temperature 1.0`, `top_p 0.99`, `top_k 128`), thinking at the model default (on), one run per level. Two harness processes run at the same time, one bound to each copy through its own `kubectl port-forward` to `svc/sglang` and `svc/sglang-r2`, with the same concurrency and question count: the load is split 50/50 by construction and does not pass LiteLLM. Copy 1 gets the 1st, 3rd, 5th question and so on, copy 2 the others.
+`sglang-gsm8k run` (`gsm8k_chat.py`, streaming) from the control node, GSM8K test split, `max_tokens` 12000, model card sampling (`temperature 1.0`, `top_p 0.99`, `top_k 128`), thinking at the model default (on), one run per level. Two harness processes run at the same time, one bound to each copy through its own `kubectl port-forward` to `svc/sglang` and `svc/sglang-r2`, with the same concurrency and question count: the load is split 50/50 by construction and does not pass LiteLLM. Copy 1 gets the 1st, 3rd, 5th question and so on, copy 2 the others. Every level starts at the first question.
 
-Levels are named by the number of parallel requests in the whole cluster, as in the test logs without replicas; each copy serves half of them.
+Levels are named by the number of parallel requests in the whole cluster, as in the test logs without replicas; each copy serves half of them. The levels with 16 and 64 ran first (18:06 to 18:20 UTC), the others afterwards.
 
-| parallel total | per copy | questions | window start (UTC) | correct | wrong | truncated | failed | copy 1  | copy 2  |
-|---------------:|---------:|----------:|--------------------|--------:|------:|----------:|-------:|---------|---------|
-|             16 |        8 |       160 | 18:06:36           |     157 |     2 |         1 |      0 | 79/80   | 78/80   |
-|             64 |       32 |       256 | 18:14:23           |     252 |     4 |         0 |      0 | 125/128 | 127/128 |
+| parallel total | per copy | questions | start (UTC) | correct | wrong | truncated | failed | copy 1  | copy 2  |
+|---------------:|---------:|----------:|-------------|--------:|------:|----------:|-------:|---------|---------|
+|              2 |        1 |        16 | 18:25:37    |      15 |     1 |         0 |      0 | 7/8     | 8/8     |
+|             16 |        8 |       160 | 18:06:36    |     157 |     2 |         1 |      0 | 79/80   | 78/80   |
+|             64 |       32 |       256 | 18:14:23    |     252 |     4 |         0 |      0 | 125/128 | 127/128 |
 
-| parallel total | per copy | engine max copy 1 | engine max copy 2 | cluster, simultaneous sum max | cluster, top-5 median | sum of the two maxima | max `#running-req` per copy | max `#queue-req` |
-|---------------:|---------:|------------------:|------------------:|------------------------------:|----------------------:|----------------------:|----------------------------:|-----------------:|
-|             16 |        8 |            206.21 |            201.12 |                        394.55 |                390.23 |                407.33 |                           8 |                0 |
-|             64 |       32 |            506.78 |            522.67 |                        991.73 |                892.35 |               1029.45 |                          32 |                0 |
+| parallel total | per copy | engine max copy 1 | engine max copy 2 | cluster max | cluster top-5 median | max `#running-req` per copy | max `#queue-req` |
+|---------------:|---------:|------------------:|------------------:|------------:|---------------------:|----------------------------:|-----------------:|
+|              2 |        1 |             41.30 |             39.91 |       80.33 |                80.10 |                       1 / 1 |                0 |
+|             16 |        8 |            206.21 |            201.12 |      402.15 |               397.93 |                       8 / 8 |                0 |
+|             64 |       32 |            506.78 |            522.67 |     1029.45 |               892.35 |                     32 / 32 |                0 |
 
-| parallel total | per copy | latency p50 s | latency p95 s | latency max s | avg completion tokens | requests per copy in the head logs |
-|---------------:|---------:|--------------:|--------------:|--------------:|----------------------:|------------------------------------|
-|             16 |        8 |          10.4 |          73.8 |         350.7 |                 468.9 | 80 / 80                            |
-|             64 |       32 |          18.0 |          62.1 |         309.8 |                 422.0 | 128 / 128                          |
+| parallel total | per copy | latency p50 s | latency p95 s | latency max s | avg completion tokens | requests in the head logs |
+|---------------:|---------:|--------------:|--------------:|--------------:|----------------------:|---------------------------|
+|              2 |        1 |           6.9 |          22.9 |          22.9 |                 341.5 | 8 / 8                     |
+|             16 |        8 |          10.4 |          73.8 |         350.7 |                 468.9 | 80 / 80                   |
+|             64 |       32 |          18.0 |          62.1 |         309.8 |                 422.0 | 128 / 128                 |
 
-- Throughput in tok/s from the `Decode batch` lines of the two head logs. The cluster figure is the sum of both copies in the same 3 s window (58 windows per level), which is the figure comparable to earlier single-instance runs. The sum of the two maxima is an upper bound, the maxima need not coincide.
-- No failed request, no `Traceback` or `ERROR` in the two head logs, no restart. The worker logs were not checked.
+- Throughput in tok/s from the `gen throughput` field of the `Decode batch` lines in the two head logs. "cluster max" is the highest sum of both copies inside the same 3 s window, the figure comparable to earlier single-instance runs; the top-5 median is taken over those window sums.
+- The level with 2 in total is one request per copy: its per-copy maximum is the single-stream throughput of one copy, measured while the other copy served one request as well.
+- The request counts in the head logs equal the requests of the harness on every level, so no foreign request fell into a measured level. A first attempt at the levels with 2 and 4 was aborted and discarded after a foreign request.
+- No failed request, 0 `Traceback` or `ERROR` lines in the head logs of the levels, no restart. The worker logs were not checked.
 - The latency maxima are single requests with a long reasoning phase.
-- The 256 questions of the second level contain the 160 of the first, so prefix cache hits are possible there.
-- Accuracy runs at temperature 1.0, each level is a single sample.
+- Later levels repeat the questions of earlier ones, so prefix cache hits are possible.
+- Accuracy runs at temperature 1.0, each level is a single sample; the small levels have 16 and 32 questions only.
 
 ## Not covered
 
