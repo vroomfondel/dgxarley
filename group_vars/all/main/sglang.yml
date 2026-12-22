@@ -29,10 +29,15 @@ sglang_api_key: ""
 # sglang_model: "bg-digitalservices/Apertus-70B-Instruct-2509-NVFP4"     # 70B DENSE, modelopt NVFP4 (W4A4), Instruct, 64K ctx (llama3 rope) → ~10.7 GB/GPU TP4. Apertus tool format (no stock parser); no reasoning. UNVALIDATED first-contact
 # sglang_model: "swiss-ai/Apertus-v1.1-1.5B-Instruct-vLLM-NVFP4A16"      # 1.5B DENSE, compressed-tensors NVFP4 W4A16 (weight-only), Instruct, 4K ctx → ~1.6 GB, TP=1 own instance. Cheap Apertus-arch smoke-test. UNVALIDATED first-contact
 #
+# --- Bienenelfe (Aleph Alpha; Kolibri1_1ForCausalLM, port baked into the image from 1.0.1-sm121 on) ---
+# sglang_model: "pdchristian/Bienenelfe-1.1-NVFP4"               # 75B/3.4B MoE (384 exp/top-6 +1 shared), modelopt NVFP4 W4A4, ~42 GB, TP=1 only (2 replicas over 2 nodes); native sparse-attention kernels; verified standalone on one GB10
+# sglang_model: "Aleph-Alpha/Bienenelfe-1.1"                     # same model, original block-FP8 checkpoint, 77.5 GB, TP=2 EP=2 on 2 nodes; verified only with both ranks on one GB10, never on two nodes
+#
 # --- DeepSeek-V4 ---
 # sglang_model: "nvidia/DeepSeek-V4-Flash-NVFP4"                 # 284B/13B MoE, NVFP4 experts + FP8 base, 1M ctx — ~42 GB/GPU TP4; needs SGLang #25820 + v0.5.13 sm121 image
 # sglang_model: "nvidia/DeepSeek-V4-Pro-NVFP4"                   # 1.6T/49B MoE, NVFP4 experts + FP8 base — STAGING ONLY, does NOT fit on 4× GB10 (~225 GB/GPU TP4)
 # sglang_model: "mmangkad/DeepSeek-V4-Flash-0731-NVFP4"          # 284B/13B MoE, OFFICIAL 0731 base (hybrid CSA/HCA attn + bundled DSpark draft), 3rd-party modelopt repack of the same NVFP4-experts+FP8-base layout → ~41.7 GB/GPU TP4, 1M ctx. Needs the 0.5.16 image (DSPARK is absent in 0.5.15). UNVALIDATED first-contact
+# sglang_model: "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"    # V4.1 Flash 1214 base, community modelopt MIXED_PRECISION repack (NVFP4 experts, MXFP4 Engram tables, FP8 attention), 399.5 GiB, TP4/EP4, DSPARK draft; Engram via p74; UNTESTED on this cluster
 #
 # --- Gemma-4 ---
 # sglang_model: "nvidia/Gemma-4-31B-IT-NVFP4"                        # 30.7B dense NVFP4, multimodal, 256K ctx (FROZEN_KV_MTP debug)
@@ -84,9 +89,11 @@ sglang_api_key: ""
 # sglang_model: "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-NVFP4"  # 31B/3B MoE NVFP4 (modelopt mixed), OMNI-multimodal (text/img/video/audio), NemotronH hybrid; SGLang class NemotronH_Nano_Omni_Reasoning_V3 (in nano_nemotron_vl.py, >=0.5.12); AUDIO needs librosa baked into the 0.5.13-sm121 image (AUDIO_DEPS recipe var). UNVALIDATED first-contact
 # sglang_model: "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4"
 # sglang_model: "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4"
+# sglang_model: "nvidia/NVIDIA-Nemotron-Labs-3-Puzzle-75B-A9B-NVFP4"  # 75B/9.3B NemotronHPuzzle (40 Mamba-2 + 40 MoE + 8 attn, per-layer expert sizes), modelopt NVFP4 ~53.5 GB, TP4/EP4, 512K ctx; UNVALIDATED first-contact profile
 #
-# --- Nemotron-3.5 (Lightning; NemotronH hybrid Mamba-2 + MoE) ---
+# --- Nemotron-3.5 (Lightning, Super-VL; NemotronH hybrid Mamba-2 + MoE) ---
 # sglang_model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4"  # 30B/3B hybrid MoE (128 exp/6 active +1 shared; 52 layers = 23 Mamba-2 + 23 MoE + 6 GQA-attn), modelopt MIXED_PRECISION W4A16_NVFP4 (WEIGHT-ONLY: experts+shared+lm_head FP4, mamba in/out_proj FP8, attn/conv1d/gate/MTP BF16) + baked FP8 KV, ~17 GB weights (fits ONE Spark; profile still runs TP=4 because DSpark needs pp_size 1), 1M native ctx (profile starts at 262K). reasoning nemotron_3 / tool qwen3_coder. DSPARK speculation via the separate ...-NVFP4-DSpark draft needs upstream PR #36186, shipped since v0.5.19 (default 0.5.21 image has it natively); rollback is speculative_enabled=false, the target alone is covered by any image since v0.5.18. UNVALIDATED first-contact
+# sglang_model: "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4"  # 120B/12B NemotronH Omni (88 layers, 512 exp/top-22 latent MoE, C-RADIO vision, native MTP head), modelopt MIXED_PRECISION ~75 GB, TP4/EP4, 512K ctx; untested on the cluster
 #
 # --- Nex-N2 ---
 # sglang_model: "RazielXYZ/Nex-N2-Pro-NVFP4"                     # Qwen3.5-MoE class (512 exp/10 active), multimodal reasoning, modelopt-NVFP4 ~237 GB → ~59 GB/GPU TP4. UNVALIDATED first-contact; MTP staged-off
