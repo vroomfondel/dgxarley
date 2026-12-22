@@ -1,6 +1,6 @@
 # SGLang Test Log: Bienenelfe-1.1 FP8 (Aleph Alpha), 4 Nodes, 2 replicas of TP=2 EP=2 over RoCE, v1.0.1-sm121
 
-First run of the tensor-parallel path of the Bienenelfe port on two physical nodes per copy, and first start with the full context length and 32 parallel requests. Both copies came up without a restart. GSM8K at 2 to 64 parallel requests in the cluster: 98.1 to 98.4 % correct from 16 parallel requests on, cluster peak 394.6 tok/s at 16, 651.1 at 32 and 991.7 at 64, no failed request.
+First run of the tensor-parallel path of the Bienenelfe port on two physical nodes per copy, and first start with the full context length and 32 parallel requests. Both copies came up without a restart. GSM8K at 2 to 64 parallel requests in the cluster: 98.1 to 98.4 % correct from 16 parallel requests on, cluster peak 394.6 tok/s at 16, 651.1 at 32 and 991.7 at 64, no failed request. Needle prompts up to 200082 tokens correct on both copies.
 
 The same checkpoint ran on the same day with both ranks on one GPU, see `../../standalone_nn1_tp2_ep2/bienenelfe-1.1-fp8/TESTLOG_nv620.73.04_k7.4.0-gb10_sglang-1.0.1-sm121_bienenelfe-1.1-fp8_1n.md`. That run used context 32768, 8 parallel requests, `max_total_tokens` 65536 and `mem_fraction_static` 0.90.
 
@@ -24,7 +24,7 @@ The same checkpoint ran on the same day with both ranks on one GPU, see `../../s
 
 Effective head args: `--context-length 262144 --kv-cache-dtype bfloat16 --mem-fraction-static 0.68 --tp-size 2 --pp-size 1 --nnodes 2 --expert-parallel-size 2 --moe-runner-backend triton --attention-backend triton --max-running-requests 32 --schedule-policy lpm --chunked-prefill-size 4096 --page-size 128 --cuda-graph-max-bs-decode 32 --cuda-graph-backend-decode breakable --cuda-graph-backend-prefill disabled --weight-loader-drop-cache-after-load --reasoning-parser bienenelfe --tool-call-parser qwen --dist-timeout 900 --watchdog-timeout 3600`.
 
-The servers ran with `--mem-fraction-static 0.68`; the model profile carries `0.60`. The source of the override was not identified.
+The servers ran with `--mem-fraction-static 0.68`; the default in the model profile is `0.60`.
 
 Figures come from the pod logs and pod status, collected read-only during the rollout. The pool sizes, memory lines and load times of copy 1 and the load lines of copy 2 were read a second time for this file; the rest is taken from the observation notes.
 
@@ -142,10 +142,33 @@ Levels are named by the number of parallel requests in the whole cluster, as in 
 - Later levels repeat the questions of earlier ones, so prefix cache hits are possible.
 - Accuracy runs at temperature 1.0, each level is a single sample; the small levels have 16 and 32 questions only.
 
+## Long-context needle prompts
+
+Three facts hidden in filler text at one third, two thirds and the end of the prompt, then asked for. Thinking off (`reasoning_effort: none`), temperature 0, `max_tokens` 200, streaming, one request at a time per copy, both copies in parallel, direct to `svc/sglang` and `svc/sglang-r2`. Every request carries a unique leading tag, so no prefix cache reuse is expected. 18:46:40 to 18:49:02 UTC.
+
+| prompt tokens | copy 1 first token s | copy 1 total s | copy 2 first token s | copy 2 total s | hits copy 1 | hits copy 2 |
+|--------------:|---------------------:|---------------:|---------------------:|---------------:|-------------|-------------|
+|          1585 |                 0.55 |           1.24 |                 0.35 |           1.26 | 3/3         | 3/3         |
+|          3090 |                 0.79 |           1.48 |                 0.63 |           1.54 | 3/3         | 3/3         |
+|          6049 |                 1.34 |           2.01 |                 1.14 |           2.04 | 3/3         | 3/3         |
+|         12028 |                 2.45 |           3.12 |                 2.28 |           3.18 | 3/3         | 3/3         |
+|         20035 |                 3.85 |           4.52 |                 3.71 |           4.67 | 3/3         | 3/3         |
+|         29952 |                 5.77 |           6.43 |                 5.69 |           6.61 | 3/3         | 3/3         |
+|         59894 |                11.18 |          11.87 |                11.17 |          12.06 | 3/3         | 3/3         |
+|         97976 |                18.22 |          18.91 |                18.34 |          19.26 | 3/3         | 3/3         |
+|        115048 |                21.49 |          22.18 |                21.70 |          22.62 | 3/3         | 3/3         |
+|        149868 |                28.03 |          28.71 |                28.30 |          29.21 | 3/3         | 3/3         |
+|        200082 |                37.57 |          38.28 |                38.05 |          38.98 | 3/3         | 3/3         |
+
+- All three facts correct at every size on both copies, 36 completion tokens and `finish` `stop` each time. The largest prompt that passed is 200082 tokens. The sizes from 3090 tokens on exercise the sparse token selection, from 20035 on the pooled selection stage, in both cases across the two ranks on two nodes.
+- Times are client side. Prefill from the head logs (recovered from Loki): 163 full 4096-token chunks per copy, median `input throughput` 5445 tok/s on copy 1 and 5348 on copy 2, and the median stays between 5310 and 5493 over the whole run, so the chunk rate does not drop with the prompt length. The first chunk of a request is slower (1705 to 2190 tok/s).
+- Head logs for the window: 11 `POST /v1/chat/completions` per copy, equal to the 11 own requests, so no foreign request; no cached prefill tokens; highest `full token usage` 0.28 on copy 1 and 0.22 on copy 2; no `Traceback`, `ERROR` or `WARNING` in the head and worker logs up to the shutdown.
+- The run ended early: the deployment was replaced by another model at 18:48:41 UTC, during the 250k request, which failed with a closed connection after 0.01 s and says nothing about that size. Not run for the same reason: thinking on, needles at other positions, the prefix cache repeat, parallel long-context requests, long single-stream decodes. The last prompt that completed (200082 tokens) finished while the pods were already being terminated.
+- No decode throughput for long contexts: every answer has 36 tokens, too short for a meaningful `gen throughput` line.
+
 ## Not covered
 
-- Chat, reasoning switch, tool call and needle prompts on two nodes; the identical token selection on both ranks is only covered indirectly by the GSM8K accuracy (prompts far below 2184 tokens do not exercise the sparse selection).
-- Requests near the 262144 token context, long contexts in general, a long soak.
-- Where `--mem-fraction-static 0.68` comes from.
+- Reasoning switch and tool call on two nodes, and a read of chat output beyond the GSM8K answers.
+- Prompts between 200082 and 262144 tokens, long prompts with thinking on, parallel long-context requests, decode throughput at long context, a long soak.
 - Why the worker ranks load slower.
 - Whether the pulled image digest equals the build of the same day.
