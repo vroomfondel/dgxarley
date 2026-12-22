@@ -120,10 +120,29 @@ litellm_model_list_exclude: []
 
 litellm_model_list: "{{ _litellm_model_list_core + _litellm_param_alias_entries }}"
 
-_litellm_model_list_core: >-
+_litellm_model_list_single: >-
   {{ litellm_model_list_prepend
      + (_litellm_model_list_base | rejectattr('model_name', 'in', litellm_model_list_exclude) | list)
-     + litellm_model_list_append }}
+     + litellm_model_list_append
+     + (_litellm_extra_instances_model_list | default([])) }}
+
+# Adds one deployment per further SGLang replica: a copy of the entry that points at the first replica's Service.
+_litellm_model_list_core: >-
+  {%- set ns = namespace(out=[]) -%}
+  {%- for e in _litellm_model_list_single -%}
+  {%- set ns.out = ns.out + [e] -%}
+  {%- set base = e.litellm_params.api_base | default('') -%}
+  {%- for prefix, copies in _sglang_replica_prefixes.items() -%}
+  {%- set host = 'http://' ~ prefix ~ '.' ~ sglang_namespace ~ '.svc' -%}
+  {%- if base.startswith(host) -%}
+  {%- for c in copies -%}
+  {%- set url = 'http://' ~ c ~ '.' ~ sglang_namespace ~ '.svc' ~ base[host | length:] -%}
+  {%- set ns.out = ns.out + [e | combine({'litellm_params': e.litellm_params | combine({'api_base': url})})] -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {%- endfor -%}
+  {{ ns.out }}
 
 _litellm_model_list_base:
   - model_name: "{{ sglang_served_model_name }}"
@@ -269,10 +288,11 @@ _litellm_client_aliases_active: >-
 _litellm_param_alias_entries: >-
   {%- set ns = namespace(out=[]) -%}
   {%- for a in _litellm_client_aliases_active if a.params | default({}) -%}
-  {%- set base = _litellm_model_list_core | selectattr('model_name', 'eq', _litellm_alias_targets[a.target]) | first -%}
+  {%- for base in _litellm_model_list_core | selectattr('model_name', 'eq', _litellm_alias_targets[a.target]) -%}
   {%- set e = {'model_name': a.name, 'litellm_params': base.litellm_params | combine(a.params)} -%}
   {%- if base.model_info is defined -%}{%- set e = e | combine({'model_info': base.model_info}) -%}{%- endif -%}
   {%- set ns.out = ns.out + [e] -%}
+  {%- endfor -%}
   {%- endfor -%}
   {{ ns.out }}
 

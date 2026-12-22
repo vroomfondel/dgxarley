@@ -14,6 +14,12 @@
 #                  Default: the model profile's `nodes` key if set, else all
 #                  sglang_nnodes sparks, [1..N]. Precedence: instance > profile
 #                  > [1..sglang_nnodes].
+#   replicas:      number of independent copies of the model (default: profile
+#                  `replicas`, else 1). `nodes` is split evenly in order, so
+#                  tp*pp must equal #nodes / replicas. Copy 1 keeps the instance's
+#                  names, copy N gets the suffix "-rN" and is in-cluster only.
+#                  LiteLLM balances over all copies. An instance that sets its own
+#                  `nodes` ignores the profile's `replicas`.
 #   model:         HF model id. Default: global sglang_model. All model-derived
 #                  knobs (tp/pp/ep, context_length, quantization, image, kernel
 #                  backends, speculative, …) re-resolve from THIS model's
@@ -227,6 +233,40 @@ _sglang_extra_instances_enabled: >-
   {%- endfor -%}
   {{ out }}
 
+# sglang_instances with `replicas` resolved: one entry per copy, single-copy entries pass through unchanged.
+_sglang_instances_effective: >-
+  {%- set out = {} -%}
+  {%- for k, v in sglang_instances.items() -%}
+  {%- set prof = sglang_model_profiles[v.model | default(sglang_model)] | default({}) -%}
+  {%- set n = v.replicas | default(1 if v.nodes is defined else prof.replicas | default(1)) | int -%}
+  {%- if n <= 1 -%}
+  {%- set _ = out.update({k: v}) -%}
+  {%- else -%}
+  {%- set nodes = v.nodes | default(prof.nodes | default(range(1, (sglang_nnodes | int) + 1) | list)) -%}
+  {%- set size = (nodes | length) // n -%}
+  {%- set prefix = v.prefix | default('sglang' if k == 'default' else 'sglang-' ~ k) -%}
+  {%- for r in range(n) -%}
+  {%- set e = v | combine({'nodes': nodes[r * size:(r + 1) * size], 'qsfp_ip_offset': r * size}) -%}
+  {%- if r > 0 -%}
+  {%- set sfx = '-r' ~ (r + 1) -%}
+  {%- set e = e | combine({'prefix': prefix ~ sfx, 'hostname': (v.hostname | default(prefix)) ~ sfx,
+                           'sriov_key': v.sriov_key | default('sglang' if k == 'default' else k),
+                           'external_enabled': false, 'replica_of': prefix}) -%}
+  {%- endif -%}
+  {%- set _ = out.update({k ~ ('-r' ~ (r + 1) if r > 0 else ''): e}) -%}
+  {%- endfor -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ out }}
+
+# {base prefix: [prefixes of its further copies]}, consumed by _litellm_model_list_core.
+_sglang_replica_prefixes: >-
+  {%- set out = {} -%}
+  {%- for v in _sglang_instances_effective.values() if v.replica_of is defined -%}
+  {%- set _ = out.update({v.replica_of: out.get(v.replica_of, []) + [v.prefix]}) -%}
+  {%- endfor -%}
+  {{ out }}
+
 # Merged UNDER each sglang_instances entry (entry wins). _inst_key is the dict
 # key of the current instance, set by the loop in sglang.yml. Defaults that
 # reference sglang_model / sglang_nnodes use the GLOBAL (never-overridden) vars
@@ -271,3 +311,4 @@ _sglang_instance_defaults:
   enable_metrics: "{{ sglang_enable_metrics }}"
   external_enabled: "{{ sglang_external_enabled }}"
   is_embedding: false
+  qsfp_ip_offset: 0

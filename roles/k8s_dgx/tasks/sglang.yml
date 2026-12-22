@@ -9,14 +9,64 @@
 #   _sglang_active_model     = inst.model     -> re-resolves all model-derived knobs
 #   _sglang_active_nnodes    = #nodes         -> re-resolves tp/pp + QSFP IP slice
 #   _sglang_active_sriov_key = inst.sriov_key -> selects the VF + QSFP IP block
+#   _sglang_active_qsfp_ip_offset = first QSFP IP slot of this replica (0 without replicas)
 #   _sglang_active_{tp,pp,ep} = inst overrides ("" = derive from profile/nnodes)
 #   _sglang_active_max_total_tokens = inst override ("" = profile/unset)
 #   _sglang_active_{context_length,mem_fraction_static,max_running_requests,
 #                   cuda_graph_max_bs,max_mamba_cache_size}
 #                            = inst overrides ("" = profile value)
+- name: Validate replica layout of each SGLang instance
+  ansible.builtin.assert:
+    that:
+      - _replicas >= 1
+      - _nodes | length >= _replicas
+      - _nodes | length % _replicas == 0
+      - _nodes | map('int') | unique | list | length == _nodes | length
+    fail_msg: >-
+      Instance '{{ item.key }}': replicas={{ _replicas }} must divide nodes={{ _nodes }} evenly (unique spark-ids).
+    quiet: true
+  loop: "{{ sglang_instances | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  vars:
+    _prof: "{{ sglang_model_profiles[item.value.model | default(sglang_model)] | default({}) }}"
+    _nodes: "{{ item.value.nodes | default(_prof.nodes | default(range(1, (sglang_nnodes | int) + 1) | list)) }}"
+    _replicas: "{{ item.value.replicas | default(1 if item.value.nodes is defined else _prof.replicas | default(1)) | int }}"
+
+- name: List SGLang Deployments
+  kubernetes.core.k8s_info:
+    api_version: apps/v1
+    kind: Deployment
+    namespace: "{{ sglang_namespace }}"
+  register: _sglang_deployments
+
+# Must run before the deploy loop: a leftover replica still holds the GPU memory of its node.
+- name: Tear down replicas that are no longer configured
+  ansible.builtin.include_tasks: sglang_instance_teardown.yml
+  loop: "{{ _sglang_stale_replicas }}"
+  loop_control:
+    loop_var: _td
+    label: "{{ _td.prefix }}"
+  vars:
+    _sglang_active_prefixes: >-
+      {{ (_sglang_instances_effective | dict2items | rejectattr('value.prefix', 'defined') | map(attribute='key')
+          | map('regex_replace', '^', 'sglang-') | list)
+         + (_sglang_instances_effective.values() | selectattr('prefix', 'defined') | map(attribute='prefix') | list) }}
+    _sglang_stale_replicas: >-
+      {%- set out = [] -%}
+      {%- for d in _sglang_deployments.resources -%}
+      {%- set p = (d.metadata.labels | default({})).app | default('') -%}
+      {%- if p is match('^sglang(-.+)?-r[2-4]$') and p not in _sglang_active_prefixes
+             and (d.metadata.annotations | default({})).get('kikube.io/managed-by') != 'kikube'
+             and {'prefix': p, 'workers': 3} not in out -%}
+      {%- set _ = out.append({'prefix': p, 'workers': 3}) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ out }}
+
 - name: Deploy each SGLang instance
   ansible.builtin.include_tasks: sglang_instance.yml
-  loop: "{{ sglang_instances | dict2items }}"
+  loop: "{{ _sglang_instances_effective | dict2items }}"
   loop_control:
     loop_var: _inst_item
     label: "{{ _inst_item.key }}"
@@ -26,6 +76,7 @@
     _sglang_active_model: "{{ inst.model }}"
     _sglang_active_nnodes: "{{ inst.nodes | length }}"
     _sglang_active_sriov_key: "{{ inst.sriov_key }}"
+    _sglang_active_qsfp_ip_offset: "{{ inst.qsfp_ip_offset }}"
     _sglang_active_tp: "{{ inst.tp_size | default('') }}"
     _sglang_active_pp: "{{ inst.pp_size | default('') }}"
     _sglang_active_ep: "{{ inst.ep_size | default('') }}"

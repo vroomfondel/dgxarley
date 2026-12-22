@@ -200,7 +200,7 @@ _litellm_ocr_model_list:
     model_info:
       max_input_tokens: "{{ (sglang_instances['ocr'] | default({})).context_length | default((sglang_model_profiles[litellm_ocr_model] | default({})).context_length) | default(omit) }}"
 
-# One deployment per enabled sglang_extra_instances entry with litellm: true; same model id = balanced by LiteLLM.
+# One deployment per enabled sglang_extra_instances entry with litellm: true; appended by the k8s_dgx role, not here.
 _litellm_extra_instances_model_list: >-
   {%- set out = [] -%}
   {%- for k, v in (sglang_extra_instances | default({})).items() if (v.enabled | default(true) | bool) and (v.litellm | default(false) | bool) -%}
@@ -224,8 +224,7 @@ litellm_model_list_append: >-
   {{ (_litellm_vision_model_list if (enable_vision_model | default(true) | bool) else [])
      + (_litellm_coder_model_list if (enable_coder_model | default(false) | bool) else [])
      + (_litellm_embed_model_list if (enable_embedding_model | default(false) | bool) else [])
-     + (_litellm_ocr_model_list if (enable_ocr_model | default(false) | bool) else [])
-     + _litellm_extra_instances_model_list }}
+     + (_litellm_ocr_model_list if (enable_ocr_model | default(false) | bool) else []) }}
 # Dummy: exclude nothing. Real vault value drops the local ollama chat model.
 litellm_model_list_exclude: []
 _litellm_cloud_model_list: []

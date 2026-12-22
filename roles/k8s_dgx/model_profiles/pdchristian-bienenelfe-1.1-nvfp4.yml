@@ -38,7 +38,8 @@ _model_profile:
     release_date: null  # not verified
     info_url: "https://huggingface.co/pdchristian/Bienenelfe-1.1-NVFP4"
     nccl_transport: "roce"
-    nodes: [1]
+    nodes: [1, 3]  # one node per replica; spark2 hosts the embed companion
+    replicas: 2  # independent copies, nodes are split evenly, LiteLLM balances
     tp_size: 1
     ep_size: 1
     num_experts: 384

@@ -232,8 +232,8 @@ enable_ocr_model: false
 #   litellm: true  -> LiteLLM gets one deployment per instance under the model id; instances sharing a model are balanced.
 # Keys must be RFC1123-safe (prefix "sglang-<key>"). Co-located instances share the GPU by time-slicing: pin
 # max_total_tokens and raise mem_fraction_static per instance.
-# Example, two independent tp=1 replicas of one model on spark1 and spark2:
+# Several copies of one model are a profile/instance key (`replicas`), not several entries here.
+# Example, a second model next to the default one, nodes and replicas from its profile:
 # sglang_extra_instances:
-#   bienenelfe1: {model: "pdchristian/Bienenelfe-1.1-NVFP4", nodes: [1], tp_size: 1, pp_size: 1, external_enabled: false, litellm: true}
-#   bienenelfe2: {model: "pdchristian/Bienenelfe-1.1-NVFP4", nodes: [2], tp_size: 1, pp_size: 1, external_enabled: false, litellm: true}
+#   bienenelfe: {model: "pdchristian/Bienenelfe-1.1-NVFP4", external_enabled: false, litellm: true}
 sglang_extra_instances: {}

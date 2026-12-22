@@ -91,7 +91,7 @@ _sglang_qsfp_ips_sriov:
   - "{{ qsfp_sriov_assignments[_sglang_active_sriov_key].worker_ip1 }}"
   - "{{ qsfp_sriov_assignments[_sglang_active_sriov_key].worker_ip2 }}"
   - "{{ qsfp_sriov_assignments[_sglang_active_sriov_key].worker_ip3 }}"
-_sglang_qsfp_ips: "{{ (_sglang_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[:_sglang_active_nnodes | int] }}"
+_sglang_qsfp_ips: "{{ (_sglang_qsfp_ips_sriov if qsfp_sriov_enabled | default(false) else _qsfp_ips_pf_all)[_sglang_active_qsfp_ip_offset | int:(_sglang_active_qsfp_ip_offset | int) + (_sglang_active_nnodes | int)] }}"
 
 
 _sglang_shard_qsfp_ips_sriov:

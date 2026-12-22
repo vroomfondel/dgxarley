@@ -45,6 +45,7 @@ sglang_model_profiles: {}
 _sglang_active_model: "{{ sglang_model }}"
 _sglang_active_nnodes: "{{ sglang_nnodes }}"
 _sglang_active_sriov_key: "sglang"
+_sglang_active_qsfp_ip_offset: 0
 # Per-instance tp/pp/ep override ("" = derive from profile/nnodes). Lets a
 # sub-cluster instance run a model whose profile pins parallelism that doesn't
 # fit its node count. Precedence: inst override > profile > default.
