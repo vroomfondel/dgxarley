@@ -1,0 +1,40 @@
+sgl-kernel sm90 target skip, regenerated against SGLang v1.0.0 (FA3 install block and sparse-attention definitions are gone upstream).
+
+--- a/python/sglang/kernels/aot/CMakeLists.txt
++++ b/python/sglang/kernels/aot/CMakeLists.txt
+@@ -284,6 +284,8 @@
+ 
+ # =========================== Common SM90 Build ============================= #
+ # Build SM90 library with fast math optimization (same namespace, different directory)
++# dgxarley sgl-kernel-skip-sm90-target.patch: sm90 library is only loaded on compute capability 90.
++if (FALSE)
+ Python_add_library(common_ops_sm90_build MODULE USE_SABI ${SKBUILD_SABI_VERSION} WITH_SOABI ${SOURCES})
+ 
+ target_compile_options(common_ops_sm90_build PRIVATE
+@@ -296,6 +298,8 @@
+     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/sm90"
+ )
+ 
++endif()
++
+ # =========================== Common SM100+ Build ============================= #
+ # Build SM100+ library with precise math (same namespace, different directory)
+ Python_add_library(common_ops_sm100_build MODULE USE_SABI ${SKBUILD_SABI_VERSION} WITH_SOABI ${SOURCES})
+@@ -326,13 +330,17 @@
+     set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -D_GLIBCXX_USE_CXX11_ABI=1")
+ endif()
+ 
++if (FALSE)
+ target_link_libraries(common_ops_sm90_build PRIVATE ${TORCH_LIBRARIES} c10 cuda cublas cublasLt)
++endif()
+ target_link_libraries(common_ops_sm100_build PRIVATE ${TORCH_LIBRARIES} c10 cuda cublas cublasLt)
+ 
+ # Install to different subdirectories
+ # CMake will find the built libraries in their respective LIBRARY_OUTPUT_DIRECTORY locations
+ # and install them to the specified destinations
++if (FALSE)
+ install(TARGETS common_ops_sm90_build LIBRARY DESTINATION sgl_kernel/sm90)
++endif()
+ install(TARGETS common_ops_sm100_build LIBRARY DESTINATION sgl_kernel/sm100)
+ 
+ # ===================== InfLLM-V2 FlashAttention backend ===================== #

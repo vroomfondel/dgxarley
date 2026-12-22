@@ -1,0 +1,145 @@
+#
+# SGLang v1.0.1 + our SM121 build patches. Created 2026-12-22 (v1.0.1 released 2026-12-22). NOT BUILT/GATED when written.
+#
+# First recipe on torch 2.15.0 / CUDA 13.4 (upstream PR #51372). NEW BASE REQUIRED: xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
+# (pytorch-2.15.0-dev-v1.recipe, build_pytorch_base_image.sh with BUILD_PYTORCH_RECIPE=pytorch-2.15.0-dev-v1) and build THIS recipe with
+# `--base recipe`, because the script default base is still the 2.14.1 alias.
+# python/pyproject.toml v1.0.0 -> v1.0.1: torch 2.14.1 -> 2.15.0, torchvision 0.29.2, torchaudio 2.11.1, flashinfer_python 0.7.4 -> 0.7.7,
+# sglang-kernel 0.4.11 -> 0.4.12, sgl-deep-gemm 0.2.9 -> 0.3.0, sgl-deep-ep 0.1.3.post2, xgrammar 0.2.7 -> 0.2.9, mistral_common >=1.13.0,
+# deepseek-recipe -> sgl-deepseek-recipe 0.2.3, orjson -> meteorjson>=3.13.0,<4 (now upstream), new unversioned cuda-toolkit[nvcc] (the
+# vendored Dockerfile ignores it in missing_deps: nvcc comes from the CUDA 13.4.1 base, an unpinned wheel would pull the latest toolkit).
+# Unchanged: nvidia-cutlass-dsl[cu13]==4.8.0, transformers 5.19.0, tokenizers 0.23.2 (we keep 0.23.3), sentencepiece 0.2.1, kernels>=0.14.1,<0.15.
+#
+# ── DELTA vs sglang-1.0.0-sm121.recipe ──────────────────────────────────────
+#   1. SGLANG_VERSION/REF 1.0.0 -> 1.0.1 / v1.0.1, IMAGE_TAG 1.0.1-sm121, BASE_IMAGE 2.15.0-v1-cu134.
+#   2. FLASHINFER_VERSION 0.7.4 -> 0.7.7 (jit-cache 0.7.7+cu130 and +cu134 aarch64 exist; the Dockerfile still reads the cu130 index).
+#   3. XGRAMMAR_VERSION 0.2.7 -> 0.2.9, TRITON_VERSION 3.8.0 -> 3.9.0 (torch 2.15 requires triton~=3.9.0, FLA make_block_ptr users are gone).
+#   4. SGL_KERNEL_PATCH_VARIANT "-v1.0.1": the four CMakeLists patches are byte-identical copies of -v1.0.0 (aot/CMakeLists.txt unchanged
+#      between the tags); the variant exists so the marlin source patch can carry its own v1.0.1 file without touching the 1.0.0 recipe.
+#   5. sglang-dsv4-mtp-marlin-v0.5.14-v1.0.1.patch is marker-only: v1.0.1 has the SM90/SM120 marlin draft-MoE branch natively. The tilelang
+#      patch (-v0.5.16) still applies (fuzz 1, offset -1) and is still needed.
+#
+DOCKERFILE=Dockerfile.sglang-nightly
+TARGET=runtime
+
+# Slim base (pytorch-2.15.0-dev-v1.recipe), torch 2.15.0 matches the v1.0.1 pin.
+BASE_IMAGE=xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
+
+# flashinfer 0.7.7 - exactly v1.0.1's flashinfer_python[cu13] pin. cubin and jit-cache come from
+# this same string (jit-cache from the cu130 index). Matched with CUTLASS_DSL_VERSION below.
+FLASHINFER_VERSION=0.7.7
+
+# transformers 5.19.0 - exactly v0.5.23's pyproject pin. Requires
+# tokenizers>=0.23.1 and huggingface-hub>=1.31.0 (see below).
+TRANSFORMERS_VERSION=5.19.0
+
+# kernels 0.14.1 - exactly v0.5.23's constraint (kernels>=0.14.1,<0.15,
+# unchanged). PERF-NEUTRAL on SM121: the only hub-loaded kernel
+# (sgl-flash-attn3) is hard-disabled on GB10 and has no sm_121/ARM64 builds.
+KERNELS_VERSION=0.14.1
+
+# nvidia-cutlass-dsl 4.8.0 - exactly v0.5.23's pyproject pin
+# (nvidia-cutlass-dsl[cu13]==4.8.0), the floor of flashinfer 0.7.3, and what
+# sglang main pairs with 0.7.3. The explicit pin stays mandatory because
+# NVIDIA has shipped different wheel CONTENT under the same version number
+# before (the 4.5.2 mlir_global_dtors 'data' ICE, see
+# reference_cutlass_dsl_wheel_swap). Move together with FLASHINFER_VERSION
+# only. Re-verify on the built image with the rmsnorm smoke test from the
+# v0.5.18 recipe (and confirm the DSL path is actually TAKEN: norm/__init__.py
+# falls back to CUDA JIT SILENTLY when the DSL cannot target the arch).
+# Fallback: 4.8.1, then flashinfer 0.7.2 + 4.8.0.
+CUTLASS_DSL_VERSION=4.8.0
+
+# Audio multimodal deps - see the 0.5.15.post1 recipe. SGLang pulls numba itself;
+# librosa is still needed (soundfile/audioread).
+AUDIO_DEPS="librosa"
+
+# accelerate - baked into the image (ModelOptModelLoader imports it).
+ACCELERATE_DEPS="accelerate"
+
+# huggingface_hub FLOOR (not an exact pin). Guards against the xet gated-repo
+# download bug (hub PR #4394; fixed by hub PR #4595 in v1.26.0, see
+# FIXED_UPSTREAM_HF_XET_BUG.md). Raised to 1.31.0 because transformers 5.19.0
+# requires huggingface-hub>=1.31.0. Installed as the LAST pip action of the
+# builder stage so nothing can downgrade it afterwards.
+HF_HUB_MIN_VERSION=1.31.0
+
+# tokenizers 0.23.2 - exactly v0.5.23's pyproject pin (was 0.22.2; the
+# "0.23.0rc0 is incompatible with CLIPTokenizer" comment is gone upstream).
+# transformers 5.19.0 requires tokenizers>=0.23.1. Still needs the knob:
+# missing_deps.py checks presence and not version. Enforced by
+# Dockerfile.sglang-nightly (tokenizers-pin) as the last pip action of
+# the builder stage.
+# 0.23.3 instead of upstream's ==0.23.2 pin (2026-11-11): 0.23.2 caps huggingface-hub <2.0 while
+# HF_HUB_MIN_VERSION resolves hub to 2.x; tokenizers 0.23.3 (2026-10-09, huggingface/tokenizers#2486)
+# only loosens that cap to <3.0 for hub v2. transformers 5.19.0 allows tokenizers <0.24.
+TOKENIZERS_VERSION=0.23.3
+
+# xgrammar 0.2.7 / sentencepiece 0.2.1 - exactly v0.5.23's pyproject pins,
+# unchanged from v0.5.21. Enforced by
+# Dockerfile.sglang-nightly (xgrammar-sentencepiece-pin).
+XGRAMMAR_VERSION=0.2.9
+SENTENCEPIECE_VERSION=0.2.1
+
+SGLANG_VERSION=1.0.1
+SGLANG_REF="v1.0.1"
+
+SGL_KERNEL_MAINAHEAD=1
+
+# Suffix of the four CMakeLists source patches (see DELTA 3).
+SGL_KERNEL_PATCH_VARIANT="-v1.0.1"
+
+# Where the sgl-kernel tree lives inside the sglang checkout; must match the patch paths.
+SGL_KERNEL_DIR=python/sglang/kernels/aot
+
+# ── CORE SM121 JIT-header patch: TARGET STILL GONE (PR #30448) -> OFF ────────
+# nvfp4_blockwise_moe.cuh does not exist anywhere in v0.5.23 (verified
+# 2026-11-10). At 1 the in-container dry-run would abort the build.
+APPLY_SGL_KERNEL_SM121=0
+
+# ── DeepSeek-V4 FlashMLA kernel: DROPPED (native since v0.5.13) ──────────────
+FLASH_MLA_REPO=
+FLASH_MLA_REF=
+DSV4_KERNEL_REPO=
+DSV4_KERNEL_REF=
+DSV4_KERNEL_ARCH=
+
+# ── DeepSeek-V4 NVFP4 MoE: NATIVE since v0.5.14 (PR #25820) -> OFF ──────────
+APPLY_DSV4_NVFP4_PR25820=0
+
+# ── DeepSeek-V4 EAGLE-MTP marlin branch + TileLang indexer compat -> ON ──────
+# HybridFp8NvFp4Config.get_quant_method still has no marlin branch for the
+# MTP/nextn draft-MoE layers in v0.5.23 (verified 2026-11-10), and the TileLang
+# uint8 arg check still bites. Both source patches dry-run-verified against
+# v0.5.23 (marlin: offset 310; tilelang: fuzz 1, offset -131).
+APPLY_DSV4_MTP_MARLIN_TILELANG=1
+
+# Variant of the tilelang compat patch. "-v0.5.16" selects
+# sglang-tilelang-018-indexer-compat-v0.5.16.patch: a GENERATION label, not a
+# ref restriction; path and hunk unchanged in v0.5.23 (tilelang still 0.1.12).
+TILELANG_PATCH_VARIANT="-v0.5.16"
+
+# ── Qwen3.6 ModelOpt mixed NVFP4: MERGED (PR #27906) -> OFF ─────────────────
+# The OPEN dispatch fix #28099 is a RUNTIME patch and unaffected by this flag.
+APPLY_QWEN36_MIXED_NVFP4_PR27906=0
+
+# ── Qwen4-Exp / Qwen3.8-Flash-Next: NATIVE (PR #37500, since v0.5.20) -> OFF ─
+# qwen4_exp.py + qwen4_exp_mtp.py + qwen4_exp_ple_table.py exist in v0.5.23.
+APPLY_QWEN4EXP_PR36497=0
+
+# -- Nemotron 3.5 Lightning speculative decoding: NATIVE since v0.5.19 -> OFF -
+APPLY_NEMOTRON35_SPEC_PR36186=0
+
+# Dockerfile.sglang-nightly (sglang-prune-trtllm-cubins): drop flashinfer_cubin fmha/batched_gemm (sm100/103/107 only, ~7 GB)
+# in the builder before the dist-packages split. GPU-validated on the squashed slim prototype 2026-11-11
+# (Nemotron-3.5-Lightning-30B-A3B-NVFP4 + DSPARK draft on trtllm_mha, TP1, GSM8K 10/10, no cubin download attempts).
+PRUNE_FLASHINFER_TRTLLM_CUBINS=1
+# torch 2.15.0 requires triton~=3.9.0; the source-built torch declares no triton dependency, so the pin is explicit (3.9 removed tl.make_block_ptr, no FLA kernel uses it in v1.0.1).
+TRITON_VERSION=3.9.0
+# Dockerfile.sglang-nightly (meteorjson): orjson <=3.13.0 has unpatched CVEs (VU#691395), meteorjson[orjson] replaces it; maintained only until 2027-05-31.
+METEORJSON_VERSION=3.13.0
+
+# Bienenelfe 1.1 / Kolibri 1.1 port baked into the sglang package (scripts/container-build/bienenelfe/install_bienenelfe.py, fatal on drift).
+# Inert for every other model; the sparse kernels additionally need SGLANG_BIENENELFE_SPARSE_KERNELS=1 at run time. NOT in the 1.0.0 recipe.
+APPLY_BIENENELFE_PORT=1
+IMAGE_TAG=xomoxcc/dgx-spark-sglang:1.0.1-sm121

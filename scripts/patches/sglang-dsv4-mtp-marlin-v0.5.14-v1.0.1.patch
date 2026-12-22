@@ -1,0 +1,13 @@
+# v1.0.1 variant of sglang-dsv4-mtp-marlin-v0.5.14.patch: marker-only no-op.
+# v1.0.1 HybridFp8NvFp4Config.get_quant_method has the SM90/SM120 marlin draft-MoE branch natively; the original hunk no longer applies.
+
+--- a/python/sglang/srt/layers/quantization/modelopt_quant.py
++++ b/python/sglang/srt/layers/quantization/modelopt_quant.py
+@@ -1933,6 +1933,7 @@
+             if not self.nvfp4_config.is_layer_excluded(prefix):
+                 return ModelOptNvFp4FusedMoEMethod(self.nvfp4_config)
+             # Fall back to MXFP4 for draft MoE layers.
++            # dgxarley sglang-dsv4-mtp-marlin: no-op on v1.0.1, the marlin draft-MoE branch is native.
+             if self.is_fp4_experts:
+                 platform = get_platform()
+                 if (

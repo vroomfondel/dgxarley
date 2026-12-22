@@ -503,9 +503,13 @@ BUILD_CTX=""
 #RECIPE_NAME="sglang-0.5.23-sm121"
 #IMAGE_TAG="xomoxcc/dgx-spark-sglang:0.5.23-sm121"
 
-# v1.0.0 (2026-12-07): ACTIVE SELECTION, NOT YET BUILT. See the header entry above.
-RECIPE_NAME="sglang-1.0.0-sm121"
-IMAGE_TAG="xomoxcc/dgx-spark-sglang:1.0.0-sm121"
+# v1.0.0 (2026-12-07): previous line, sits on the 2.14.1 base, rebuild with `--base recipe`.
+#RECIPE_NAME="sglang-1.0.0-sm121"
+#IMAGE_TAG="xomoxcc/dgx-spark-sglang:1.0.0-sm121"
+
+# v1.0.1 (2026-12-22): torch 2.15.0 / CUDA 13.4 base, Bienenelfe port baked in (APPLY_BIENENELFE_PORT=1).
+RECIPE_NAME="sglang-1.0.1-sm121"
+IMAGE_TAG="xomoxcc/dgx-spark-sglang:1.0.1-sm121"
 
 # BUILD_SM121_RECIPE=<name> builds another recipe from scripts/patches/ without editing this file; its IMAGE_TAG wins.
 if [[ -n "${BUILD_SM121_RECIPE:-}" ]]; then
@@ -738,15 +742,16 @@ SGLANG_PATCHES_DIR="${SCRIPT_DIR}/../roles/k8s_dgx/files/sglang_patches"
 NO_LOCAL_COPY=0
 
 # Base image selection. The SCRIPT DEFAULT is the xomoxcc alias below, i.e. a
-# build without --base uses our current 2.13/cu132 base NO MATTER WHICH RECIPE is
+# build without --base uses our current base NO MATTER WHICH RECIPE is
 # selected. That is deliberate (changed 2026-08-28): the base moves forward for
 # the whole fleet at once, while the older recipes keep their historical
 # BASE_IMAGE line as the record of what they were built on, instead of being
 # rewritten every time we cut a new base. Use `--base recipe` to build an old
 # line on exactly the base its recipe names. Supported aliases:
 #
-#   xomoxcc   xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132
-#             Our locally-built SLIM 2.14/cu132 base (pytorch-2.14.1-dev-v4.recipe: pytorch_slim, squashed,
+#   xomoxcc   xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
+#             Our locally-built SLIM 2.15/cu134 base (pytorch-2.15.0-dev-v1.recipe), set default 2026-12-22.
+#             Before that: 2.14.1-v4-cu132 (pytorch-2.14.1-dev-v4.recipe: pytorch_slim, squashed,
 #             v2 + NCCL 2.30.7 -> 2.32.7 built from source; v3 set default 2026-12-07; v4 = v3 + torchvision
 #             built with FORCE_CUDA=1 (CUDA ops + nvJPEG), set default 2026-12-11).
 #             Bumped 2026-11-10 from 2.13.0-v1-cu132 to match upstream SGLang
@@ -773,7 +778,7 @@ NO_LOCAL_COPY=0
 #
 # Any other --base VALUE is passed through verbatim as the BASE_IMAGE.
 # BUILD_SM121_BASE_IMAGE env var overrides --base for scripting.
-BASE_XOMOXCC_IMAGE="xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132"
+BASE_XOMOXCC_IMAGE="xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134"
 BASE_SCITRERA_IMAGE="scitrera/dgx-spark-pytorch-dev:2.12.0-v1-cu132"
 BASE_IMAGE_ALIAS=""
 BASE_IMAGE_OVERRIDE="${BUILD_SM121_BASE_IMAGE:-}"
@@ -902,7 +907,7 @@ image never leaves the build host.
 Options:
   --base VALUE Select the PyTorch dev base image this build sits on:
                  xomoxcc   ${BASE_XOMOXCC_IMAGE}
-                           (THE DEFAULT; locally-built slim 2.14/cu132; fast path)
+                           (THE DEFAULT; locally-built slim 2.15/cu134; fast path)
                  scitrera  ${BASE_SCITRERA_IMAGE}
                            (upstream published; one torch minor behind)
                  recipe    whatever BASE_IMAGE the selected recipe names
@@ -1244,7 +1249,7 @@ EOF
 # ============================================================================
 #
 # The default base is a locally-built xomoxcc image,
-#   ${BASE_XOMOXCC_IMAGE} = xomoxcc/dgx-spark-pytorch-dev:2.14.1-v4-cu132
+#   ${BASE_XOMOXCC_IMAGE} = xomoxcc/dgx-spark-pytorch-dev:2.15.0-v1-cu134
 # which is NOT on Docker Hub — it's built locally via
 # scripts/build_pytorch_base_image.sh and kept in the build host's podman store.
 # If the sglang build runs before the base image exists, podman will try

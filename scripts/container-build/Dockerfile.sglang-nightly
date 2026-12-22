@@ -259,6 +259,7 @@ RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
         --ignore sgl-kernel \
         --ignore sglang-kernel \
         --ignore cuda-python \
+        --ignore cuda-toolkit \
         --ignore torch \
         --ignore torchaudio \
         --ignore torchvision \
