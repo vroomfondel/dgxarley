@@ -216,7 +216,16 @@ sglang_instances: >-
      | combine({'guard': _sglang_guard_instance}
                if (enable_guard_model | default(false) | bool) else {})
      | combine({'ocr': _sglang_ocr_instance}
-               if (enable_ocr_model | default(false) | bool) else {}) }}
+               if (enable_ocr_model | default(false) | bool) else {})
+     | combine(_sglang_extra_instances_enabled) }}
+
+# sglang_extra_instances (group_vars/all/main/sglang.yml) without the entries that carry enabled: false.
+_sglang_extra_instances_enabled: >-
+  {%- set out = {} -%}
+  {%- for k, v in (sglang_extra_instances | default({})).items() if (v.enabled | default(true) | bool) -%}
+  {%- set _ = out.update({k: v}) -%}
+  {%- endfor -%}
+  {{ out }}
 
 # Merged UNDER each sglang_instances entry (entry wins). _inst_key is the dict
 # key of the current instance, set by the loop in sglang.yml. Defaults that

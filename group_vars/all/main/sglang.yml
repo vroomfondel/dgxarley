@@ -225,3 +225,15 @@ enable_guard_model: false
 #           run TEARS DOWN any running sglang-ocr resources.
 # HOWTO: set the flag, then  ansible-playbook k8s_dgx.yml --tags sglang,litellm
 enable_ocr_model: false
+
+# === Extra SGLang instances (config only) ================================
+# Dict of additional instances, same per-instance keys as in roles/k8s_dgx/defaults/main/sglang_instances.yml, plus:
+#   enabled: false -> the instance is torn down by a `--tags sglang` run (keep the entry until that run is through).
+#   litellm: true  -> LiteLLM gets one deployment per instance under the model id; instances sharing a model are balanced.
+# Keys must be RFC1123-safe (prefix "sglang-<key>"). Co-located instances share the GPU by time-slicing: pin
+# max_total_tokens and raise mem_fraction_static per instance.
+# Example, two independent tp=1 replicas of one model on spark1 and spark2:
+# sglang_extra_instances:
+#   bienenelfe1: {model: "pdchristian/Bienenelfe-1.1-NVFP4", nodes: [1], tp_size: 1, pp_size: 1, external_enabled: false, litellm: true}
+#   bienenelfe2: {model: "pdchristian/Bienenelfe-1.1-NVFP4", nodes: [2], tp_size: 1, pp_size: 1, external_enabled: false, litellm: true}
+sglang_extra_instances: {}

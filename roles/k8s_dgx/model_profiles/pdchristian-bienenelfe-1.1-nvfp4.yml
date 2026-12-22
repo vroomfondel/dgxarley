@@ -44,7 +44,7 @@ _model_profile:
     num_experts: 384
     enable_eplb: false
     enable_expert_distribution_metrics: false
-    context_length: 131072  # native 262144; kernel path checked with needles up to 115k tokens
+    context_length: 262144
     quantization: "modelopt_fp4"
     sglang_image: "xomoxcc/dgx-spark-sglang:1.0.1-sm121"  # first image with the port baked in
     trust_remote_code: false
@@ -56,8 +56,8 @@ _model_profile:
     disable_cuda_graph: false
     disable_piecewise_cuda_graph: true
     cuda_graph_backend_decode: "breakable"
-    cuda_graph_max_bs: 8
-    max_running_requests: 8
+    cuda_graph_max_bs: 32
+    max_running_requests: 32
     chunked_prefill_size: 4096  # the torch selection path scales with chunk x history
     page_size: 128  # --page-size, the kernel KV pool record size
     bienenelfe_sparse_kernels: "1"  # run-time gate of the native kernels; remove together with page_size for the torch path

@@ -62,4 +62,11 @@
          + ([{'prefix': 'sglang-guard', 'workers': (_sglang_guard_instance.nodes | default((sglang_model_profiles[_sglang_guard_instance.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}]
             if not (enable_guard_model | default(false) | bool) else [])
          + ([{'prefix': 'sglang-ocr', 'workers': (_sglang_ocr_instance.nodes | default((sglang_model_profiles[_sglang_ocr_instance.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}]
-            if not (enable_ocr_model | default(false) | bool) else []) }}
+            if not (enable_ocr_model | default(false) | bool) else [])
+         + _sglang_disabled_extra_instances }}
+    _sglang_disabled_extra_instances: >-
+      {%- set out = [] -%}
+      {%- for k, v in (sglang_extra_instances | default({})).items() if not (v.enabled | default(true) | bool) -%}
+      {%- set _ = out.append({'prefix': 'sglang-' ~ k, 'workers': (v.nodes | default((sglang_model_profiles[v.model | default(sglang_model)] | default({})).nodes | default(_sglang_td_all_nodes)) | length) - 1}) -%}
+      {%- endfor -%}
+      {{ out }}

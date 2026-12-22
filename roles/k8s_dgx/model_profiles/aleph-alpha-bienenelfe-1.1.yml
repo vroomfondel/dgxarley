@@ -1,0 +1,53 @@
+# Model profile: Aleph-Alpha/Bienenelfe-1.1
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+#
+# Original FP8 checkpoint (Apache-2.0), 31 shards, 77.5 GB: block FP8 (128x128 scales) on the expert and MLP weights,
+# attention projections q/k/v/o unquantized. Same architecture as pdchristian/Bienenelfe-1.1-NVFP4 (see that profile).
+#
+# STATUS: NOT RUNNABLE, never started. Placeholder for a 2-node TP=2 layout; 77.5 GB does not fit one GB10 with KV.
+#   Missing in the baked-in port (scripts/container-build/bienenelfe/):
+#   - FP8 block-scale loading of the experts and dense MLPs (the port was only run on the modelopt_fp4 checkpoint).
+#   - TP=2 attention: q/k/v column-parallel and o row-parallel (24 Q / 2 KV heads per rank) instead of replicated.
+#   - Routing heads on every rank: the 12 Q heads and the key of KV head 0, loaded as a separate projection from the
+#     unquantized q_proj/k_proj rows, bit-identical on both ranks (upstream plugin: RouteProjection, TPHeads).
+#   - Sparse KV pool with 2 KV heads per rank plus the routing key (the pool requires 4 today).
+#   TP=4 is not possible: the sparse kernels store 2 or 4 KV heads per rank.
+#   Unverified values below: moe_runner_backend, ep_size, mem_fraction_static, context_length.
+_model_profile:
+  "Aleph-Alpha/Bienenelfe-1.1":
+    knowledge_cutoff: null  # not stated on the card
+    release_date: null  # not verified
+    info_url: "https://huggingface.co/Aleph-Alpha/Bienenelfe-1.1"
+    nccl_transport: "roce"
+    nodes: [1, 2]
+    tp_size: 2
+    ep_size: 2  # 384 experts -> 192 per rank, moe_intermediate 512 stays full
+    num_experts: 384
+    enable_eplb: false
+    enable_expert_distribution_metrics: false
+    context_length: 262144
+    sglang_image: "xomoxcc/dgx-spark-sglang:1.0.1-sm121"  # first image with the port baked in
+    trust_remote_code: false
+    kv_cache_dtype: "bfloat16"  # the 40 sliding layers need BF16
+    attention_backend: "triton"
+    moe_runner_backend: "triton"
+    disable_deep_gemm: true  # DeepGEMM would round the FP32 block scales (plugin requirement)
+    disable_cuda_graph: false
+    disable_piecewise_cuda_graph: true
+    cuda_graph_backend_decode: "breakable"
+    cuda_graph_max_bs: 32
+    max_running_requests: 32
+    chunked_prefill_size: 4096
+    page_size: 128  # --page-size, the kernel KV pool record size
+    bienenelfe_sparse_kernels: "1"
+    jit_max_jobs: 4
+    pp_async_batch_depth: 0
+    mem_fraction_static: "0.60"  # post-weight KV reserve
+    weight_loader_drop_cache_after_load: true  # GB10 unified memory: page cache blocks other CUDA contexts
+    reasoning_parser: "bienenelfe"
+    reasoning_efforts: ["high", "medium", "low", "none"]
+    tool_call_parser: "qwen"
+    recommended_sampling:  # model card
+      temperature: 1.0
+      top_p: 0.99
+      top_k: 128
