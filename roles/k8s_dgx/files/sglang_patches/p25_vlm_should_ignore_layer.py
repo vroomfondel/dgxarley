@@ -94,6 +94,10 @@ ANCHOR = '''def _match_fused_layer(
     return unfused_matches[0] if all(unfused_matches) else None
 '''
 
+ANCHOR_V101 = (
+    "        raise _mixed_shard_schemes_error(fused_mapping[fused], layer_name)\n    return unfused_matches[0]\n"
+)
+
 BLOCK = """
 
 # [patch] _sgl_vlm_ignore_fix — keep VLM vision tower + multimodal projector in BF16.
@@ -146,6 +150,8 @@ def should_ignore_layer(layer_name, ignore=tuple(), fused_mapping=None):
 
 @patch.run
 def apply(p: Patch) -> None:
-    p.insert_after(
-        ANCHOR, BLOCK, marker="# [patch] _sgl_vlm_ignore_fix", what="_sgl_vlm_ignore_fix should_ignore_layer"
+    p.replace_any(
+        [(ANCHOR, ANCHOR + BLOCK), (ANCHOR_V101, ANCHOR_V101 + BLOCK)],
+        marker="# [patch] _sgl_vlm_ignore_fix",
+        what="_sgl_vlm_ignore_fix should_ignore_layer",
     )

@@ -666,7 +666,9 @@ _SM121_BRANCH = """    from sglang.srt.utils import is_sm121
 patch_backend = Patch(
     name="route SM121 QSA decode to the KDA kernel (#36845)",
     target=BACKEND,
-    when=_modules_ok and os.environ.get("TP", "") in ("1", "2", "4"),
+    when=_modules_ok
+    and os.environ.get("TP", "") in ("1", "2", "4")
+    and not target_contains(BACKEND, "can_use_kda_qwen38_qsa_sm121"),
 )
 
 

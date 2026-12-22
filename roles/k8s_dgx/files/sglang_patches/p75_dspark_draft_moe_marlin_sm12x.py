@@ -13,7 +13,8 @@ Fix: also take the marlin branch when the device is SM12x. Gated on
 SGLANG_DRAFT_MXFP4_MOE_MARLIN=1 at patch time; the injected condition re-checks the
 device capability, so an SM100 node sharing the ConfigMap keeps trtllm-gen.
 
-Deletable once the image carries upstream #55712 (merged 2026-12-13, in release/v1.0.1).
+Upstream #55712 (v1.0.1) routes SM12x draft experts to flashinfer-cutlass MXFP4 unless the width is not 128-aligned, so on v1.0.1
+the patch forces marlin there instead; delete only after a GPU test shows the cutlass path runs on SM121.
 """
 
 from _patchlib import Patch, gate_env
@@ -33,9 +34,15 @@ NEW = """                if (
                 ):
                     from sglang.srt.layers.quantization.mxfp4_marlin_moe import ("""
 
-MARKER = "torch.cuda.get_device_capability()[0] == 12  # [patch dgxarley] p75"
+OLD_V101 = """                    if width % 128 != 0:
+                        return Mxfp4MarlinMoEMethod(Fp8MoEMethod(self), prefix=prefix)"""
+
+NEW_V101 = """                    if width % 128 != 0 or capability[0] == 12:  # [patch dgxarley] p75
+                        return Mxfp4MarlinMoEMethod(Fp8MoEMethod(self), prefix=prefix)"""
+
+MARKER = "# [patch dgxarley] p75"
 
 
 @patch.run
 def apply(p: Patch) -> None:
-    p.replace(OLD, NEW, marker=MARKER, what="draft MXFP4 MoE marlin branch")
+    p.replace_any([(OLD, NEW), (OLD_V101, NEW_V101)], marker=MARKER, what="draft MXFP4 MoE marlin branch")

@@ -79,6 +79,8 @@ NEW_SINGLE = """    _total = len(hf_weights_files)
 # --- Patch 2: buffered_multi_thread_safetensors_weights_iterator (v0.5.15) ---
 OLD_BUFFERED = """                st_file, future = pending.popleft()
                 state_dict = future.result()"""
+OLD_BUFFERED_V101 = """                st_file, size, future = pending.popleft()
+                state_dict = future.result()"""
 BUF_MARKER = "# [patch] _sgl_buf_iter_per_shard_log_"
 BUFFERED_APPEND = (
     "\n                " + BUF_MARKER + "\n"
@@ -125,7 +127,7 @@ def apply(p: Patch) -> None:
         p.replace(OLD_LOGGER_IMPORT, NEW_LOGGER_IMPORT, what="add module logger")
     p.replace(OLD_SINGLE, NEW_SINGLE, what="safetensors_weights_iterator tqdm -> logger.info")
     p.insert_after(
-        OLD_BUFFERED,
+        OLD_BUFFERED if OLD_BUFFERED in p.code else OLD_BUFFERED_V101,
         BUFFERED_APPEND,
         marker=BUF_MARKER,
         what="buffered_multi_thread_safetensors_weights_iterator per-shard logger.info",

@@ -152,8 +152,24 @@ OLD_1C_V0520 = (
 )
 
 
+OLD_OMNI_ARCHS = '_OMNI_ARCHS = ("NemotronH_Nano_Omni_Reasoning_V3", "NemotronH_Omni_Reasoning_V3")\n'
+NEW_OMNI_ARCHS = (
+    "_OMNI_ARCHS = (\n"
+    '    "NemotronH_Nano_VL_V2",\n'
+    '    "NemotronH_Nano_Omni_Reasoning_V3",\n'
+    '    "NemotronH_Omni_Reasoning_V3",\n'
+    ")\n"
+)
+
+
 @patch_overrides.run
 def apply_overrides(p: Patch) -> None:
+    if "_OMNI_ARCHS" in p.code:
+        # >= v1.0.1: both Omni archs and the hf_text_config resolution are native; only Nano VL V2 is missing.
+        p.replace(
+            OLD_OMNI_ARCHS, NEW_OMNI_ARCHS, marker='"NemotronH_Nano_VL_V2",', what="_OMNI_ARCHS includes Nano VL V2"
+        )
+        return
     p.replace_any(
         [
             (OLD_1A, NEW_1A),  # <= v0.5.19

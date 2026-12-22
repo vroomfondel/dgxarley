@@ -16,7 +16,9 @@ sed calls become one `replace()` (for-loop shard counter) followed by one
 16-space indentation the original `a\\` command hardcoded.
 """
 
-from _patchlib import Patch
+import re
+
+from _patchlib import AnchorDrift, Patch
 
 patch = Patch(
     name="ShardedStateLoader per-file progress logging",
@@ -26,10 +28,16 @@ patch = Patch(
 OLD_FOR = "for path in filepaths:"
 NEW_FOR = "for _shard_i, path in enumerate(filepaths, 1):"
 APPEND_MARKER = 'logger.info(f"Loading shard {_shard_i}/{len(filepaths)}: {os.path.basename(path)}")'
-APPEND_TEXT = "\n                " + APPEND_MARKER
 
 
 @patch.run
 def apply(p: Patch) -> None:
-    p.replace(OLD_FOR, NEW_FOR, what="ShardedStateLoader for-loop shard counter")
-    p.insert_after(NEW_FOR, APPEND_TEXT, marker=APPEND_MARKER, what="ShardedStateLoader per-shard logger.info")
+    if APPEND_MARKER in p.code:
+        return
+    match = re.search(rf"^( *){re.escape(OLD_FOR)}", p.code, re.M)
+    if match is None:
+        raise AnchorDrift("ShardedStateLoader for-loop shard counter anchor missing")
+    body_indent = match.group(1) + "    "
+    p.code = (
+        p.code[: match.start()] + match.group(1) + NEW_FOR + "\n" + body_indent + APPEND_MARKER + p.code[match.end() :]
+    )

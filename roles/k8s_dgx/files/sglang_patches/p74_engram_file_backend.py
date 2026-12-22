@@ -229,6 +229,15 @@ LOAD_NEW = f"""        {IMPORT}
         if self.host_table is not None:
             self.host_table.dirty = True"""
 
+LOAD_OLD_V101 = """        if self.host_table is None or not _in_checkpoint_mapping(src):
+            dst.copy_(src)"""
+LOAD_NEW_V101 = f"""        {IMPORT}
+
+        if dgx_engram_file.skip_copy(self, dst, src):
+            return
+        if self.host_table is None or not _in_checkpoint_mapping(src):
+            dst.copy_(src)"""
+
 GATHER_OLD = """        out = self.new_rows(indices)
         engram_gather(
             *self._table_ptrs(),
@@ -252,5 +261,9 @@ def apply(p: Patch) -> None:
         raise AnchorDrift("helper module not written")
     p.replace(INIT_OLD, INIT_NEW, marker="dgx_engram_file.init_host_table(")
     p.replace(FINISH_OLD, FINISH_NEW, marker="dgx_engram_file.finish_load(")
-    p.replace(LOAD_OLD, LOAD_NEW, marker="dgx_engram_file.skip_copy(")
+    p.replace_any(
+        [(LOAD_OLD, LOAD_NEW), (LOAD_OLD_V101, LOAD_NEW_V101)],
+        marker="dgx_engram_file.skip_copy(",
+        what="engram _load_rows skip_copy hook",
+    )
     p.replace(GATHER_OLD, GATHER_NEW, marker="dgx_engram_file.hint(")

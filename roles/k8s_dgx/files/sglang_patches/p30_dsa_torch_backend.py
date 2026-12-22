@@ -108,6 +108,13 @@ class DSAPagedMQALogitsBackend(Enum):
     def is_torch(self) -> bool:
         return self == DSAPagedMQALogitsBackend.TORCH"""
 
+_DEEPGEMM_METHOD = """    def is_deepgemm(self) -> bool:
+        return self == DSAPagedMQALogitsBackend.DEEPGEMM
+
+"""
+OLD_ENUM_NO_DEEPGEMM = OLD_ENUM.replace(_DEEPGEMM_METHOD, "")
+NEW_ENUM_NO_DEEPGEMM = NEW_ENUM.replace(_DEEPGEMM_METHOD, "")
+
 
 def _resolve_variant(sm100_probe: str) -> tuple[str, str]:
     """(old, new) for one spelling of resolve()'s SM100 gate."""
@@ -142,7 +149,14 @@ MARKER_RESOLVE = "return DSAPagedMQALogitsBackend.TORCH"
 
 @patch_enum.run
 def apply_enum(p: Patch) -> None:
-    p.replace(OLD_ENUM, NEW_ENUM, what="DSAPagedMQALogitsBackend enum")
+    p.replace_any(
+        [
+            (OLD_ENUM, NEW_ENUM),
+            (OLD_ENUM_NO_DEEPGEMM, NEW_ENUM_NO_DEEPGEMM),  # >= v1.0.1: is_deepgemm() removed upstream
+        ],
+        marker="# [patch] _sgl_dsa_torch_fallback_enum_",
+        what="DSAPagedMQALogitsBackend enum",
+    )
     p.replace_any(RESOLVE_VARIANTS, marker=MARKER_RESOLVE, what="resolve()")
 
 
