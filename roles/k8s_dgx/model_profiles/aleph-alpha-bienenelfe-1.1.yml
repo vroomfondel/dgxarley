@@ -4,20 +4,20 @@
 # Original FP8 checkpoint (Apache-2.0), 31 shards, 77.5 GB: block FP8 (128x128 scales) on the expert and MLP weights,
 # attention projections q/k/v/o unquantized. Same architecture as pdchristian/Bienenelfe-1.1-NVFP4 (see that profile).
 #
-# STATUS: NOT RUNNABLE, never started. Placeholder for a 2-node TP=2 layout; 77.5 GB does not fit one GB10 with KV.
-#   Missing in the baked-in port (scripts/container-build/bienenelfe/):
-#   - FP8 block-scale loading of the experts and dense MLPs (the port was only run on the modelopt_fp4 checkpoint).
-#   - TP=2 attention: q/k/v column-parallel and o row-parallel (24 Q / 2 KV heads per rank) instead of replicated.
-#   - Routing heads on every rank: the 12 Q heads and the key of KV head 0, loaded as a separate projection from the
-#     unquantized q_proj/k_proj rows, bit-identical on both ranks (upstream plugin: RouteProjection, TPHeads).
-#   - Sparse KV pool with 2 KV heads per rank plus the routing key (the pool requires 4 today).
+# STATUS: implemented, never started on a GPU. 2-node layout TP=2 EP=2; 77.5 GB does not fit one GB10 with KV.
+#   In the port (scripts/container-build/bienenelfe/), needs an image rebuilt from this tree:
+#   - block-FP8 experts, shared experts and dense MLPs through SGLang's FP8 loader (config.json quant_method fp8).
+#   - TP=2 attention: q/k/v column-parallel, o row-parallel (24 query / 2 KV heads per rank).
+#   - routing heads of KV head 0 projected on both ranks (RouteProjection), sparse KV pool with 2 KV heads per rank.
 #   TP=4 is not possible: the sparse kernels store 2 or 4 KV heads per rank.
-#   Unverified values below: moe_runner_backend, ep_size, mem_fraction_static, context_length.
+#   Unverified: the whole profile on GB10, in particular moe_runner_backend, ep_size, mem_fraction_static, context_length
+#   and the 2-head sparse kernels on SM121.
 _model_profile:
   "Aleph-Alpha/Bienenelfe-1.1":
     knowledge_cutoff: null  # not stated on the card
     release_date: null  # not verified
     info_url: "https://huggingface.co/Aleph-Alpha/Bienenelfe-1.1"
+    quantization: ""  # auto-detect, config.json quant_method fp8
     nccl_transport: "roce"
     nodes: [1, 2]
     tp_size: 2
