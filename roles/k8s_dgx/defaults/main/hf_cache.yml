@@ -52,6 +52,9 @@ hf_preload_image: "python:3.14-slim"
 hf_preload_hub_min_version: "1.26.0"
 # HuggingFace model pre-download Job
 hf_preload_models:
+  - "mistralai/NemoChonk-Nano-95B-A7B-Preview"
+  - "meta-models/Muse-Glimmer-1.5-30B-NVFP4"
+  - "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant"  # DFlash-2 draft for the line above
   - "RadixArk/Qwen4-35B-A3B-NVFP4"
 #  - "nvidia/MiMo-V2.6-Flash-RL-NVFP4"
   # - "RadixArk/Qwen4-35B-A3B-Dflash2"
@@ -82,7 +85,7 @@ hf_preload_models:
 #  - "nvidia/Qwen3-Next-80B-A3B-Thinking-NVFP4"
 #  - "nvidia/DeepSeek-V4-Flash-NVFP4"
 #  - "mmangkad/DeepSeek-V4-Flash-0731-NVFP4"
-  - "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
+#  - "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
 #  - "pdchristian/Bienenelfe-1.1-NVFP4"
   - "Aleph-Alpha/Bienenelfe-1.1"
 #  - "RecViking/Mistral-Medium-3.5-128B-NVFP4"
