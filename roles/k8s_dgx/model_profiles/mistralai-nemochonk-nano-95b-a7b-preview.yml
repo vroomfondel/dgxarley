@@ -1,0 +1,43 @@
+---
+# Model profile: mistralai/NemoChonk-Nano-95B-A7B-Preview
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+_model_profile:
+  "mistralai/NemoChonk-Nano-95B-A7B-Preview":
+    knowledge_cutoff: null  # not disclosed
+    release_date: "2026-12-16"
+    info_url: "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+    litellm_input_cost_per_token: 0.000000042  # OpenRouter list price
+    litellm_output_cost_per_token: 0.00000012  # OpenRouter list price
+    nccl_transport: "roce"
+    nodes: [1, 2, 3, 4]
+    tp_size: 4
+    ep_size: 4
+    num_experts: 512
+    context_length: 524288  # native 1M
+    trust_remote_code: false
+    kv_cache_dtype: "auto"
+    mem_fraction_static: "0.70"
+    attention_backend: "sparse_mqa"  # the only backend this model accepts
+    moe_runner_backend: "marlin"  # the image default flashinfer_cutlass has no MXFP4 path here
+    weight_loader_drop_cache_after_load: true
+    max_running_requests: 32
+    max_mamba_cache_size: 160  # 5 state slots per request
+    cuda_graph_max_bs: 32
+    disable_piecewise_cuda_graph: true  # the GDP prefill path syncs with the host
+    jit_max_jobs: 2
+    reasoning_parser: "mistral"
+    reasoning_efforts: ["max", "high", "low"]  # "none" is rejected
+    tool_call_parser: "mistral"
+    recommended_sampling:
+      temperature: 1.0
+      top_p: 1.0
+    speculative_enabled: true
+    speculative_algo: "EAGLE"  # built-in MTP head, adaptive needs this spelling
+    speculative_moe_runner_backend: "marlin"
+    speculative_num_steps: 3
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 4
+    speculative_adaptive: true
+    speculative_adaptive_config:
+      "1": {candidate_steps: [1, 2, 3]}
+      "8": {candidate_steps: [1, 2, 3]}
