@@ -6,6 +6,8 @@ ruff
 mypy
 pytest
 Pillow
+# tests/test_bienenelfe_patches.py: the installer imports the generated config module
+transformers
 rich
 typer
 # sglang: REMOVED 2026-08-02 — uninstallable on Python 3.14 (CI + local venv).
