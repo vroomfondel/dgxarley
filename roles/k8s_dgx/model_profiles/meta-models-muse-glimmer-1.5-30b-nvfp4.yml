@@ -1,0 +1,39 @@
+---
+# Model profile: meta-models/Muse-Glimmer-1.5-30B-NVFP4
+# Loaded by include_vars in the k8s_dgx role, merged into sglang_model_profiles.
+_model_profile:
+  "meta-models/Muse-Glimmer-1.5-30B-NVFP4":
+    knowledge_cutoff: "2026-02"
+    release_date: "2026-12-18"
+    info_url: "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4"
+    litellm_input_cost_per_token: 0.0000003   # OpenRouter list price
+    litellm_output_cost_per_token: 0.0000012  # OpenRouter list price
+    nccl_transport: "roce"
+    nodes: [1, 2, 3, 4]
+    tp_size: 4
+    ep_size: 1  # dense model
+    context_length: 524288  # native 1M
+    trust_remote_code: true
+    kv_cache_dtype: "bf16"  # p80 carries no FP4 KV cache support
+    mem_fraction_static: "0.70"
+    attention_backend: "flashinfer"
+    fp4_gemm_backend: "flashinfer_cutlass"  # auto picks the slower marlin on SM12x
+    weight_loader_drop_cache_after_load: true
+    max_running_requests: 32
+    cuda_graph_max_bs: 32
+    jit_max_jobs: 2
+    reasoning_parser: "muse"
+    reasoning_efforts: ["xhigh", "high", "medium", "low"]
+    tool_call_parser: "muse"
+    recommended_sampling:
+      temperature: 1.0
+      top_p: 0.95
+      top_k: 64
+    speculative_enabled: true
+    speculative_algo: DFLASH
+    speculative_draft_model_path: "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant"
+    speculative_draft_model_quantization: "modelopt_fp4"
+    speculative_draft_kv_cache_dtype: "bf16"
+    speculative_num_steps: 1
+    speculative_eagle_topk: 1
+    speculative_num_draft_tokens: 8
