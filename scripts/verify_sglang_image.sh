@@ -50,6 +50,7 @@ SCENARIOS=(
     "hy3:SGLANG_MODEL=tencent/Hy3-NVFP4:SGLANG_HUNYUAN_TOKEN_SUFFIX=1"
     "bienenelfe:SGLANG_MODEL=pdchristian/Bienenelfe-1.1-NVFP4:SGLANG_REASONING_PARSER=bienenelfe"
     "glimmer:SGLANG_MODEL=meta-models/Muse-Glimmer-1.5-30B-NVFP4"
+    "nemochonk:SGLANG_MODEL=mistralai/NemoChonk-Nano-95B-A7B-Preview"
 )
 
 run_podman() {
