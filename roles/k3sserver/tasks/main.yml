@@ -221,6 +221,13 @@
     - install_k3s | default(false) | bool
     - k3s_gateway_api_crd_workaround | bool
 
+- name: prune old unpacked k3s versions
+  import_tasks: prune_data.yml
+  tags:
+    - k3sinstall
+    - k3s_prune
+  when: install_k3s | default(false) | bool
+
 - name: merge kubeconfig to local control node
   import_tasks: kubeconfig.yml
   tags:

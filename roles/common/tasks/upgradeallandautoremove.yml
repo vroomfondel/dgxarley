@@ -19,3 +19,7 @@
     update_cache: true
     upgrade: full
     autoremove: yes
+
+- name: empty the apt package cache
+  ansible.builtin.apt:
+    clean: true

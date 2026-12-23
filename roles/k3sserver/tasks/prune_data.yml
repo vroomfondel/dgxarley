@@ -1,0 +1,8 @@
+---
+- name: remove unpacked k3s versions that are no longer in use
+  ansible.builtin.script:
+    cmd: "k3s_prune_data.sh{{ ' --dry-run' if ansible_check_mode else '' }}"
+    executable: /bin/bash
+  register: _k3s_prune
+  changed_when: "_k3s_prune.stdout is search('removed?: ')"
+  check_mode: false

@@ -37,10 +37,11 @@ Orchestrates all subtasks in order:
 1. **Install packages** (`installbasicpackages.yml`)
 2. **Mount NFS** -- creates `/mnt/nfs` and mounts `{{ nfsmasterip }}:/k3shared` (skipped if `nfsmasterip` is undefined)
 3. **Install K3s** (`k3sinstall.yml`)
-4. **Cron jobs** (`crontab.yml`)
-5. **HAProxy** (`haproxy.yml`) -- master only
-6. **Rsyslog** (`rsyslog.yml`)
-7. **k9s** (`k9s.yml`) -- master only, tag `k9s`
+4. **Prune old versions** (`prune_data.yml`)
+5. **Cron jobs** (`crontab.yml`)
+6. **HAProxy** (`haproxy.yml`) -- master only
+7. **Rsyslog** (`rsyslog.yml`)
+8. **k9s** (`k9s.yml`) -- master only, tag `k9s`
 
 ### `k9s.yml`
 
@@ -76,6 +77,10 @@ Handles the full K3s cluster bootstrap:
 5. **Agent installation** -- runs the K3s agent installer on non-master nodes using the distributed token
 
 Installation is idempotent: scripts only run if the k3s service does not already exist.
+
+### `prune_data.yml`
+
+K3s unpacks every version to `/var/lib/rancher/k3s/data/<hash>` and never deletes old ones. `files/k3s_prune_data.sh` removes all versions except `current`, `previous` and those still referenced by a running process (containerd shims survive a K3s upgrade), mount, CNI link or containerd task. `--check` only lists what would be removed.
 
 ### `haproxy.yml`
 
@@ -179,6 +184,7 @@ Syncs Pi-hole TLS certificates from the K8s Pi-hole TLS secret to external relay
 |--------------------------|--------------------------------------------------------|
 | `installbasicpackages`   | Package installation only                              |
 | `k3sinstall`             | K3s server/agent installation                          |
+| `k3s_prune`              | Delete unused old K3s versions                         |
 | `crontab`                | Cron job setup                                         |
 | `haproxy`                | HAProxy configuration (master only)                    |
 | `rsyslog`                | Rsyslog configuration                                  |
@@ -238,6 +244,7 @@ roles/k3sserver/
 │   ├── main.yml                           # Orchestration
 │   ├── installbasicpackages.yml           # System packages
 │   ├── k3sinstall.yml                     # K3s master/agent setup
+│   ├── prune_data.yml                     # Delete unused old K3s versions
 │   ├── haproxy.yml                        # HAProxy load balancer
 │   ├── rsyslog.yml                        # Remote log collection
 │   └── crontab.yml                        # Maintenance cron jobs
@@ -248,6 +255,7 @@ roles/k3sserver/
 │   └── etc_haproxy_haproxy.cfg.j2         # HAProxy configuration
 ├── files/
 │   ├── dumpclusterstate.sh                # Cluster backup script
+│   ├── k3s_prune_data.sh                  # Prune script run by prune_data.yml
 │   ├── updatepihole.sh                    # Pi-hole command wrapper
 │   ├── updatemosquittos.sh                # Mosquitto TLS sync
 │   ├── updatepiholetls.sh                 # Pi-hole TLS sync
