@@ -77,8 +77,11 @@ sglang_api_key: ""
 # sglang_model: "sparkarena/Minimax-M3-v0-NVFP4"
 # sglang_model: "saricles/MiniMax-M2.5-REAP-139B-A10B-NVFP4-GB10"  # REAP-pruned M2.5 (256→154 experts), 139B/10B MoE, NVFP4 compressed-tensors, GB10-tuned
 #
+# --- Meta Muse ---
+sglang_model: "meta-models/Muse-Glimmer-1.5-30B-NVFP4"    # 30B DENSE, multimodal, ModelOpt mixed NVFP4, DFlash-2 draft → TP4 EP1; runtime patch p80
+#
 # --- Mistral (NVFP4; reasoning OFF by default, per-request reasoning_effort=high) ---
-sglang_model: "mistralai/NemoChonk-Nano-95B-A7B-Preview"    # 95B/7B MoE (512 exp/top-10), GDP linear attention + sparse MQA, Mistral MXFP4 experts + MXFP8, built-in MTP → TP4 EP4; runtime patch p81
+# sglang_model: "mistralai/NemoChonk-Nano-95B-A7B-Preview"    # 95B/7B MoE (512 exp/top-10), GDP linear attention + sparse MQA, Mistral MXFP4 experts + MXFP8, built-in MTP → TP4 EP4; runtime patch p81
 # sglang_model: "RecViking/Mistral-Medium-3.5-128B-NVFP4"        # 128B DENSE, multimodal, HF-format, compressed-tensors NVFP4 (W4A4 text transformer, vision BF16) → ~20 GB/GPU TP4 (easy fit). EAGLE-MTP pre-staged/off
 # sglang_model: "nvidia/Mistral-Medium-3.5-128B-NVFP4"           # 128B DENSE, multimodal, HF-format, ModelOpt MIXED_PRECISION (FP8 attn + NVFP4 MLP + FP8 KV → needs sglang_launch.sh _sgl_mixed_nvfp4_* patch) → ~20-25 GB/GPU TP4. No EAGLE draft (spec off). UNVALIDATED first-contact
 # sglang_model: "mistralai/Mistral-Small-4-119B-2603-NVFP4"      # 119B/6.5B MLA-MoE (128 exp/4 active +1 shared), multimodal, mistral-NATIVE, compressed-tensors NVFP4 (experts-only W4A4; attn/vision/gates/lm_head BF16) → ~17 GB/GPU TP4 (easy). SGLang WIP → vLLM path; 256K ctx. UNVALIDATED first-contact
