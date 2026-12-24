@@ -19,7 +19,7 @@ tls-san:
 {% endfor %}
 {% endif %}
 node-name: "{{ inventory_hostname }}"
-service-node-port-range: "22-32767"
+service-node-port-range: "30000-32767"
 flannel-ipv6-masq: false
 {% if k3s_flannel_iface is defined %}
 flannel-iface: "{{ k3s_flannel_iface }}"

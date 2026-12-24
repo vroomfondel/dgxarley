@@ -121,7 +121,7 @@ The master node `config.yaml` sets:
 
 - **Disabled components:** `servicelb` (HAProxy is used instead), `traefik` (own deployment in `k8s_infra`)
 - **Network policy:** disabled
-- **Node port range:** `22-32767`
+- **Node port range:** `30000-32767`; kube-router lets pods reach every port of this range on their own node before any NetworkPolicy applies, so keep it narrow
 - **Flannel:** IPv6 masquerade disabled
 - **Kubelet:** allows unsafe sysctls (`net.ipv4.*`, `net.ipv6.*`)
 - **kube-proxy:** `nodeport-addresses=127.0.0.0/8` (NodePorts only on localhost)
@@ -156,7 +156,7 @@ The remaining NodePort Services are restricted to localhost via `kube-proxy-arg:
 | Forwards to            | the pod on this node, nothing else                                              | any endpoint in the cluster, load-balanced, also across nodes              |
 | Traffic from 127.0.0.1 | masqueraded to `cni0` (`.1` of the node's pod CIDR)                             | masqueraded and sent cluster-wide even with `externalTrafficPolicy: Local` |
 | Scheduling             | at most one pod per node per hostIP:port (scheduler enforces)                   | no effect                                                                  |
-| Port range             | any port; not visible in `ss -ltn`, shadows a host listener on the same IP:port | `service-node-port-range` (here `22-32767`), auto-allocated if unset       |
+| Port range             | any port; not visible in `ss -ltn`, shadows a host listener on the same IP:port | `service-node-port-range` (here `30000-32767`), auto-allocated if unset       |
 
 Rollouts: with a hostPort a surge pod cannot start on the node that still runs the old pod, hence a DaemonSet with `maxUnavailable: 1`. Since `service-node-port-range` includes the hostPorts, a NodePort auto-allocated later for another Service could collide with them.
 
