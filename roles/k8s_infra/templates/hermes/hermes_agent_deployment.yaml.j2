@@ -1,4 +1,4 @@
-{# Per-user Hermes Agent Deployment (the official `hermes dashboard` UI).
+{# Per-user Hermes Agent Deployment (`hermes dashboard`, or the gateway-hosted Webapp with `ui: webapp`).
    Pinned to k3smaster; the NFS subdir hostPath holds /opt/data (sessions/skills/configs).
    hermes-webui (nesquena) removed 2026-12-08, see git history.
 #}
@@ -15,6 +15,7 @@
 {#- Resolved by filter_plugins/hermes_himalaya.py: the user's own mailboxes, independent of the email gateway. -#}
 {%- set _himalaya = ((item.himalaya | default({})).enabled | default(false)) | bool -%}
 {%- set _gateway_enabled = true -%}
+{%- set _webapp = (item.ui | default(hermes.agent.ui_default)) == 'webapp' -%}
 {%- set _skills = _hermes_skills_by_user.get(item.username) -%}
 apiVersion: apps/v1
 kind: Deployment
@@ -42,7 +43,7 @@ spec:
         hermes-user: "{{ item.username }}"
       annotations:
         # Default container for `kubectl logs`/`exec` — skips initContainer noise
-        kubectl.kubernetes.io/default-container: hermes
+        kubectl.kubernetes.io/default-container: {{ 'hermes-gateway' if _webapp else 'hermes' }}
         # Auto-roll the pod when the seed config.yaml or .env changes
         # (e.g. flipping `hermes_debug` or rotating the litellm token).
         # The merge-config initContainer needs to run again to push the new
@@ -90,7 +91,10 @@ spec:
         checksum/gateway: "{{ _gateway_enabled | bool }}"
         # themes: rolls the pod so init-dashboard-themes re-copies an updated
         # shipped theme YAML into /opt/data/dashboard-themes/.
-        checksum/themes: "{{ lookup('file', 'hermes_dashboard_theme_cyberpunk_lg.yaml') | hash('sha256') }}"
+        checksum/themes: "{{ 'off' if _webapp else lookup('file', 'hermes_dashboard_theme_cyberpunk_lg.yaml') | hash('sha256') }}"
+{% if _webapp %}
+        checksum/webapp: "{{ lookup('template', 'hermes/hermes_webapp_managed.yaml.j2') | hash('sha256') }}"
+{% endif %}
     spec:
       restartPolicy: Always
 {% if _gateway_enabled %}
@@ -227,6 +231,7 @@ spec:
             - name: shipped-skills
               mountPath: /seed-skills
               readOnly: true
+{% if not _webapp %}
         # Install shipped dashboard themes into $HERMES_HOME/dashboard-themes/
         # where `_discover_user_themes()` reads them. We COPY (not subPath-mount
         # the ConfigMap onto the dir) so the directory stays writable and any
@@ -250,6 +255,7 @@ spec:
             - name: dashboard-themes
               mountPath: /seed-themes
               readOnly: true
+{% endif %}
         # 2026-06-11: copy-ui-tui disabled for a test deploy — the pinned
         # v2026.6.5 image contains both PR #33045 (entrypoint chowns
         # $INSTALL_DIR/ui-tui + node_modules after the UID remap) and the
@@ -351,6 +357,7 @@ spec:
               cpu: "500m"
               memory: "512Mi"
 {% endif %}
+{% if not _webapp %}
         - name: hermes
           image: "{{ item.image | default(hermes.image | default('xomoxcc/hermes-agent-tools')) }}:{{ item.image_tag | default(hermes.image_tag) }}"
           imagePullPolicy: Always
@@ -587,6 +594,7 @@ spec:
                 - "import socket;socket.create_connection(('127.0.0.1',{{ hermes.agent.dashboard_port }}),1).close()"
             initialDelaySeconds: 15
             periodSeconds: 10
+{% endif %}
         # RETIRED: Caddy + caddy-security auth sidecar. Replaced by hermes'
         # built-in BasicAuthProvider (dashboard bound to 0.0.0.0, see the args +
         # HERMES_DASHBOARD_BASIC_AUTH_* env on the hermes container). Kept
@@ -642,8 +650,8 @@ spec:
         # dashboard container probes (GATEWAY_HEALTH_URL) for the "Gateway"
         # badge. Shares /opt/data with the dashboard (same sessions/skills/.env
         # + gateway_state.json). Uses the agent image (the `hermes` CLI); its s6
-        # /init drops root→uid. No HTTP port exposed on the pod — health is
-        # localhost-only. shareProcessNamespace stays false (s6 needs PID 1), so
+        # /init drops root→uid. Health is localhost-only;
+        # only `ui: webapp` exposes an HTTP port. shareProcessNamespace stays false (s6 needs PID 1), so
         # the dashboard uses the HTTP probe, not a same-ns PID check.
         - name: hermes-gateway
           image: "{{ item.image | default(hermes.image | default('xomoxcc/hermes-agent-tools')) }}:{{ item.image_tag | default(hermes.image_tag) }}"
@@ -706,6 +714,59 @@ spec:
                   key: GATEWAY_API_SERVER_KEY
             - name: API_SERVER_PORT
               value: "{{ hermes.agent.gateway_api_port }}"
+{% if _webapp %}
+            # Read-only config overlay carrying `webapp:`, so the key never reaches /opt/data/config.yaml.
+            - name: HERMES_MANAGED_DIR
+              value: "/opt/hermes-managed"
+            - name: HERMES_DASHBOARD_FILES_ROOT
+              value: "{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
+            - name: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+              value: "{{ item.username }}"
+            - name: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "hermes-env-{{ item.username }}"
+                  key: DASHBOARD_BASIC_AUTH_PASSWORD
+            - name: HERMES_DASHBOARD_BASIC_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "hermes-env-{{ item.username }}"
+                  key: DASHBOARD_BASIC_AUTH_SECRET
+          ports:
+            - containerPort: {{ hermes.agent.dashboard_port }}
+              name: dashboard
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "{{ (item.gateway | default({})).get('cpu_limit', item.cpu_limit | default(hermes.agent.webapp_cpu_limit)) }}"
+              memory: "{{ (item.gateway | default({})).get('memory_limit', item.memory_limit | default(hermes.agent.webapp_memory_limit)) }}"
+          # api_server binds 127.0.0.1 only, so these two are exec probes.
+          startupProbe:
+            exec:
+              command: &gateway_health
+                - "/opt/hermes/.venv/bin/python3"
+                - "-c"
+                - "import urllib.request;urllib.request.urlopen('http://127.0.0.1:{{ hermes.agent.gateway_api_port }}/health',timeout=5)"
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: *gateway_health
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - "/opt/hermes/.venv/bin/python3"
+                - "-c"
+                - "import socket;socket.create_connection(('127.0.0.1',{{ hermes.agent.dashboard_port }}),1).close()"
+            periodSeconds: 10
+            timeoutSeconds: 5
+{% else %}
           resources:
             requests:
               cpu: "20m"
@@ -713,12 +774,18 @@ spec:
             limits:
               cpu: "{{ (item.gateway | default({})).get('cpu_limit', '500m') }}"
               memory: "{{ (item.gateway | default({})).get('memory_limit', '1Gi') }}"
+{% endif %}
           volumeMounts:
             - name: data
               mountPath: /opt/data
             - name: uid-remap
               mountPath: /opt/hermes-uid-remap
               readOnly: true
+{% if _webapp %}
+            - name: webapp-managed
+              mountPath: /opt/hermes-managed
+              readOnly: true
+{% endif %}
 {% if _seafile_workspace %}
             - name: workspace-fuse
               mountPath: /workspace
@@ -807,9 +874,15 @@ spec:
         - name: merge-config
           configMap:
             name: hermes-merge-config
+{% if _webapp %}
+        - name: webapp-managed
+          configMap:
+            name: hermes-webapp-managed
+{% else %}
         - name: dashboard-themes
           configMap:
             name: hermes-dashboard-themes
+{% endif %}
         - name: shipped-skills
           configMap:
             name: hermes-shipped-skills

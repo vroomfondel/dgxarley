@@ -3,11 +3,12 @@
 # Pinned to k3smaster (amd64, NFS-local). Loop key: hermes_users (vault).
 #
 # One Deployment per active user:
-#   hermes-agent-<user> → official `hermes dashboard` UI (port 9119) + hermes-gateway sidecar
+#   hermes-agent-<user> → web UI on port 9119 + hermes-gateway: `hermes dashboard` or the gateway's Webapp (ui)
 #                          published as <username>.hermes.<dns>
 #
 # Per-user gates (in hermes_users entry):
 #   dashboard_enabled (default true)  → deploy hermes-agent pod + ingress
+#   ui: dashboard | webapp            → web UI of that pod (default hermes.agent.ui_default)
 #   tenant            (optional)      → extra <username>.hermes.<tenants[tenant].domain> routes,
 #                                        wildcard cert per tenant via tenant_tls_issuer (tag hermes_tenant)
 
@@ -51,6 +52,16 @@
         or not ((item.email | default({})).get('enabled', hermes.email.enabled_default) | bool
                 or (item.matrix | default({})).get('enabled', hermes.matrix.enabled_default) | bool)
     fail_msg: "hermes user '{{ item.username }}' has email or matrix enabled but dashboard_enabled is false: the hermes-gateway sidecar only runs in the hermes-agent pod, so set dashboard_enabled: true or disable email and matrix"
+    quiet: true
+  loop: "{{ _hermes_active_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Assert every active hermes user has a known web UI
+  ansible.builtin.assert:
+    that:
+      - item.ui | default(hermes.agent.ui_default) in ['dashboard', 'webapp']
+    fail_msg: "hermes user '{{ item.username }}': ui must be 'dashboard' or 'webapp'"
     quiet: true
   loop: "{{ _hermes_active_users }}"
   loop_control:
@@ -406,6 +417,21 @@
           app: hermes
       data:
         cyberpunk-lg.yaml: "{{ lookup('file', 'hermes_dashboard_theme_cyberpunk_lg.yaml') }}"
+
+- name: Render hermes webapp managed-config ConfigMap
+  kubernetes.core.k8s:
+    state: present
+    apply: true  # kubectl-apply three-way merge → prune renamed/removed data keys
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: hermes-webapp-managed
+        namespace: "{{ hermes.namespace }}"
+        labels:
+          app: hermes
+      data:
+        config.yaml: "{{ lookup('template', 'hermes/hermes_webapp_managed.yaml.j2') }}"
 
 # files/hermes_shipped_skills/<name>.md (one SKILL.md each); init-shipped-skills installs them as skills/cluster/<name>.
 - name: Collect shipped hermes skills

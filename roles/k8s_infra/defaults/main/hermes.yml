@@ -241,6 +241,11 @@ hermes:
   agent:
     proxy_port: 9118
     dashboard_enabled_default: true
+    # Web UI of the agent pod: dashboard | webapp (gateway-hosted). Per-user override: item.ui.
+    ui_default: "dashboard"
+    # Gateway container limits with ui webapp; per-user gateway.*_limit, then item.*_limit, win.
+    webapp_cpu_limit: "2"
+    webapp_memory_limit: "2Gi"
     # DNS label the dashboard is published under: <user>.<subdomain>.<dns>.
     # Referenced by the cert dnsNames, IngressRoute Host() match, nsupdate A
     # record (hermes.yml) AND the Caddy cookie domain (hermes_caddyfile.j2).
@@ -345,7 +350,8 @@ hermes:
 # is never touched. DO NOT fold this into the hermes dict.
 # Schema: { username, uid, gid, litellm_token,
 #           litellm_model?, basicauth_password?,
-#           dashboard_enabled? (default true),
+#           dashboard_enabled? (default true; false removes pod, route, certificate and DNS record),
+#           ui?                (dashboard | webapp, default hermes.agent.ui_default),
 #           tenant?            (key of tenants → extra <username>.hermes.<tenants[tenant].domain>),
 #           hermes_debug?      (default false),
 #           email?: {           (omit block to skip; resolved by filter_plugins/hermes_mail.py, see hermes_mail_*)
@@ -390,9 +396,9 @@ hermes:
 #                   folder_aliases?  (e.g. {sent: "Gesendet", drafts: "Entwürfe"}; inbox preset)
 #               }]
 #           },
-#           gateway?: {         (hermes-gateway sidecar, serves email + matrix)
-#               cpu_limit?,     (default '500m')
-#               memory_limit?   (default '1Gi')
+#           gateway?: {         (hermes-gateway container, serves email + matrix, with ui webapp the web UI too)
+#               cpu_limit?,     (default '500m'; ui webapp: hermes.agent.webapp_cpu_limit)
+#               memory_limit?   (default '1Gi'; ui webapp: hermes.agent.webapp_memory_limit)
 #           },
 #           replicas?           (default hermes_agent_replicas),
 #           enabled }

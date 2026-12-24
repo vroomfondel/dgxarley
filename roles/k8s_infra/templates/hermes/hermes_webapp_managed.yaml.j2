@@ -1,0 +1,8 @@
+{# Hermes managed-scope overlay for `ui: webapp` pods (ConfigMap hermes-webapp-managed, $HERMES_MANAGED_DIR).
+   public_url stays empty: the Webapp answers on the LAN and the tenant hostname.
+#}
+webapp:
+  enabled: true
+  host: "{{ hermes.agent.bind_host }}"
+  port: {{ hermes.agent.dashboard_port }}
+  public_url: ""

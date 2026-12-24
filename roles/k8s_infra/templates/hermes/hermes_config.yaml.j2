@@ -86,7 +86,8 @@ terminal:
 dashboard:
   theme: "{{ item.dashboard_theme | default(hermes.dashboard_theme) }}"
   font: "{{ item.dashboard_font | default(hermes.dashboard_font) }}"
-  sessions: "{{ item.dashboard_sessions | default(hermes.dashboard_sessions) }}"
+{% set _webapp = (item.ui | default(hermes.agent.ui_default)) == 'webapp' %}
+  sessions: "{{ 'gateway' if _webapp else item.dashboard_sessions | default(hermes.dashboard_sessions) }}"
   trusted_proxies: {{ hermes_dashboard_trusted_proxies | to_json }}
 
 {% set _nous_off = (item.nous_portal_disabled | default(hermes.nous_portal_disabled)) | bool %}
@@ -152,7 +153,7 @@ logging:
 {% set matrix = item.matrix | default({}) %}
 {% set _email_on = email.get('enabled', hermes.email.enabled_default) %}
 {% set _gateway_on = _email_on or matrix.get('enabled', hermes.matrix.enabled_default) %}
-{% if _gateway_on %}
+{% if _gateway_on or _webapp %}
 
 # Messaging-gateway platform config, read by `hermes gateway run` (the sidecar
 # in the agent pod).

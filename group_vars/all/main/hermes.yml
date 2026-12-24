@@ -7,7 +7,7 @@
 # `enabled: false` on every entry keeps it inert even if the vault copy is missing.
 #
 # Per-user gates (independent):
-#   dashboard_enabled  → official `hermes dashboard` pod  (<u>.hermes.<dns>)
+#   dashboard_enabled  → hermes-agent pod  (<u>.hermes.<dns>); ui picks `hermes dashboard` or the Webapp
 #   tenant             → key of tenants (main/tenants.yml); adds <u>.hermes.<tenants[tenant].domain>
 #   email.enabled      → needs dashboard_enabled (asserted); the pod's `hermes gateway run` sidecar
 #                        reads EMAIL_* from /opt/data/.env
@@ -23,6 +23,7 @@ hermes_users:
     skills_enabled: false              # true → skills of hermes_skill_sources (base + roles of skills_role) installed into $HERMES_HOME/skills and each profile by the init-skills initContainer
     skills_role: ""                    # key of hermes_skill_roles (or of a command source's roles_file); "" → only the base skills
     dashboard_enabled: true
+    ui: "dashboard"                    # dashboard | webapp (gateway-hosted Webapp, one hermes container)
     tenant: ""                         # key of tenants; unset/empty → LAN hostnames only
     hermes_debug: false                # true → logging.level=DEBUG in config.yaml
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.
@@ -107,7 +108,7 @@ hermes_users:
       allowed_rooms:                   # rooms the bot responds in (list or comma string)
         - "!roomid:example.org"
       home_room: "!roomid:example.org" # room for cron/notification delivery
-    gateway:                           # hermes-gateway sidecar (email + matrix); omit → 500m / 1Gi
+    gateway:                           # hermes-gateway container; omit → 500m / 1Gi, with ui webapp 2 / 2Gi
       cpu_limit: "500m"
       memory_limit: "1Gi"
     # The USER's own mailboxes for the himalaya CLI ($HIMALAYA_CONFIG); never the agent mailbox above (email:).
