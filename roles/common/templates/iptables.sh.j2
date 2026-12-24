@@ -108,6 +108,10 @@ ipset_commit k3spods
 
 iptables -F HTSTUFFIN
 
+{% if iptables_block_pods_to_node_enabled | default(false) | bool and cluster_cidr is defined and iptables_block_pods_to_node_tcp_ports | default([]) %}
+# kube-router accepts pod traffic to its own node on service-node-port-range before any NetworkPolicy; must stay ahead of every RETURN.
+iptables -A HTSTUFFIN -s {{ cluster_cidr }} -p tcp -m multiport --dports {{ iptables_block_pods_to_node_tcp_ports | join(',') }} -j DROP
+{% endif %}
 iptables -A HTSTUFFIN -p icmp -j RETURN
 
 # does not only handle connection on loopback-interface,

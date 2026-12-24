@@ -149,6 +149,11 @@ ktls_module_blocked: true
 # iptables.sh: raw/PREROUTING drop of IPv4 TCP carrying IP options (CVE-2026-98432, Red Hat mitigation)
 iptables_drop_tcp_ip_options: true
 
+# Drop TCP from pods to these ports of the node they run on (needs cluster_cidr, max. 15 ports).
+# Pods on other nodes arrive SNAT'd to their node IP and are not matched; NetworkPolicies cover those.
+iptables_block_pods_to_node_enabled: false
+iptables_block_pods_to_node_tcp_ports: [22, 111, 2049]
+
 # 00- drop-in wins via sshd first-match over installer drop-ins
 common_ssh_password_auth: false
 
