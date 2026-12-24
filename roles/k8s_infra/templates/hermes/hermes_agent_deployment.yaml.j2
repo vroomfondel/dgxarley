@@ -96,6 +96,9 @@ spec:
         checksum/webapp: "{{ lookup('template', 'hermes/hermes_webapp_managed.yaml.j2') | hash('sha256') }}"
 {% endif %}
     spec:
+{% if hermes_host_aliases | default([]) %}
+      hostAliases: {{ hermes_host_aliases | to_json }}
+{% endif %}
       restartPolicy: Always
 {% if _gateway_enabled %}
       # MUST stay false: the hermes-gateway sidecar runs the agent image's

@@ -146,14 +146,12 @@
                 kubernetes.io/metadata.name: searxng
       # Internet + LAN, but NOT the cluster pod/service CIDRs → blocks every
       # other in-cluster pod (incl. other users' hermes pods) while keeping
-      # full outbound internet (Matrix/email/PyPI). LAN stays open, so own
-      # Traefik-exposed services (e.g. Seafile sync via the ingress IP) work.
+      # full outbound internet (Matrix/email/PyPI). LAN is open unless listed in
+      # hermes_network_egress_blocked_cidrs; own Traefik-exposed services need it.
       - to:
           - ipBlock:
               cidr: 0.0.0.0/0
-              except:
-                - "{{ cluster_cidr }}"
-                - "{{ service_cidr }}"
+              except: "{{ ([cluster_cidr, service_cidr] + (hermes_network_egress_blocked_cidrs | default([]))) | unique }}"
     _hermes_egress_extra: "{{ [{'to': _hermes_egress_ns_peers}] if _hermes_egress_ns_peers | length > 0 else [] }}"
   kubernetes.core.k8s:
     state: "{{ 'present' if hermes_network_egress_policy_enabled | bool else 'absent' }}"
@@ -170,6 +168,42 @@
         policyTypes:
           - Egress
         egress: "{{ _hermes_egress_base + _hermes_egress_extra }}"
+
+- name: Manage hermes egress NetworkPolicy for the himalaya SMTP relays
+  vars:
+    _hermes_relay_names: "{{ (hermes_himalaya_relay_hosts | default({})).keys() | list + ['node'] }}"
+    _hermes_relay_ips: "{{ ((hermes_himalaya_relay_hosts | default({})).values() | list + [k3smasterip]) | unique }}"
+    _hermes_relay_users: >-
+      {%- set out = [] -%}
+      {%- for u in _hermes_active_users if (u.himalaya | default({})).enabled | default(false) | bool -%}
+      {%- for a in u.himalaya.accounts | default([]) if (a.sendmail | default({})).host | default('') in _hermes_relay_names -%}
+      {%- set _ = out.append(u.username) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out | unique | list }}
+  kubernetes.core.k8s:
+    state: "{{ 'present' if (hermes_network_egress_policy_enabled | bool and _hermes_relay_users | length > 0) else 'absent' }}"
+    definition:
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: hermes-egress-relay
+        namespace: "{{ hermes.namespace }}"
+      spec:
+        podSelector:
+          matchLabels:
+            app: hermes
+          matchExpressions:
+            - key: hermes-user
+              operator: In
+              values: "{{ _hermes_relay_users }}"
+        policyTypes:
+          - Egress
+        egress:
+          - to: "{{ _hermes_relay_ips | map('regex_replace', '$', '/32') | map('community.general.dict_kv', 'cidr') | map('community.general.dict_kv', 'ipBlock') | list }}"
+            ports:
+              - protocol: TCP
+                port: 25
 
 - name: Manage hermes ingress NetworkPolicy
   kubernetes.core.k8s:

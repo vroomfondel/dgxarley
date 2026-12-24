@@ -6,7 +6,7 @@
 # Standalone vars, not inside the hermes: dict (hash_behaviour=replace). false removes the policy.
 # hermes-ingress: only Traefik may reach the hermes pods, only on the dashboard port.
 hermes_network_ingress_policy_enabled: false
-# hermes-egress: DNS, litellm, searxng, hermes_network_egress_namespaces and internet/LAN; no other cluster pods.
+# hermes-egress: DNS, litellm, searxng, hermes_network_egress_namespaces and internet/LAN (minus hermes_network_egress_blocked_cidrs); no other cluster pods.
 hermes_network_egress_policy_enabled: false
 # Peers allowed to set X-Forwarded-For; only spoof-safe while hermes-ingress is applied.
 hermes_dashboard_trusted_proxies:
@@ -16,6 +16,11 @@ hermes_dashboard_trusted_proxies:
 # service name (http://<service>.<namespace>.svc.cluster.local:<port>), e.g. by the init-skills wellknown source.
 # The target namespace must also admit hermes in its own ingress policy.
 hermes_network_egress_namespaces: []
+# CIDRs hermes-egress blocks on top of the pod/service CIDRs. [] keeps the LAN reachable; e.g. the RFC1918 ranges close it.
+# Users whose himalaya accounts send through hermes_himalaya_relay_hosts keep port 25 to those relays (hermes-egress-relay).
+hermes_network_egress_blocked_cidrs: []
+# hostAliases of the hermes pods, [{ip, hostnames: []}]: public address for names the LAN DNS resolves to a blocked CIDR.
+hermes_host_aliases: []
 # Replica count of every hermes-agent-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
 hermes_agent_replicas: 1
 
