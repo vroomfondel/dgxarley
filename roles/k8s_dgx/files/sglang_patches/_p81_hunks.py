@@ -887,6 +887,21 @@ EDITS: dict[str, list[tuple[str, str]]] = {
     "sglang/srt/layers/moe/fused_moe_triton/fused_marlin_moe.py": [
         (
             (
+                "import triton.language as tl\n"
+                "\n"
+                "from sglang.kernels.ops.activation.minimax_m3_swiglu import swiglu_oai_split\n"
+                "from sglang.srt.layers import zero_copy_context\n"
+            ),
+            (
+                "import triton.language as tl\n"
+                "\n"
+                "from sglang.kernels.ops.moe.clamped_relu2_triton import clamped_relu2\n"
+                "from sglang.kernels.ops.activation.minimax_m3_swiglu import swiglu_oai_split\n"
+                "from sglang.srt.layers import zero_copy_context\n"
+            ),
+        ),
+        (
+            (
                 "        intermediate_cache2 = F.silu(intermediate_cache1.view(-1, N))\n"
                 '    elif activation == "relu2" and not is_gated:\n'
                 "        intermediate_cache2 = torch.square(F.relu(intermediate_cache1.view(-1, N)))\n"
@@ -898,10 +913,9 @@ EDITS: dict[str, list[tuple[str, str]]] = {
                 '    elif activation == "relu2" and not is_gated:\n'
                 "        intermediate = intermediate_cache1.view(-1, N)\n"
                 "        if clamp_limit:\n"
-                "            intermediate = (\n"
-                "                clamp_limit * torch.tanh(intermediate.float() / clamp_limit)\n"
-                "            ).to(intermediate.dtype)\n"
-                "        intermediate_cache2 = torch.square(F.relu(intermediate))\n"
+                "            intermediate_cache2 = clamped_relu2(intermediate, clamp_limit)\n"
+                "        else:\n"
+                "            intermediate_cache2 = torch.square(F.relu(intermediate))\n"
                 "    else:\n"
                 '        raise ValueError(f"Unsupported activation: {activation=}, with {is_gated=}")\n'
             ),
@@ -4906,6 +4920,49 @@ NEW_FILES: dict[str, str] = {
         "            BK=_BK,\n"
         "            MP=max(16, triton.next_power_of_2(m)),\n"
         "            num_warps=4,\n"
+        "        )\n"
+        "    return out\n"
+    ),
+    "sglang/kernels/ops/moe/clamped_relu2_triton.py": (
+        "# Copyright 2026 SGLang Team\n"
+        '# Licensed under the Apache License, Version 2.0 (the "License");\n'
+        "# you may not use this file except in compliance with the License.\n"
+        "# You may obtain a copy of the License at\n"
+        "#\n"
+        "#     http://www.apache.org/licenses/LICENSE-2.0\n"
+        "#\n"
+        "# Unless required by applicable law or agreed to in writing, software\n"
+        '# distributed under the License is distributed on an "AS IS" BASIS,\n'
+        "# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n"
+        "# See the License for the specific language governing permissions and\n"
+        "# limitations under the License.\n"
+        '"""relu(c * tanh(x / c))^2 of BF16 values in one pass, the soft clamp rounded to\n'
+        'BF16 before the square as in the eager ops it replaces."""\n'
+        "\n"
+        "import torch\n"
+        "import triton\n"
+        "import triton.language as tl\n"
+        "from triton.language.extra import libdevice\n"
+        "\n"
+        "_BLOCK = 2048\n"
+        "\n"
+        "\n"
+        "@triton.jit\n"
+        "def _clamped_relu2_kernel(x_ptr, out_ptr, n, limit, BLOCK: tl.constexpr):\n"
+        "    at = tl.program_id(0).to(tl.int64) * BLOCK + tl.arange(0, BLOCK)\n"
+        "    x = tl.load(x_ptr + at, at < n, other=0.0).to(tl.float32)\n"
+        "    y = (limit * libdevice.tanh(x / limit)).to(tl.bfloat16).to(tl.float32)\n"
+        "    y = tl.maximum(y, 0.0)\n"
+        "    tl.store(out_ptr + at, (y * y).to(tl.bfloat16), at < n)\n"
+        "\n"
+        "\n"
+        "def clamped_relu2(x: torch.Tensor, limit: float) -> torch.Tensor:\n"
+        "    assert x.is_contiguous() and x.dtype == torch.bfloat16, (x.shape, x.dtype)\n"
+        "    out = torch.empty_like(x)\n"
+        "    n = x.numel()\n"
+        "    if n:\n"
+        "        _clamped_relu2_kernel[(triton.cdiv(n, _BLOCK),)](\n"
+        "            x, out, n, float(limit), BLOCK=_BLOCK\n"
         "        )\n"
         "    return out\n"
     ),
