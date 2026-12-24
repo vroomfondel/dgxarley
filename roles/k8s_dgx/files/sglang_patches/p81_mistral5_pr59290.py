@@ -1,8 +1,11 @@
 """[dgxarley] Mistral 5 (NemoChonk) support on SGLang 1.0.1: backport of upstream PR #59290
-(head fefdb1a4ff90, open) plus edits for SM12x. DRAFT, not GPU-tested.
+(head fefdb1a4ff90, open) plus edits for SM12x.
 
-SM12x edits: MXFP4 routed experts on the Marlin MoE runner with the clamped squared ReLU, BF16 trunk
-instead of MXFP8, GDP linear attention on the Triton FLA kernels (FlashInfer's GDP has no sm121 kernel).
+SM12x edits: MXFP4 routed experts on the Marlin MoE runner with the clamped squared ReLU, the checkpoint's
+MXFP8 trunk modules on FlashInfer's b12x/CUTLASS, GDP decode/verify on an own Triton step kernel and GDP
+prefill on the Triton FLA kernels (FlashInfer's GDP has no sm121 kernel), MTP draft logits from an MXFP8
+copy of the LM head, processor without config.json. The GDP verify writes scratch rows at the width the
+commit reads; the FlashInfer verify path of sgl-project/sglang#59290 has that bug under adaptive speculation.
 
 Needs the original checkpoint (mistralai/NemoChonk-Nano-95B-A7B-Preview), not an NVFP4 repack.
 Delete when the image carries #59290 or a successor natively.
