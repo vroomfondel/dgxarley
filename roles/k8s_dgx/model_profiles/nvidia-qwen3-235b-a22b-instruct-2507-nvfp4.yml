@@ -28,8 +28,8 @@ _model_profile:
     knowledge_cutoff: null  # not officially disclosed for the 2507 refresh
     release_date: "2025-07-21"  # Qwen3-235B-A22B-Instruct-2507; official Qwen release
     info_url: "https://huggingface.co/nvidia/Qwen3-235B-A22B-Instruct-2507-NVFP4"
-    litellm_input_cost_per_token: 0.00000009   # $0.09 per 1M, OpenRouter list price, qwen/qwen3-235b-a22b-2507 (base model), checked 2026-10-10
-    litellm_output_cost_per_token: 0.00000055  # $0.55 per 1M, OpenRouter list price, qwen/qwen3-235b-a22b-2507 (base model), checked 2026-10-10
+    litellm_input_cost_per_token: 0.00000009   # $0.09 per 1M, OpenRouter list price, qwen/qwen3-235b-a22b-2507 (base model), checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000055  # $0.55 per 1M, OpenRouter list price, qwen/qwen3-235b-a22b-2507 (base model), checked 2026-12-24
     # 235B/22B-active MoE (128 experts, top-8), NVFP4 quantized, text-only.
     # Standard Qwen3 MoE (NOT hybrid-mamba): 94 layers, GQA (num_kv_heads=4,
     # 16:1 ratio), 1 shared + 128 routed experts. No MTP heads → no NEXTN.

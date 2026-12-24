@@ -66,8 +66,8 @@ _model_profile:
     knowledge_cutoff: null  # not officially disclosed (Mistral Medium 3.5 card silent)
     release_date: "2026-04-28"  # base Mistral-Medium-3.5 (RecViking quant build date); nvidia ModelOpt upload later
     info_url: "https://huggingface.co/nvidia/Mistral-Medium-3.5-128B-NVFP4"
-    litellm_input_cost_per_token: 0.0000015   # $1.50 per 1M, OpenRouter list price (base model mistral-medium-3-5; batch $0.75), checked 2026-10-10
-    litellm_output_cost_per_token: 0.0000075  # $7.50 per 1M, OpenRouter list price (base model; batch $3.75), checked 2026-10-10
+    litellm_input_cost_per_token: 0.0000015   # $1.50 per 1M, OpenRouter list price (base model mistral-medium-3-5; batch $0.75), checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000075  # $7.50 per 1M, OpenRouter list price (base model; batch $3.75), checked 2026-12-24
     # SM121 sgl-kernel build required for NVFP4 on GB10, AND the modelopt_mixed dispatch
     # comes from the sglang_launch.sh runtime patch (works on any -sm121 image). Pinned to
     # the current sibling image so this profile resolves without a -e override.

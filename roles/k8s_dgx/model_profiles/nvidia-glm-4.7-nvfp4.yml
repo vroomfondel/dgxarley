@@ -6,8 +6,8 @@ _model_profile:
     knowledge_cutoff: "2024-08"  # GLM-4.7 base; not in official card. apxml lists Aug 2024; official Z.AI AMA (r/LocalLLaMA) confirms cutoff "stuck in early 2024". Low-medium confidence.
     release_date: "2025-12-22"  # GLM-4.7 base; official Z.ai press release / docs.z.ai changelog
     info_url: "https://huggingface.co/nvidia/GLM-4.7-NVFP4"
-    litellm_input_cost_per_token: 0.0000006   # $0.6 per 1M, OpenRouter, Z.AI official GLM-4.7 (base model; DeepInfra $0.40 in), checked 2026-10-10
-    litellm_output_cost_per_token: 0.0000022  # $2.2 per 1M, OpenRouter, Z.AI official GLM-4.7, checked 2026-10-10
+    litellm_input_cost_per_token: 0.0000004  # $0.4 per 1M, OpenRouter, list price, z-ai/glm-4.7, checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000175  # $1.75 per 1M, OpenRouter, list price, z-ai/glm-4.7, checked 2026-12-24
     # 358B/~58B-active MoE (160 experts, top-8, sigmoid routing), NVFP4 quantized (~214 GB).
     # Architecture: GLM-4 MoE — standard GQA (num_kv_heads=8, 12:1 ratio), 92 layers
     # (first 3 dense, rest MoE), 1 shared expert + 160 routed experts per MoE layer.

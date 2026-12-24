@@ -26,8 +26,8 @@ _model_profile:
     knowledge_cutoff: null  # not disclosed (HF card training data "Undisclosed"; blog/report silent)
     release_date: "2026-02-12"  # MiniMax-M2.5 base; official MiniMax announcement
     info_url: "https://huggingface.co/nvidia/MiniMax-M2.5-NVFP4"
-    litellm_input_cost_per_token: 0.00000027   # $0.27 per 1M, OpenRouter list price (base model; Novita/GMICloud $0.30 in), checked 2026-10-10
-    litellm_output_cost_per_token: 0.00000108  # $1.08 per 1M, OpenRouter list price, checked 2026-10-10
+    litellm_input_cost_per_token: 0.0000003  # $0.3 per 1M, OpenRouter, list price, minimax/minimax-m2.5, checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000012  # $1.2 per 1M, OpenRouter, list price, minimax/minimax-m2.5, checked 2026-12-24
     # 229B / 8-active MoE (256 experts, sigmoid routing), 62 layers, hidden 3072,
     # num_key_value_heads=8, NVFP4 quantized (~139 GB weights). Native ctx 196608.
     # MiniMaxM2ForCausalLM (custom code → trust_remote_code). Native MTP head present

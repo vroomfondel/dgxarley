@@ -53,8 +53,8 @@ _model_profile:
     knowledge_cutoff: null  # not officially disclosed; community (Reddit r/Qwen_AI) claims ~mid-2024, unconfirmed
     release_date: "2026-04-22"  # Qwen3.6-27B base; official QwenLM GitHub changelog
     info_url: "https://huggingface.co/nvidia/Qwen3.6-27B-NVFP4"
-    litellm_input_cost_per_token: 0.00000032   # $0.32 per 1M, OpenRouter list price, qwen/qwen3.6-27b (base model), checked 2026-10-10
-    litellm_output_cost_per_token: 0.0000032  # $3.2 per 1M, OpenRouter list price, qwen/qwen3.6-27b (base model), checked 2026-10-10
+    litellm_input_cost_per_token: 0.00000045  # $0.45 per 1M, OpenRouter, Alibaba, qwen/qwen3.6-27b, checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000027  # $2.7 per 1M, OpenRouter, Alibaba, qwen/qwen3.6-27b, checked 2026-12-24
     # SM121 sgl-kernel build required for NVFP4 on GB10. Pinned (not the scitrera 0.5.12
     # default) so this profile resolves correctly without a -e override — matches the 35B
     # nvidia profile. The MIXED_PRECISION dispatch comes from the sglang_launch.sh runtime

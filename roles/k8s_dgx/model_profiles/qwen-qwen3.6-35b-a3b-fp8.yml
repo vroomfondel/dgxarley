@@ -6,8 +6,8 @@ _model_profile:
     knowledge_cutoff: null  # not officially disclosed; community (Reddit r/Qwen_AI) claims ~mid-2024, unconfirmed
     release_date: "2026-04-16"  # Qwen3.6-35B-A3B base; official QwenLM GitHub changelog
     info_url: "https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8"
-    litellm_input_cost_per_token: 0.00000015   # $0.15 per 1M, OpenRouter list price, qwen/qwen3.6-35b-a3b (base model), checked 2026-10-10
-    litellm_output_cost_per_token: 0.000001  # $1 per 1M, OpenRouter list price, qwen/qwen3.6-35b-a3b (base model), checked 2026-10-10
+    litellm_input_cost_per_token: 0.00000012  # $0.12 per 1M, OpenRouter, list price, qwen/qwen3.6-35b-a3b, checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000009  # $0.9 per 1M, OpenRouter, list price, qwen/qwen3.6-35b-a3b, checked 2026-12-24
     # 35B/3B MoE (Gated DeltaNet hybrid), fine-grained FP8 (block 128).
     # 256 experts, 8 routed + 1 shared activated per token. Native context 262K
     # (extensible to ~1M via YaRN). MTP-trained — NEXTN speculative decoding

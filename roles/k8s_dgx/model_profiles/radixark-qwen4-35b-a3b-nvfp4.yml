@@ -52,8 +52,8 @@ _model_profile:
     knowledge_cutoff: null  # not disclosed on the Qwen4-35B-A3B card
     release_date: "2026-12-03"  # Qwen/Qwen4-35B-A3B base, HF API createdAt. This NVFP4 export same day.
     info_url: "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4"
-    litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
-    litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-04
+    litellm_input_cost_per_token: 0.00000006   # $0.06 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000036  # $0.36 per 1M, OpenRouter list price, qwen/qwen4-35b-a3b (base model), checked 2026-12-24
     nccl_transport: "roce"
     nodes: [1, 2, 3, 4]
     tp_size: 4

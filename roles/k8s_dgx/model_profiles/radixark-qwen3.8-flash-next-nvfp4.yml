@@ -223,8 +223,8 @@ _model_profile:
     knowledge_cutoff: null  # not disclosed for the Qwen3.8-Flash-Next base
     release_date: "2026-08-24"  # Qwen/Qwen3.8-Flash-Next base (HF createdAt). This NVFP4 export 2026-08-25.
     info_url: "https://huggingface.co/RadixArk/Qwen3.8-Flash-Next-NVFP4"
-    litellm_input_cost_per_token: 0.00000015   # $0.15 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-10-10
-    litellm_output_cost_per_token: 0.00000047  # $0.47 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-10-10
+    litellm_input_cost_per_token: 0.00000015   # $0.15 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000047  # $0.47 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-12-24
     # Image: no override → default_sglang_image. Needs a v0.5.20+ image
     # (qwen4_exp native via #37500); 0.5.19-sm121 and older-than-0.5.18 tags
     # cannot load the checkpoint. 0.5.21-sm121 passed the qwen4_exp gate

@@ -64,8 +64,8 @@ _model_profile:
     knowledge_cutoff: null  # not disclosed on the MiMo-V2.6 cards
     release_date: "2026-09-21"  # XiaomiMiMo/MiMo-V2.6-Flash-RL base, HF createdAt. This NVFP4 export 2026-11-20.
     info_url: "https://huggingface.co/nvidia/MiMo-V2.6-Flash-RL-NVFP4"
-    litellm_input_cost_per_token: 0.00000014   # $0.14 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-07
-    litellm_output_cost_per_token: 0.00000028  # $0.28 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-07
+    litellm_input_cost_per_token: 0.00000014   # $0.14 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000028  # $0.28 per 1M, OpenRouter, xiaomi/mimo-v2.6-flash, checked 2026-12-24
     nccl_transport: "roce"
     nodes: [1, 2, 3, 4]
     tp_size: 4

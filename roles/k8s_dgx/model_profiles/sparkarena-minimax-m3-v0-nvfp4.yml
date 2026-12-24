@@ -20,8 +20,8 @@ _model_profile:
     knowledge_cutoff: null  # not disclosed (HF card/blog/arXiv 2606.13392 silent)
     release_date: "2026-06-01"  # MiniMax-M3 base; official MiniMax blog (HF weights ~2026-06-07)
     info_url: "https://huggingface.co/sparkarena/Minimax-M3-v0-NVFP4"
-    litellm_input_cost_per_token: 0.0000003   # $0.3 per 1M, OpenRouter, StreamLake/Novita MiniMax-M3 (base model; CoreWeave $0.23 in), checked 2026-10-10
-    litellm_output_cost_per_token: 0.0000012  # $1.2 per 1M, OpenRouter, StreamLake/Novita MiniMax-M3, checked 2026-10-10
+    litellm_input_cost_per_token: 0.0000003   # $0.3 per 1M, OpenRouter, MiniMax official MiniMax-M3 (base model; CoreWeave $0.23 in), checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000012  # $1.2 per 1M, OpenRouter, MiniMax official MiniMax-M3, checked 2026-12-24
     # sglang_image: "scitrera/dgx-spark-sglang-mm:v0"  # pre-upstream-M3 override (#28715), dropped 2026-11-22, untested on default image
     nccl_transport: "roce"
     # 4 KV heads: TP=4 gives 1 KV head/rank, TP=3 impossible.

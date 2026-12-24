@@ -24,8 +24,8 @@ _model_profile:
     knowledge_cutoff: null
     release_date: "2026-08-24"  # Qwen3.8-Flash-Next base; this NVFP4 export 2026-08-31
     info_url: "https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4"
-    litellm_input_cost_per_token: 0.00000015   # $0.15 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-10-10
-    litellm_output_cost_per_token: 0.00000047  # $0.47 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-10-10
+    litellm_input_cost_per_token: 0.00000015   # $0.15 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000047  # $0.47 per 1M, OpenRouter list price, PROXY: qwen/qwen3.8-flash (Flash-Next has no hosted listing), checked 2026-12-24
     nccl_transport: "roce"
     nodes: [1, 2, 3, 4]
     tp_size: 4
