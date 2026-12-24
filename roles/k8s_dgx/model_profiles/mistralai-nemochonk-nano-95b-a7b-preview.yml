@@ -40,4 +40,5 @@ _model_profile:
     speculative_adaptive: true
     speculative_adaptive_config:
       "1": {candidate_steps: [1, 2, 3]}
-      "8": {candidate_steps: [1, 2, 3]}
+      "8": {candidate_steps: [1, 2]}
+      "32": {candidate_steps: [1]}
