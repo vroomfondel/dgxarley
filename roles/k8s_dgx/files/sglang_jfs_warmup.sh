@@ -31,13 +31,16 @@ rc=0
 for m in $(printf '%s' "$HF_PRELOAD_MODELS" | tr ',' ' '); do
   DIR="/root/.cache/huggingface/hub/models--$(printf '%s' "$m" | sed 's#/#--#g')"
   [ -d "$DIR" ] || { echo "[jfs-warmup] ${DIR} absent -> skip"; continue; }
-  echo "[jfs-warmup] warming ${DIR} (background, single-thread)"
+  # Snapshot links can point to the shared hub/blobs store outside the model directory.
+  LIST=$(mktemp)
+  { echo "${DIR}"; find "${DIR}" -type l -exec readlink -e {} + | grep -v "^${DIR}/" | sort -u; } > "${LIST}"
+  echo "[jfs-warmup] warming ${DIR} + $(( $(wc -l < "${LIST}") - 1 )) shared blobs (background, single-thread)"
   # Backend delivers ~20 MB/s regardless of thread count; extra threads only add 503s.
-  /usr/local/bin/juicefs warmup --threads 1 --background "${DIR}" \
+  /usr/local/bin/juicefs warmup --threads 1 --background -f "${LIST}" \
     || echo "[jfs-warmup] submit rc=$? (non-fatal; poll continues)"
   warm=no; last=""; stall=0
   for i in $(seq 1 240); do
-    chk=$(/usr/local/bin/juicefs warmup --check "${DIR}" 2>&1)
+    chk=$(/usr/local/bin/juicefs warmup --check -f "${LIST}" 2>&1)
     prog=$(printf '%s' "$chk" | grep -oE '[0-9.]+ [KMGT]?i?B of [0-9.]+ [KMGT]?i?B \([0-9.]+%\)' | tail -1)
     echo "[jfs-warmup] ${DIR} ${prog:-cached=?} (poll ${i}/240)"
     printf '%s' "$chk" | grep -q '(100.0%)' && { echo "[jfs-warmup] ${DIR} fully cached"; warm=yes; break; }
@@ -53,7 +56,7 @@ for m in $(printf '%s' "$HF_PRELOAD_MODELS" | tr ',' ' '); do
       stall=$(( stall + 1 ))
       if [ "$stall" -ge 3 ]; then
         echo "[jfs-warmup] no progress for 3 polls at ${prog:-?} -> re-warming in foreground"
-        timeout 600 /usr/local/bin/juicefs warmup --threads 1 "${DIR}" 2>&1 | tail -2
+        timeout 600 /usr/local/bin/juicefs warmup --threads 1 -f "${LIST}" 2>&1 | tail -2
         stall=0
       fi
     else
