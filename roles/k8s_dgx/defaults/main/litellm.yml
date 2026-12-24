@@ -233,8 +233,8 @@ _litellm_model_list_base:
       model: "ollama/{{ ollama_embed_model }}"
       api_base: "https://ollama-embed.ollama.svc.cluster.local:{{ ollama_tls_port }}"
       ssl_verify: false
-      input_cost_per_token: "{{ litellm_default_input_cost_per_token }}"
-      output_cost_per_token: "{{ litellm_default_output_cost_per_token }}"
+      input_cost_per_token: 0.00000002  # $0.02 per 1M, OpenRouter, qwen/qwen3-embedding-4b, checked 2026-12-24
+      output_cost_per_token: 0.0  # embedding model, no output tokens
   - model_name: "{{ ollama_model }}"
     litellm_params:
       model: "ollama_chat/{{ ollama_model }}"
