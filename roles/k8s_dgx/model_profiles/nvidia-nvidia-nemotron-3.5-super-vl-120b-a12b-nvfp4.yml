@@ -23,6 +23,8 @@
 #   lmsysorg/sglang:nemotron3-5-super image; not wired here.
 _model_profile:
   "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4":
+    litellm_input_cost_per_token: 0.00000015  # $0.15 per 1M, OpenRouter, list price, nvidia/nemotron-3.5-super-vl, checked 2026-12-24
+    litellm_output_cost_per_token: 0.00000047  # $0.47 per 1M, OpenRouter, list price, nvidia/nemotron-3.5-super-vl, checked 2026-12-24
     knowledge_cutoff: "2025-12"  # foundation data collection period end (HF card); post-training cutoff not published
     release_date: "2026-10-15"
     info_url: "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4"

@@ -11,6 +11,8 @@
 # Known v1.0.0 gaps on SM121: #45261 (not in v1.0.0), #42368 (open).
 _model_profile:
   "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4":
+    litellm_input_cost_per_token: 0.0000003  # $0.3 per 1M, OpenRouter, DeepSeek, deepseek/deepseek-v4.1-flash-1214, checked 2026-12-24
+    litellm_output_cost_per_token: 0.0000012  # $1.2 per 1M, OpenRouter, DeepSeek, deepseek/deepseek-v4.1-flash-1214, checked 2026-12-24
     release_date: "2026-12-14"  # deepseek-ai/DeepSeek-V4.1-Flash-1214 base
     info_url: "https://huggingface.co/canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
     nccl_transport: "roce"
