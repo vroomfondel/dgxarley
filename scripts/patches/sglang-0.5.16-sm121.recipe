@@ -6,7 +6,7 @@
 #
 # ── RENAMED 2026-08-02: sglang-0.5.16-dev-sm121 → sglang-0.5.16-sm121 ───────
 # Tag accordingly xomoxcc/dgx-spark-sglang:0.5.16-dev-sm121 → :0.5.16-sm121
-# (same for xomoxcc/dgx-spark-quant, see build_dgx_spark_quant_image.sh).
+# (same for xomoxcc/dgx-spark-quant, an image removed from this repo 2026-12-25).
 # TWO reasons, the first is the load-bearing one:
 #   1. The `-dev` tag on Docker Hub (both repos, pushed 2026-07-28) is a
 #      DIFFERENT ARTEFACT: it carries flashinfer 0.6.16rc3. It is cited as the
