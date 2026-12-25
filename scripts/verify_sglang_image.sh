@@ -352,6 +352,36 @@ else
     done
 fi
 
+# PTQ toolchain: EXPECT_PTQ=1 requires it; unset, the section self-skips on images without fla.
+echo
+echo "--- PTQ toolchain (fla, accelerate, modelopt)"
+ptq_out="$(run_podman run --rm -i "${IMAGE}" python3 - <<"PY" 2>&1 || true
+import importlib, importlib.util
+
+print(f"PRESENT={'1' if importlib.util.find_spec('fla') else '0'}")
+for tag, module in (("FLA", "fla"), ("ACCELERATE", "accelerate"), ("MODELOPT", "modelopt.torch.quantization")):
+    try:
+        importlib.import_module(module)
+        print(f"{tag}=1")
+    except Exception as exc:  # noqa: BLE001
+        print(f"{tag}=0 {type(exc).__name__}: {exc}")
+PY
+)"
+ptq_val() { grep -oP "(?<=^$1=)[01]" <<< "${ptq_out}" | head -1; }
+if [[ "$(ptq_val PRESENT)" != "1" && "${EXPECT_PTQ:-0}" != "1" ]]; then
+    echo "  skip  no fla in this image (set EXPECT_PTQ=1 to require it)"
+else
+    for check in FLA ACCELERATE MODELOPT; do
+        if [[ "$(ptq_val "${check}")" == "1" ]]; then
+            echo "  ok    ${check} imports"
+        else
+            echo "  FAIL  ${check} does not import"
+            grep -E "^${check}=" <<< "${ptq_out}" | sed 's/^/        /'
+            failures=$((failures + 1))
+        fi
+    done
+fi
+
 echo
 if [[ "${failures}" -eq 0 ]]; then
     echo "RESULT: clean — ${IMAGE} passes the patch-set acceptance gate"

@@ -1665,12 +1665,14 @@ run_build() {
     echo "  PRUNE_FLASHINFER_TRTLLM_CUBINS = $(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)"
     echo "  TRITON_VERSION       = $(recipe_value TRITON_VERSION || true)"
     echo "  METEORJSON_VERSION   = $(recipe_value METEORJSON_VERSION || true)"
+    echo "  FLA_DEPS             = $(recipe_value FLA_DEPS || true)"
     podman --connection "${PODMAN_CONNECTION}" build \
         -f "${BUILD_CTX}/${R_DOCKERFILE}" \
         --target "${R_TARGET}" \
         --build-arg "PRUNE_FLASHINFER_TRTLLM_CUBINS=$(recipe_value PRUNE_FLASHINFER_TRTLLM_CUBINS || true)" \
         --build-arg "TRITON_VERSION=$(recipe_value TRITON_VERSION || true)" \
         --build-arg "METEORJSON_VERSION=$(recipe_value METEORJSON_VERSION || true)" \
+        --build-arg "FLA_DEPS=$(recipe_value FLA_DEPS || true)" \
         --build-arg "BASE_IMAGE=${effective_base_image}" \
         --build-arg "FLASHINFER_VERSION=${R_FLASHINFER_VERSION}" \
         --build-arg "TRANSFORMERS_VERSION=${R_TRANSFORMERS_VERSION}" \
@@ -1739,7 +1741,9 @@ run_verify() {
     # transfer_image_from_remote and run_push precisely so a broken image costs
     # a minute of CPU instead of a 15-minute transfer plus a public push that
     # then has to be retracted.
-    if ! "${VERIFY_SCRIPT}" "docker.io/${IMAGE_TAG}" "${PODMAN_CONNECTION}"; then
+    local expect_ptq=0
+    [[ -z "$(recipe_value FLA_DEPS)" ]] || expect_ptq=1
+    if ! EXPECT_PTQ="${expect_ptq}" "${VERIFY_SCRIPT}" "docker.io/${IMAGE_TAG}" "${PODMAN_CONNECTION}"; then
         cat >&2 <<EOF
 
 The image built, but the patch-set acceptance gate FAILED (see above).

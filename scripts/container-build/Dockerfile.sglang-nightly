@@ -350,6 +350,14 @@ RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
         uv pip install ${ACCELERATE_DEPS}; \
     fi
 
+# --no-deps keeps the resolver off the pinned torch/transformers/huggingface-hub stack.
+ARG FLA_DEPS=""
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+    if [ -n "$FLA_DEPS" ]; then \
+        echo "=== Installing fla deps (--no-deps): ${FLA_DEPS} ==="; \
+        uv pip install --no-deps ${FLA_DEPS}; \
+    fi
+
 # SM121 (DGX Spark GB10) shared memory fix for cutlass_moe_fp4.
 # Patches run_fp4_blockwise_scaled_group_mm_sm120() in the JIT-compiled
 # nvfp4_blockwise_moe.cuh to use KernelPtrArrayTmaWarpSpecializedCooperative

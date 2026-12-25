@@ -82,6 +82,7 @@ ecosystem is only slowly shipping kernels for.
   for other models; the kernels need `SGLANG_BIENENELFE_SPARSE_KERNELS=1` at run time.
   Source and third-party licenses:
   [`scripts/container-build/bienenelfe/`](https://github.com/vroomfondel/dgxarley/tree/main/scripts/container-build/bienenelfe).
+- **`flash-linear-attention` / `fla-core` `0.6.2`** baked in by the `1.0.1-sm121` recipe (module `fla`, for ModelOpt PTQ of Gated-DeltaNet models).
 - **flashinfer `0.7.7`** on `1.0.1-sm121`, `0.7.4` on `1.0.0-sm121` (upstream's own
   pins), installed **with the `flashinfer-jit-cache-sm121a` provider**: since 0.7.3
   `flashinfer-jit-cache` is a meta package and the prebuilt modules live in per-arch

@@ -57,6 +57,9 @@ AUDIO_DEPS="librosa"
 # accelerate - baked into the image (ModelOptModelLoader imports it).
 ACCELERATE_DEPS="accelerate"
 
+# Installed with --no-deps (Gated-DeltaNet calibration in transformers); keep both versions equal.
+FLA_DEPS="flash-linear-attention==0.6.2 fla-core==0.6.2"
+
 # huggingface_hub FLOOR (not an exact pin). Guards against the xet gated-repo
 # download bug (hub PR #4394; fixed by hub PR #4595 in v1.26.0, see
 # FIXED_UPSTREAM_HF_XET_BUG.md). Raised to 1.31.0 because transformers 5.19.0
