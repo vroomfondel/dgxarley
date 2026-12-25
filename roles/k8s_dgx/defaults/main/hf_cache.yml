@@ -67,6 +67,7 @@ hf_preload_models:
   - "vroomfondel/Ornith-1.0-9B-NVFP4-ModelOpt"
   - "vroomfondel/Qwen3.6-35B-A3B-NVFP4-ModelOpt"
   - "vroomfondel/Qwen3.6-35B-A3B-NVFP4-MLP-Only-ModelOpt"
+  - "vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt"
 #  - "vroomfondel/Llama-4-Scout-17B-16E-Instruct-NVFP4-ModelOpt"
 #  - "vroomfondel/Ornith-1.0-35B-NVFP4-ModelOpt"
 #  - "vroomfondel/Qwen3-30B-A3B-NVFP4-ModelOpt"
