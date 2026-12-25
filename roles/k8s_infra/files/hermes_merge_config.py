@@ -89,6 +89,23 @@ _user_plugins_raw = user.get("plugins")
 _user_disabled_raw = _user_plugins_raw.get("disabled") if isinstance(_user_plugins_raw, dict) else None
 _user_disabled = [d for d in _user_disabled_raw if isinstance(d, str)] if isinstance(_user_disabled_raw, list) else []
 deep_override(user, ops)
+# hermes_config.yaml.j2 selects the plugin through web.extract_backend; plugins.enabled is the user's list and only gains or loses it.
+_CRAWL4AI_PLUGIN = "kikube-crawl4ai"
+_ops_web_raw = ops.get("web")
+_crawl4ai_on = isinstance(_ops_web_raw, dict) and _ops_web_raw.get("extract_backend") == _CRAWL4AI_PLUGIN
+_user_web = user.get("web")
+if not _crawl4ai_on and isinstance(_user_web, dict) and _user_web.get("extract_backend") == _CRAWL4AI_PLUGIN:
+    del _user_web["extract_backend"]
+    _user_web.pop("crawl4ai_url", None)
+_plugins = user.get("plugins")
+_enabled = _plugins.get("enabled") if isinstance(_plugins, dict) else None
+_enabled = _enabled if isinstance(_enabled, list) else []
+if _crawl4ai_on and _CRAWL4AI_PLUGIN not in _enabled:
+    if not isinstance(_plugins, dict):
+        _plugins = user["plugins"] = {}
+    _plugins["enabled"] = [*_enabled, _CRAWL4AI_PLUGIN]
+elif not _crawl4ai_on and _CRAWL4AI_PLUGIN in _enabled and isinstance(_plugins, dict):
+    _plugins["enabled"] = [p for p in _enabled if p != _CRAWL4AI_PLUGIN]
 _ops_plugins_raw = ops.get("plugins")
 _ops_disabled = _ops_plugins_raw.get("disabled") if isinstance(_ops_plugins_raw, dict) else None
 if isinstance(_ops_disabled, list):

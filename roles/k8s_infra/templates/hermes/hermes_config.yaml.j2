@@ -128,10 +128,13 @@ security:
   allow_lazy_installs: {{ (item.allow_lazy_installs | default(hermes.allow_lazy_installs)) | string | lower }}
 
 # Web search via in-cluster SearXNG (search-only). SEARXNG_URL is set in .env.
-# Extract/crawl backends are not configured — Hermes' web_extract / web_crawl
-# will be unavailable until a Firecrawl/Tavily/Exa key is added.
+# web_extract needs crawl4ai.enabled (CRAWL4AI_API_TOKEN in .env) or a Firecrawl/Tavily/Exa key.
 web:
   backend: "searxng"
+{% if (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool %}
+  extract_backend: "kikube-crawl4ai"
+  crawl4ai_url: "{{ hermes_crawl4ai_url }}"
+{% endif %}
 
 {% if hermes.outline.enabled %}
 # Outline wiki MCP. ${OUTLINE_API_KEY} is resolved by Hermes from the Secret-backed .env,

@@ -56,7 +56,8 @@ dev = [
     # (>=3.14). mypy covers it via the `sglang.*` override below; the bench
     # wrapper's imports are function-local. Use the `sglang-bench` extra instead.
     "typer",
-    "types-pyserial"
+    "types-pyserial",
+    "httpx",
     # torch is installed via requirements-dev.txt with --extra-index-url
     # (PyTorch cu129 wheel index) — cannot be specified here in pyproject.toml
 ]
@@ -89,6 +90,10 @@ ansible = [
 ]
 build = [
     "hatch",
+]
+# Imported by dgxarley.hermes.plugins.kikube_crawl4ai (in the pod it comes with Hermes).
+hermes = [
+    "httpx",
 ]
 # Runtime deps for dgxarley.k3shelperstuff.keel_drift (the Keel drift check)
 # and pin_drift (kubernetes only for its running column).
@@ -178,6 +183,11 @@ exclude = '''(?x)(
     # second copy of this package, which mypy reports as a duplicate module.
     | \.local/
     )'''
+
+[[tool.mypy.overrides]]
+# Provided by the Hermes image at runtime (dgxarley/hermes/plugins).
+module = ["agent.*", "hermes_cli.*"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [

@@ -21,6 +21,10 @@ hermes_network_egress_namespaces: []
 hermes_network_egress_blocked_cidrs: []
 # hostAliases of the hermes pods, [{ip, hostnames: []}]: public address for names the LAN DNS resolves to a blocked CIDR.
 hermes_host_aliases: []
+# web_extract through the in-cluster Crawl4AI (plugin dgxarley/hermes/plugins/kikube_crawl4ai); per-user crawl4ai.enabled wins.
+# Needs crawl4ai_usermap_enabled and a crawl4ai_users entry named hermes-<username> (or crawl4ai.user) with its token.
+hermes_crawl4ai_enabled_default: false
+hermes_crawl4ai_url: "http://crawl4ai.{{ crawl4ai_namespace }}.svc.cluster.local:{{ crawl4ai_port }}"
 # Replica count of every hermes-agent-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
 hermes_agent_replicas: 1
 
@@ -359,6 +363,7 @@ hermes:
 #           ui?                (dashboard | webapp, default hermes.agent.ui_default),
 #           tenant?            (key of tenants → extra <username>.hermes.<tenants[tenant].domain>),
 #           hermes_debug?      (default false),
+#           crawl4ai?: {enabled?, user?}  (default hermes_crawl4ai_enabled_default; user = name in crawl4ai_users, default hermes-<username>),
 #           email?: {           (omit block to skip; resolved by filter_plugins/hermes_mail.py, see hermes_mail_*)
 #               enabled,        (default hermes.email.enabled_default)
 #               password,

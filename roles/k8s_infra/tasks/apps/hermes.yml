@@ -67,6 +67,19 @@
   loop_control:
     label: "{{ item.username }}"
 
+- name: Assert every hermes user with Crawl4AI has a token
+  ansible.builtin.assert:
+    that:
+      - crawl4ai_enabled | bool
+      - crawl4ai_usermap_enabled | bool
+      - crawl4ai_users | selectattr('name', 'equalto', item.crawl4ai.user | default('hermes-' ~ item.username)) | list | length == 1
+    fail_msg: "hermes user '{{ item.username }}': crawl4ai needs crawl4ai_enabled, crawl4ai_usermap_enabled and one crawl4ai_users entry"
+    quiet: true
+  loop: "{{ _hermes_active_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool
+
 - name: Assert the cluster mail backend is installed
   when:
     - hermes_mail_backend == 'cluster'
@@ -113,10 +126,16 @@
 # Both policies select every hermes pod via `app: hermes` (the agent pod carries it).
 - name: Manage hermes egress NetworkPolicy
   vars:
+    _hermes_crawl4ai_ns: >-
+      {%- set ns = namespace(on=false) -%}
+      {%- for u in _hermes_active_users if (u.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool -%}
+      {%- set ns.on = true -%}
+      {%- endfor -%}
+      {{ [crawl4ai_namespace] if ns.on else [] }}
     # Extra in-cluster namespaces the hermes pods may reach (e.g. a RAG/MCP backend). Only added as a rule when the
     # list is non-empty: an egress rule with an empty `to:` would allow every destination.
     _hermes_egress_ns_peers: >-
-      {{ hermes_network_egress_namespaces | default([])
+      {{ (hermes_network_egress_namespaces | default([]) + _hermes_crawl4ai_ns) | unique
          | map('community.general.dict_kv', 'kubernetes.io/metadata.name')
          | map('community.general.dict_kv', 'matchLabels')
          | map('community.general.dict_kv', 'namespaceSelector') | list }}
@@ -466,6 +485,25 @@
           app: hermes
       data:
         config.yaml: "{{ lookup('template', 'hermes/hermes_webapp_managed.yaml.j2') }}"
+
+- name: Collect the hermes Crawl4AI plugin
+  ansible.builtin.set_fact:
+    _hermes_crawl4ai_plugin: "{{ _hermes_crawl4ai_plugin | default({}) | combine({item: lookup('file', playbook_dir ~ '/dgxarley/hermes/plugins/kikube_crawl4ai/' ~ item) ~ '\n'}) }}"
+  loop: [plugin.yaml, __init__.py, core.py, provider.py]
+
+- name: Render hermes Crawl4AI plugin ConfigMap
+  kubernetes.core.k8s:
+    state: present
+    apply: true  # kubectl-apply three-way merge → prune renamed/removed data keys
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: hermes-plugin-kikube-crawl4ai
+        namespace: "{{ hermes.namespace }}"
+        labels:
+          app: hermes
+      data: "{{ _hermes_crawl4ai_plugin }}"
 
 # files/hermes_shipped_skills/<name>.md (one SKILL.md each); init-shipped-skills installs them as skills/cluster/<name>.
 - name: Collect shipped hermes skills

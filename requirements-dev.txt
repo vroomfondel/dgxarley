@@ -5,6 +5,7 @@ pre-commit
 ruff
 mypy
 pytest
+httpx
 Pillow
 # tests/test_bienenelfe_patches.py: the installer imports the generated config module
 transformers

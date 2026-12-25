@@ -16,6 +16,7 @@
 {%- set _himalaya = ((item.himalaya | default({})).enabled | default(false)) | bool -%}
 {%- set _gateway_enabled = true -%}
 {%- set _webapp = (item.ui | default(hermes.agent.ui_default)) == 'webapp' -%}
+{%- set _crawl4ai = (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool -%}
 {%- set _skills = _hermes_skills_by_user.get(item.username) -%}
 apiVersion: apps/v1
 kind: Deployment
@@ -92,6 +93,9 @@ spec:
         # themes: rolls the pod so init-dashboard-themes re-copies an updated
         # shipped theme YAML into /opt/data/dashboard-themes/.
         checksum/themes: "{{ 'off' if _webapp else lookup('file', 'hermes_dashboard_theme_cyberpunk_lg.yaml') | hash('sha256') }}"
+{% if _crawl4ai %}
+        checksum/crawl4ai-plugin: "{{ _hermes_crawl4ai_plugin | to_json | hash('sha256') }}"
+{% endif %}
 {% if _webapp %}
         checksum/webapp: "{{ lookup('template', 'hermes/hermes_webapp_managed.yaml.j2') | hash('sha256') }}"
 {% endif %}
@@ -234,6 +238,29 @@ spec:
             - name: shipped-skills
               mountPath: /seed-skills
               readOnly: true
+{% if _crawl4ai %}
+        - name: init-crawl4ai-plugin
+          image: busybox:1.38
+          command:
+            - sh
+            - -ec
+            - |
+              for h in /opt/data /opt/data/profiles/*/; do
+                [ -d "$h" ] || continue
+                d="$h/plugins/kikube-crawl4ai"
+                rm -rf "$d"
+                mkdir -p "$d"
+                cp -L /seed-plugin/* "$d/"
+                chown {{ item.uid }}:{{ item.gid }} "$h/plugins"
+                chown -R {{ item.uid }}:{{ item.gid }} "$d"
+              done
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: crawl4ai-plugin
+              mountPath: /seed-plugin
+              readOnly: true
+{% endif %}
 {% if not _webapp %}
         # Install shipped dashboard themes into $HERMES_HOME/dashboard-themes/
         # where `_discover_user_themes()` reads them. We COPY (not subPath-mount
@@ -885,6 +912,11 @@ spec:
         - name: dashboard-themes
           configMap:
             name: hermes-dashboard-themes
+{% endif %}
+{% if _crawl4ai %}
+        - name: crawl4ai-plugin
+          configMap:
+            name: hermes-plugin-kikube-crawl4ai
 {% endif %}
         - name: shipped-skills
           configMap:

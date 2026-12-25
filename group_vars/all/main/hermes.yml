@@ -24,6 +24,8 @@ hermes_users:
     skills_role: ""                    # key of hermes_skill_roles (or of a command source's roles_file); "" → only the base skills
     dashboard_enabled: true
     ui: "dashboard"                    # dashboard | webapp (gateway-hosted Webapp, one hermes container)
+    crawl4ai:
+      enabled: false                   # true → web_extract via Crawl4AI; token from the crawl4ai_users entry hermes-<username>
     tenant: ""                         # key of tenants; unset/empty → LAN hostnames only
     hermes_debug: false                # true → logging.level=DEBUG in config.yaml
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.

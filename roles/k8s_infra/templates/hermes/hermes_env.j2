@@ -17,6 +17,9 @@ CUSTOM_PROVIDER_{{ cp.name | upper | regex_replace('[^A-Z0-9]', '_') }}_API_KEY=
 OUTLINE_API_KEY={{ item.outline.api_key }}
 {% endif %}
 SEARXNG_URL={{ hermes_searxng_url | default('http://searxng.searxng.svc.cluster.local:' ~ searxng_port) }}
+{% if (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool %}
+CRAWL4AI_API_TOKEN={{ crawl4ai_users | selectattr('name', 'equalto', item.crawl4ai.user | default('hermes-' ~ item.username)) | map(attribute='token') | first }}
+{% endif %}
 {% set email = item.email | default({}) %}
 {% if email.get('enabled', hermes.email.enabled_default) %}
 EMAIL_ADDRESS={{ email.address }}
