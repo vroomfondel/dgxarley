@@ -10,7 +10,6 @@ keel_poll_schedule:
   monitoring: "0 40 1 * * *"
   uptimekuma: "0 50 1 * * *"
   keel: "0 0 2 * * *"
-  seafile: "0 10 2 * * *"
   forgejo: "0 20 2 * * *"
   openwebui: "0 30 2 * * *"
   searxng: "0 40 2 * * *"

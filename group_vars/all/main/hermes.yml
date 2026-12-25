@@ -76,7 +76,7 @@ hermes_users:
       password: "imap-app-password"    # on the external backend: that server's password; on cluster: becomes the mailbox password
       # Everything below is optional: filter hermes_resolve_email derives address = <username>@hermes.<tenant>.clientmail.<parent>
       # (tenant from `tenant`, else dns_external_domain_suffix) and the hosts/ports from hermes_mail_<hermes_mail_backend>.
-      # address: "hermes-example@example.com"   # full address override (also the Outline/Seafile login)
+      # address: "hermes-example@example.com"   # full address override (also the Outline login)
       # local: "agent"                          # local part override, keeps the derived domain
       # imap_host: "imap.example.com"
       # smtp_host: "smtp.example.com"

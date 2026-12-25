@@ -337,16 +337,7 @@
 
 # [retired 2026-10-11] venv site-packages probe pod (only fed the hermes_health_patch mounts); see git history.
 
-# === Seafile workspace provisioning (gated) ==================================
-# Creates one Seafile account + library + token per user with
-# seafile.workspace_enabled (or the global default). Writes a K8s Secret
-# `hermes-seafile-<user>` consumed by the seadrive sidecar in the agent pod.
-
-- name: Provision Seafile users + libraries
-  import_tasks: hermes_seafile_provision.yml
-  tags:
-    - hermes_seafile
-    - hermes_seafile_provision
+# [retired 2026-12-25] hermes_seafile_provision.yml (Seafile account + library + token per user); see git history.
 
 # === Cluster-wide patch ConfigMap (subPath-overlaid onto the agent image) ===
 # Local fix for upstream plugins/platforms/email/adapter.py — adds Working/Done
@@ -385,20 +376,14 @@
     name: hermes-health-patch
     namespace: "{{ hermes.namespace }}"
 
-- name: Render hermes seadrive sidecar entrypoint ConfigMap
+# [retired 2026-12-25] seadrive FUSE sidecar (Seafile-backed /workspace); see git history.
+- name: Remove retired hermes seadrive entrypoint ConfigMap
   kubernetes.core.k8s:
-    state: present
-    apply: true  # kubectl-apply three-way merge → prune renamed/removed data keys
-    definition:
-      apiVersion: v1
-      kind: ConfigMap
-      metadata:
-        name: hermes-seadrive
-        namespace: "{{ hermes.namespace }}"
-        labels:
-          app: hermes
-      data:
-        hermes_seadrive_start.sh: "{{ lookup('file', 'hermes_seadrive_start.sh') }}"
+    state: absent
+    api_version: v1
+    kind: ConfigMap
+    name: hermes-seadrive
+    namespace: "{{ hermes.namespace }}"
 
 - name: Render hermes UID-remap entrypoint ConfigMap
   kubernetes.core.k8s:

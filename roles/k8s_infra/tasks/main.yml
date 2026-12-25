@@ -175,14 +175,7 @@
     - isk3smaster is defined
     - isk3smaster
 
-- name: import seafile.yml if isk3smaster is defined and true
-  import_tasks: databases/seafile.yml
-  tags:
-    - seafile
-  when:
-    - isk3smaster is defined
-    - isk3smaster
-    - seafile.enabled | default(true) | bool
+# [retired 2026-12-25] databases/seafile.yml (Seafile CE + MariaDB + Memcached); see git history.
 
 - name: import forgejo.yml if isk3smaster is defined and true
   import_tasks: databases/forgejo.yml
@@ -396,9 +389,4 @@
 
 # === DNS ===
 
-- name: Register DNS A records for k8s_infra ingress services
-  import_tasks: core/dns.yml
-  tags: dns
-  when:
-    - isk3smaster is defined
-    - isk3smaster
+# [retired 2026-12-25] core/dns.yml: its only record was seafile; every app registers its own record.

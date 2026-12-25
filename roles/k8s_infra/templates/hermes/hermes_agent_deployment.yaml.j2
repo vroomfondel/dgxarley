@@ -2,11 +2,7 @@
    Pinned to k3smaster; the NFS subdir hostPath holds /opt/data (sessions/skills/configs).
    hermes-webui (nesquena) removed 2026-12-08, see git history.
 #}
-{#- /workspace gate: when enabled, /workspace is a seadrive FUSE mount of the
-    user's Seafile `hermes-workspace` library (sync lag of a few seconds). When disabled,
-    /workspace is the legacy NFS subdir hostPath. -#}
-{%- set _seafile = item.seafile | default({}) -%}
-{%- set _seafile_workspace = (_seafile.get('workspace_enabled', hermes.seafile.workspace_enabled_default)) | bool -%}
+{#- [retired 2026-12-25] Seafile /workspace gate + seadrive FUSE sidecar; see git history. -#}
 {#- Messaging-gateway gate: the `hermes gateway run` sidecar always lives in THIS
     (agent) pod, also without email/matrix: the dashboard chat (TUI) attaches to
     it and loops on reconnect otherwise. -#}
@@ -82,9 +78,6 @@ spec:
         checksum/himalaya: "{{ _himalaya }}:{{ lookup('template', 'hermes/hermes_himalaya.toml.j2') | hash('sha256') }}"
         checksum/maildebug: "{{ _email_enabled | bool }}:{{ (lookup('file', 'hermes_mail.sh') ~ lookup('file', 'hermes_neomuttrc')) | hash('sha256') }}"
         # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
-        # seafile: rolls the pod to add/drop the seadrive sidecar and to pick up
-        # rotated creds (hermes-seafile-<user> Secret is envFrom, read at start).
-        checksum/seafile: "{{ _seafile_workspace }}:{{ (hermes.seafile.server_url ~ '|' ~ (item.email.address | default('?')) ~ '|' ~ (item.seafile.web_password | default('none'))) | hash('sha256') }}"
         # uid-remap: entrypoint script is read once at container start.
         checksum/uid-remap: "{{ lookup('file', 'hermes_uid_remap.sh') | hash('sha256') }}"
         # gateway: rolls the pod to add/drop the hermes-gateway sidecar (and the
@@ -134,23 +127,15 @@ spec:
           command:
             - sh
             - -c
-{% if _seafile_workspace %}
-            # /workspace is FUSE-managed by the seadrive sidecar — POSIX
-            # owner is set by seadrive's mount options. Only fix /opt/data.
-            - "chown {{ item.uid }}:{{ item.gid }} /opt/data && chmod 0700 /opt/data"
-{% else %}
             - "chown {{ item.uid }}:{{ item.gid }} /opt/data /workspace && chmod 0700 /opt/data /workspace"
-{% endif %}
           securityContext:
             runAsUser: 0
             runAsNonRoot: false
           volumeMounts:
             - name: data
               mountPath: /opt/data
-{% if not _seafile_workspace %}
             - name: files
               mountPath: /workspace
-{% endif %}
         # Strategic merge of ops-managed keys into /opt/data/config.yaml +
         # /opt/data/.env. Script lives in roles/k8s_dgx/files/hermes_merge_config.py
         # (ConfigMap hermes-merge-config, mounted at /opt/merge-config); see its
@@ -338,55 +323,6 @@ spec:
         #     - name: caddy-data
         #       mountPath: /caddy-data
       containers:
-{% if _seafile_workspace %}
-        # ===== seadrive FUSE sidecar =========================================
-        - name: seadrive
-          image: "{{ hermes.seadrive.image }}:{{ hermes.seadrive.image_tag }}"
-          imagePullPolicy: IfNotPresent
-          securityContext:
-            privileged: true
-            runAsUser: 0
-            runAsGroup: 0
-            runAsNonRoot: false
-          envFrom:
-            - secretRef:
-                name: "hermes-seafile-{{ item.username }}"
-          env:
-            - name: TZ
-              value: "{{ hermes.timezone }}"
-            - name: WANTED_UID
-              value: "{{ item.uid }}"
-            - name: WANTED_GID
-              value: "{{ item.gid }}"
-            - name: SEAFILE_LIBRARY_NAME
-              value: "{{ hermes.seafile.library_name }}"
-          # Entrypoint: roles/k8s_infra/files/hermes_seadrive_start.sh (ConfigMap
-          # hermes-seadrive, mounted at /opt/seadrive).
-          command:
-            - /bin/bash
-            - /opt/seadrive/hermes_seadrive_start.sh
-          volumeMounts:
-            - name: seadrive-entrypoint
-              mountPath: /opt/seadrive
-              readOnly: true
-            - name: workspace-fuse
-              mountPath: /workspace
-              mountPropagation: Bidirectional
-          lifecycle:
-            preStop:
-              exec:
-                command:
-                  - /bin/sh
-                  - -c
-                  - "umount /workspace 2>/dev/null || true; fusermount -u /seadrive 2>/dev/null || true"
-          resources:
-            requests:
-              cpu: "20m"
-              memory: "64Mi"
-            limits:
-              cpu: "500m"
-              memory: "512Mi"
-{% endif %}
 {% if not _webapp %}
         - name: hermes
           image: "{{ item.image | default(hermes.image | default('xomoxcc/hermes-agent-tools')) }}:{{ item.image_tag | default(hermes.image_tag) }}"
@@ -573,14 +509,8 @@ spec:
             - name: uid-remap
               mountPath: /opt/hermes-uid-remap
               readOnly: true
-{% if _seafile_workspace %}
-            - name: workspace-fuse
-              mountPath: /workspace
-              mountPropagation: HostToContainer
-{% else %}
             - name: files
               mountPath: /workspace
-{% endif %}
 {% if _himalaya %}
             - name: himalaya
               mountPath: /opt/himalaya
@@ -816,14 +746,8 @@ spec:
               mountPath: /opt/hermes-managed
               readOnly: true
 {% endif %}
-{% if _seafile_workspace %}
-            - name: workspace-fuse
-              mountPath: /workspace
-              mountPropagation: HostToContainer
-{% else %}
             - name: files
               mountPath: /workspace
-{% endif %}
 {% if _himalaya %}
             - name: himalaya
               mountPath: /opt/himalaya
@@ -885,22 +809,12 @@ spec:
           hostPath:
             path: "{{ hermes.data_base }}/{{ item.username }}"
             type: DirectoryOrCreate
-{% if _seafile_workspace %}
-        # /workspace is FUSE-managed by the seadrive sidecar; the emptyDir
-        # just provides a shared mountpoint across containers in the pod.
-        - name: workspace-fuse
-          emptyDir: {}
-        - name: seadrive-entrypoint
-          configMap:
-            name: hermes-seadrive
-{% else %}
         # User-managed input/output shelf, mounted at /workspace. Same per-user
         # NFS subdir isolation as the data volume.
         - name: files
           hostPath:
             path: "{{ hermes.files_base }}/{{ item.username }}"
             type: DirectoryOrCreate
-{% endif %}
         - name: merge-config
           configMap:
             name: hermes-merge-config

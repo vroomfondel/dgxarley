@@ -149,7 +149,7 @@ hermes_skill_roles: {}
 hermes_skills_image: "python:3.14-slim"
 
 # Global (non-secret) Hermes config — nested dict. Defined ONLY here (single
-# file) so it sidesteps the hash_behaviour=replace trap that forces seafile:/
+# file) so it sidesteps the hash_behaviour=replace trap that forces
 # forgejo: to duplicate every key across three files. Access as hermes.<group>.
 # <key> in templates/tasks. NOTE: hermes_users stays a SEPARATE top-level var
 # (it lives in vault) — see the comment on it below.
@@ -323,23 +323,7 @@ hermes:
     mcp_url: "https://{{ outline_hostname }}/mcp"
     # "untrusted" = every write-capable tool call needs approval in the UI.
     trust: "full"
-  # Seafile-backed /workspace. When workspace_enabled: (1) the hermes role
-  # provisions a Seafile user (using <hermes_users[*].email> + seafile.web_password)
-  # and a `hermes-workspace` library via the Seafile REST API, (2) a seadrive
-  # FUSE sidecar is injected into both pods, mounting that library at /workspace
-  # via mountPropagation. When false (default), /workspace stays on the
-  # hermes.files_base NFS subpath. Per-user override via
-  # hermes_users[*].seafile.workspace_enabled. server_url is the same external
-  # hostname the seadrive sidecar syncs against.
-  seafile:
-    workspace_enabled_default: false
-    server_url: "https://seafile.{{ dns_external_domain_suffix }}"
-    library_name: "hermes-workspace"
-  # seadrive client image (official, FUSE-mode). amd64-only — fine since hermes
-  # pods are pinned to k3smaster anyway.
-  seadrive:
-    image: "seafileltd/seadrive-fuse"
-    image_tag: "latest"
+  # [retired 2026-12-25] seafile: / seadrive: (Seafile-backed /workspace); see git history.
 
 # Per-user list — real entries in group_vars/all/vault/hermes.sops.yml.
 #
@@ -351,9 +335,9 @@ hermes:
 # The real user list lives in vault (group_vars/all/vault/hermes.sops.yml). If it were
 # `hermes.users`, that vault file would define `hermes:` with only the `users`
 # key — and being higher precedence, it would REPLACE the entire `hermes:` config
-# dict above, silently wiping namespace/image_tag/seafile/… (every key).
-# That is exactly the trap documented for the `seafile:`/`forgejo:` dicts, which
-# "solve" it by duplicating ALL keys across all three files. Keeping the user
+# dict above, silently wiping namespace/image_tag/… (every key).
+# That is exactly the trap documented for the `forgejo:` dict, which
+# "solves" it by duplicating ALL keys across all three files. Keeping the user
 # list as its own flat top-level var sidesteps it: `hermes_users` in vault simply
 # overrides `hermes_users: []` here, and the `hermes:` config dict (single file)
 # is never touched. DO NOT fold this into the hermes dict.
@@ -367,7 +351,7 @@ hermes:
 #           email?: {           (omit block to skip; resolved by filter_plugins/hermes_mail.py, see hermes_mail_*)
 #               enabled,        (default hermes.email.enabled_default)
 #               password,
-#               address?        (default <local>@hermes.<tenant>.clientmail.<parent>; also the Outline/Seafile login),
+#               address?        (default <local>@hermes.<tenant>.clientmail.<parent>; also the Outline login),
 #               local?          (default username),
 #               imap_host?, smtp_host?, imap_port?, smtp_port?  (default hermes_mail_<backend>),
 #               poll_interval?  (default 15),

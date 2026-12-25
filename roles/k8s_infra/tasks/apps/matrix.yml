@@ -30,7 +30,7 @@
 #     Dual-provisioned: 8_createdb_synapse.sh (fresh clusters) + the idempotent
 #     k8s_exec block below (existing clusters).
 #   - Storage: hostPath (matrix.data_base) -> /data (signing.key, media_store).
-#     No PVC/StorageClass (dgxarley has none), matching forgejo/seafile.
+#     No PVC/StorageClass (dgxarley has none), matching forgejo.
 #   - Auth: local password auth + closed registration; admin + bot_users created
 #     via register_new_matrix_user. Optional synapse-token-authenticator jwt
 #     module (HS512, symmetric secret) for Hermes-agent Matrix bots — no OIDC.

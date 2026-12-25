@@ -9,7 +9,7 @@
 #     to USER_UID/USER_GID and `chown -R`s /data on boot. This is the robust
 #     choice for a hostPath volume (rootless uid-1000 can't write a root-owned
 #     hostPath without an extra chown initContainer — fsGroup doesn't apply to
-#     hostPath). Mirrors the seafile root-image pattern on the same NFS pool.
+#     hostPath).
 #   - Database: shared PostgreSQL (DB_TYPE=postgres). SQLite is unsafe on the
 #     NFS-backed pool and blocks rolling/HA; git repo storage on NFS IS fine.
 #     DB password flows postgresql-secrets -> k8s_info -> forgejo app Secret,
@@ -24,7 +24,7 @@
 #     mechanism (the entrypoint's environment-to-ini overlays app.ini on boot),
 #     so no app.ini template is shipped. INSTALL_LOCK=true skips the web installer.
 #   - Admin is bootstrapped idempotently via `forgejo admin user create` at the
-#     end of this task (the image has no INIT_* admin env like seafile-mc).
+#     end of this task (the image has no INIT_* admin env).
 
 - name: Create forgejo namespace
   kubernetes.core.k8s:
@@ -262,8 +262,8 @@
                   type: DirectoryOrCreate
 
 # ===========================================================================
-# Ingress (Traefik) + TLS — HTTPS-only behind the internal ip-allowlist,
-# mirrors the seafile ingress pattern (no subpath / stripPrefix needed).
+# Ingress (Traefik) + TLS — HTTPS-only behind the internal ip-allowlist
+# (no subpath / stripPrefix needed).
 # ===========================================================================
 
 # Register DNS first so cert-manager's ACME challenge can resolve the name.

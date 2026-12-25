@@ -76,8 +76,7 @@ terminal:
   # Working directory for `!`-shell commands + agent file-tools (what `!pwd`
   # shows). "." resolves to the process cwd, which is the read-only image
   # WORKDIR /opt/hermes for the dashboard — so pin an absolute path. Default
-  # /workspace = the per-user file shelf (hostPath, or the seadrive Seafile
-  # mount). NOT $HOME/HERMES_HOME (/opt/data) — that holds hermes internals.
+  # /workspace = the per-user file shelf (hostPath). NOT $HOME/HERMES_HOME (/opt/data) — that holds hermes internals.
   # config.yaml is the canonical surface; the TERMINAL_CWD env var is deprecated.
   cwd: "{{ item.terminal_cwd | default(hermes.terminal_cwd) }}"
   timeout: 180

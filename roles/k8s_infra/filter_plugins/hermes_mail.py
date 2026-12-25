@@ -56,7 +56,7 @@ def resolve_email(user: Mapping[str, Any], settings: Mapping[str, Any]) -> dict[
     username = str(user.get("username", ""))
     where = f"hermes_users[{username}].email"
 
-    # The address is the agent's identity (Outline, Seafile) even while the gateway is off.
+    # The address is the agent's identity (Outline) even while the gateway is off.
     address = str(email.get("address", "") or "")
     if address:
         local, _, domain = address.rpartition("@")
