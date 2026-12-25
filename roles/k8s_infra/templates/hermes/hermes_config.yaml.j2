@@ -97,7 +97,7 @@ model_catalog:
   excluded_providers: {{ ((_excluded_providers + ['nous']) | unique | list if _nous_off else _excluded_providers) | to_json }}
 {% if _nous_off %}
 
-# Nous Portal off (hermes.nous_portal_disabled); plugins.disabled is unioned with the user's list by hermes_merge_config.py.
+# Nous Portal off (hermes.nous_portal_disabled).
 nous:
   guest: false
 onboarding:
@@ -114,9 +114,12 @@ tools:
     enabled: false
 browser:
   cloud_provider: "{{ item.browser_cloud_provider | default(hermes.browser_cloud_provider) }}"
-plugins:
-  disabled: ["dashboard_auth/nous"]
 {% endif %}
+{% set _plugins_disabled = (item.plugins_disabled | default(hermes.plugins_disabled)) + (['dashboard_auth/nous'] if _nous_off else []) %}
+
+# hermes_merge_config.py unions plugins.disabled with the user's list and drops the names from plugins.enabled.
+plugins:
+  disabled: {{ _plugins_disabled | unique | list | to_json }}
 
 # approvals.mode must stay a quoted string: bare off is YAML false and falls back to manual.
 approvals:

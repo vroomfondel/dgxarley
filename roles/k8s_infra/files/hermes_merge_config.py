@@ -114,6 +114,9 @@ _ops_plugins_raw = ops.get("plugins")
 _ops_disabled = _ops_plugins_raw.get("disabled") if isinstance(_ops_plugins_raw, dict) else None
 if isinstance(_ops_disabled, list):
     user["plugins"]["disabled"] = list(dict.fromkeys(_ops_disabled + _user_disabled))
+    _still_enabled = user["plugins"].get("enabled")
+    if isinstance(_still_enabled, list):
+        user["plugins"]["enabled"] = [p for p in _still_enabled if p not in _ops_disabled]
 _ops_cps = ops.get("custom_providers") if isinstance(ops.get("custom_providers"), list) else []
 if _ops_cps:
     _ops_names = {cp.get("name") for cp in _ops_cps if isinstance(cp, dict)}
@@ -161,6 +164,43 @@ with open("/opt/data/.env", "w") as f:
         f.write(f"{k}={v}\n")
 os.chown("/opt/data/.env", UID, GID)
 os.chmod("/opt/data/.env", 0o600)
+
+# nous.guest false only stops new guests; the web UI shows "Sign in" while an anonymous providers.nous entry exists.
+_ops_nous = ops.get("nous")
+if isinstance(_ops_nous, dict) and _ops_nous.get("guest") is False:
+    _homes = ["/opt/data"]
+    if os.path.isdir("/opt/data/profiles"):
+        _homes += [os.path.join("/opt/data/profiles", d) for d in sorted(os.listdir("/opt/data/profiles"))]
+    for _home in _homes:
+        _auth_path = os.path.join(_home, "auth.json")
+        try:
+            _auth = json.loads(open(_auth_path).read())
+        except (FileNotFoundError, NotADirectoryError, json.JSONDecodeError):
+            continue
+        _providers = _auth.get("providers") if isinstance(_auth, dict) else None
+        if not isinstance(_providers, dict):
+            continue
+        _nous = _providers.get("nous")
+        if not isinstance(_nous, dict) or _nous.get("auth_method") != "anonymous":
+            continue
+        del _providers["nous"]
+        _pool = _auth.get("credential_pool")
+        if isinstance(_pool, dict):
+            _pool.pop("nous", None)
+        if _auth.get("active_provider") == "nous":
+            _auth["active_provider"] = None
+        _st = os.stat(_auth_path)
+        with open(_auth_path, "w") as f:
+            json.dump(_auth, f, indent=2)
+        os.chown(_auth_path, _st.st_uid, _st.st_gid)
+        os.chmod(_auth_path, 0o600)
+    _shared_path = "/opt/data/shared/nous_auth.json"
+    try:
+        _shared = json.loads(open(_shared_path).read())
+    except (FileNotFoundError, json.JSONDecodeError):
+        _shared = None
+    if isinstance(_shared, dict) and _shared.get("auth_method") == "anonymous":
+        os.unlink(_shared_path)
 
 # --- Named profiles: seed /opt/data/profiles/<name>/{config.yaml,.env,SOUL.md} ---
 # Each profile is its own HERMES_HOME; Hermes' list_profiles()/dashboard switcher
