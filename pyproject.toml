@@ -91,7 +91,7 @@ ansible = [
 build = [
     "hatch",
 ]
-# Imported by dgxarley.hermes.plugins.kikube_crawl4ai (in the pod it comes with Hermes).
+# Imported by dgxarley.hermes.plugins.dgxarley_crawl4ai (in the pod it comes with Hermes).
 hermes = [
     "httpx",
 ]
@@ -186,7 +186,7 @@ exclude = '''(?x)(
 
 [[tool.mypy.overrides]]
 # Provided by the Hermes image at runtime (dgxarley/hermes/plugins).
-module = ["agent.*", "hermes_cli.*"]
+module = ["agent.*", "hermes_cli.*", "tools.url_safety", "tools.website_policy"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

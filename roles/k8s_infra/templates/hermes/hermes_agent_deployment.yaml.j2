@@ -232,8 +232,8 @@ spec:
             - |
               for h in /opt/data /opt/data/profiles/*/; do
                 [ -d "$h" ] || continue
-                d="$h/plugins/kikube-crawl4ai"
-                rm -rf "$d"
+                d="$h/plugins/dgxarley-crawl4ai"
+                rm -rf "$h"/plugins/*-crawl4ai
                 mkdir -p "$d"
                 cp -L /seed-plugin/* "$d/"
                 chown {{ item.uid }}:{{ item.gid }} "$h/plugins"
@@ -830,7 +830,7 @@ spec:
 {% if _crawl4ai %}
         - name: crawl4ai-plugin
           configMap:
-            name: hermes-plugin-kikube-crawl4ai
+            name: hermes-plugin-dgxarley-crawl4ai
 {% endif %}
         - name: shipped-skills
           configMap:

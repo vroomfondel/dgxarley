@@ -1,0 +1,10 @@
+name: dgxarley-crawl4ai
+version: 1.1.0
+description: "web_extract, web_ask and web_links through a Crawl4AI server (POST /md, POST /crawl). Needs web.crawl4ai_url in config.yaml and CRAWL4AI_API_TOKEN in the profile's .env."
+author: vroomfondel
+kind: backend
+provides_web_providers:
+  - dgxarley-crawl4ai
+provides_tools:
+  - web_ask
+  - web_links

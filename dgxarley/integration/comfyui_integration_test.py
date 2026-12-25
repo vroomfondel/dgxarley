@@ -59,11 +59,11 @@ DEFAULT_PROMPT: str = os.environ.get(
 )
 
 # Sampler defaults per model family.
-# RealVisXL = SDXL → klassisch viele steps, cfg ~5, dpmpp_2m+karras.
-# FLUX.1-schnell ist distilliert → 4 steps reichen, cfg=1.0 (kein CFG-Guidance,
-# der Distill-Loss ersetzt das), sampler=euler+simple. Der All-in-One fp8-
-# Checkpoint (Comfy-Org/flux1-schnell) bündelt UNet+CLIP+VAE und lädt direkt
-# über CheckpointLoaderSimple — kein separater UNETLoader-Pfad nötig.
+# RealVisXL = SDXL → many steps, cfg ~5, dpmpp_2m+karras.
+# FLUX.1-schnell is distilled → 4 steps are enough, cfg=1.0 (no CFG guidance,
+# the distillation loss replaces it), sampler=euler+simple. The all-in-one fp8
+# checkpoint (Comfy-Org/flux1-schnell) bundles UNet+CLIP+VAE and loads directly
+# through CheckpointLoaderSimple, no separate UNETLoader path needed.
 SDXL_SAMPLER: dict[str, Any] = {
     "steps": 30,
     "cfg": 5.0,
@@ -76,11 +76,11 @@ FLUX_SCHNELL_SAMPLER: dict[str, Any] = {
     "sampler_name": "euler",
     "scheduler": "simple",
 }
-# FLUX.1 [dev] ist guidance-distilliert (nicht timestep-distilliert wie schnell):
-# braucht ~20-25 steps, KSampler-cfg bleibt 1.0, aber die "echte" Guidance
-# läuft über den separaten FluxGuidance-Node (typisch 3.5). Negative-Prompt
-# wird ignoriert solange cfg=1.0. Same All-in-One-fp8-Format wie schnell,
-# also CheckpointLoaderSimple genügt.
+# FLUX.1 [dev] is guidance-distilled (not timestep-distilled like schnell):
+# needs ~20-25 steps, KSampler cfg stays 1.0, but the "real" guidance runs
+# through the separate FluxGuidance node (typically 3.5). The negative prompt
+# is ignored while cfg=1.0. Same all-in-one fp8 format as schnell, so
+# CheckpointLoaderSimple is enough.
 FLUX_DEV_SAMPLER: dict[str, Any] = {
     "steps": 25,
     "cfg": 1.0,
@@ -426,13 +426,13 @@ def _build_text2image_workflow(
     seed: int | None = None,
     flux_guidance: float | None = None,
 ) -> dict[str, Any]:
-    """Minimaler txt2img-Graph: CheckpointLoader → CLIP/Empty-Latent → KSampler → VAEDecode → SaveImage.
+    """Minimal txt2img graph: CheckpointLoader → CLIP/Empty-Latent → KSampler → VAEDecode → SaveImage.
 
-    Funktioniert sowohl für SDXL-Single-File (RealVisXL) als auch für den
-    FLUX-schnell-fp8-All-in-One-Checkpoint (Comfy-Org/flux1-schnell), weil
-    beide UNet+CLIP+VAE bündeln und über CheckpointLoaderSimple geladen
-    werden. Für FLUX-schnell ist cfg=1.0 + euler/simple Pflicht (Distill-
-    Modell ohne klassisches CFG); SDXL nutzt die üblichen dpmpp_2m+karras.
+    Works for the SDXL single file (RealVisXL) as well as for the FLUX-schnell
+    fp8 all-in-one checkpoint (Comfy-Org/flux1-schnell), because both bundle
+    UNet+CLIP+VAE and are loaded through CheckpointLoaderSimple. FLUX-schnell
+    requires cfg=1.0 + euler/simple (distilled model without classic CFG);
+    SDXL uses the usual dpmpp_2m+karras.
     """
     if seed is None:
         seed = int.from_bytes(os.urandom(4), "big")

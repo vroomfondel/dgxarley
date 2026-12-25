@@ -90,16 +90,20 @@ _user_disabled_raw = _user_plugins_raw.get("disabled") if isinstance(_user_plugi
 _user_disabled = [d for d in _user_disabled_raw if isinstance(d, str)] if isinstance(_user_disabled_raw, list) else []
 deep_override(user, ops)
 # hermes_config.yaml.j2 selects the plugin through web.extract_backend; plugins.enabled is the user's list and only gains or loses it.
-_CRAWL4AI_PLUGIN = "kikube-crawl4ai"
+_CRAWL4AI_PLUGIN = "dgxarley-crawl4ai"
 _ops_web_raw = ops.get("web")
 _crawl4ai_on = isinstance(_ops_web_raw, dict) and _ops_web_raw.get("extract_backend") == _CRAWL4AI_PLUGIN
 _user_web = user.get("web")
-if not _crawl4ai_on and isinstance(_user_web, dict) and _user_web.get("extract_backend") == _CRAWL4AI_PLUGIN:
+if not _crawl4ai_on and isinstance(_user_web, dict) and str(_user_web.get("extract_backend")).endswith("-crawl4ai"):
     del _user_web["extract_backend"]
     _user_web.pop("crawl4ai_url", None)
 _plugins = user.get("plugins")
 _enabled = _plugins.get("enabled") if isinstance(_plugins, dict) else None
 _enabled = _enabled if isinstance(_enabled, list) else []
+# Earlier names of the plugin end in -crawl4ai too; Hermes' own catalog entry is plain "crawl4ai".
+_renamed = [p for p in _enabled if isinstance(p, str) and p.endswith("-crawl4ai") and p != _CRAWL4AI_PLUGIN]
+if _renamed and isinstance(_plugins, dict):
+    _enabled = _plugins["enabled"] = [p for p in _enabled if p not in _renamed]
 if _crawl4ai_on and _CRAWL4AI_PLUGIN not in _enabled:
     if not isinstance(_plugins, dict):
         _plugins = user["plugins"] = {}

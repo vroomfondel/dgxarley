@@ -473,8 +473,8 @@
 
 - name: Collect the hermes Crawl4AI plugin
   ansible.builtin.set_fact:
-    _hermes_crawl4ai_plugin: "{{ _hermes_crawl4ai_plugin | default({}) | combine({item: lookup('file', playbook_dir ~ '/dgxarley/hermes/plugins/kikube_crawl4ai/' ~ item) ~ '\n'}) }}"
-  loop: [plugin.yaml, __init__.py, core.py, provider.py]
+    _hermes_crawl4ai_plugin: "{{ _hermes_crawl4ai_plugin | default({}) | combine({item: lookup('file', playbook_dir ~ '/dgxarley/hermes/plugins/dgxarley_crawl4ai/' ~ item) ~ '\n'}) }}"
+  loop: [plugin.yaml, __init__.py, core.py, provider.py, webtools.py]
 
 - name: Render hermes Crawl4AI plugin ConfigMap
   kubernetes.core.k8s:
@@ -484,7 +484,7 @@
       apiVersion: v1
       kind: ConfigMap
       metadata:
-        name: hermes-plugin-kikube-crawl4ai
+        name: hermes-plugin-dgxarley-crawl4ai
         namespace: "{{ hermes.namespace }}"
         labels:
           app: hermes

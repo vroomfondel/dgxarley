@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 SCRIPT = Path(__file__).resolve().parent.parent / "roles/k8s_infra/files/hermes_merge_config.py"
-NAME = "kikube-crawl4ai"
+NAME = "dgxarley-crawl4ai"
 ON = {"web": {"backend": "searxng", "extract_backend": NAME, "crawl4ai_url": "http://c"}}
 OFF = {"web": {"backend": "searxng"}}
 
@@ -57,3 +57,13 @@ def test_off_leaves_a_users_own_backend_alone(tmp_path: Path) -> None:
     merged = merge(tmp_path, user, OFF)
     assert merged["web"]["extract_backend"] == "firecrawl"
     assert merged["plugins"]["enabled"] == ["google"]
+
+
+def test_earlier_plugin_name_is_replaced(tmp_path: Path) -> None:
+    user = {"plugins": {"enabled": ["google", "old-crawl4ai", "crawl4ai"]}, "web": {"extract_backend": "old-crawl4ai"}}
+    merged = merge(tmp_path, user, ON)
+    assert merged["plugins"]["enabled"] == ["google", "crawl4ai", NAME]
+    assert merged["web"]["extract_backend"] == NAME
+    off = merge(tmp_path, user, OFF)
+    assert off["plugins"]["enabled"] == ["google", "crawl4ai"]
+    assert off["web"] == {"backend": "searxng"}

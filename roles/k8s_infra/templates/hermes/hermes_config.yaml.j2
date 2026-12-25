@@ -131,7 +131,7 @@ security:
 web:
   backend: "searxng"
 {% if (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool %}
-  extract_backend: "kikube-crawl4ai"
+  extract_backend: "dgxarley-crawl4ai"
   crawl4ai_url: "{{ hermes_crawl4ai_url }}"
 {% endif %}
 
