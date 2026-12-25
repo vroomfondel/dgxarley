@@ -1,0 +1,70 @@
+---
+# Model profile: vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt
+# Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
+#
+# STATUS 2026-12-25: NOT YET BOOTED ON THE 4-NODE CLUSTER. tp_size 4 and ep_size 4 are
+# set as requested and are UNVALIDATED for this checkpoint. Validated so far: single
+# GB10, TP=1, image 1.0.1-sm121, via kikube quantizer/serve_sglang_spark.sh (weight load
+# 91 s, 20.97 GB, coherent chat with and without thinking, a coding task and a tool-call
+# round trip). The TP=1 flags of that run are the non-parallelism values below.
+#
+# WHAT
+# Our NVIDIA-ModelOpt 0.49.0 NVFP4 export (kikube
+# quantizer/configs/nemotron-cascade-3-30b-a3b_nvfp4.yaml) of
+# nvidia/Nemotron-Labs-Cascade-3-30B-A3B, NVIDIA's agentic-coding post-train of
+# NVIDIA-Nemotron-3-Nano-30B-A3B-Base-BF16 (released 2026-12-18, OpenMDW-1.1).
+# NemotronHForCausalLM, model_type nemotron_h: 52 layers = 23 Mamba-2 + 23 MoE + 6 full
+# attention (indices 5,12,19,26,33,42), hidden 2688, 32 q heads / 2 kv heads x 128,
+# 128 routed experts (6 active) + 1 shared, vocab 131072, max_position_embeddings 1048576.
+# No MTP head, and NVIDIA ships no DFlash/DSpark draft for it: no speculative decoding.
+# config.json has no auto_map and the repo ships no modeling code: trust_remote_code off.
+#
+# QUANT SHAPE (hf_quant_config.json, verified on the export)
+# quant_algo NVFP4 (uniform, not MIXED_PRECISION), kv_cache_quant_algo FP8, W4A4.
+# NVFP4: all routed + shared experts and in_proj/out_proj of 17 of the 23 Mamba layers.
+# BF16: q/k/v/o_proj of all 6 attention layers, in_proj/out_proj of the Mamba layer in
+# front of each attention layer (4,11,18,25,32,41), all mixer.conv1d, the MoE routers,
+# embeddings, lm_head. Same exclude shape as nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4.
+# ~19 GB safetensors, so ~5 GB per GPU at TP=4; the model fits one Spark whole.
+#
+# EP=4 EVIDENCE FROM THE SIBLINGS (same arch family, not this checkpoint)
+# - Nemotron-3-Nano-Omni NVFP4 (128 experts, same base size), 0.5.21-sm121, 2026-10-08:
+#   ep_size 4 boots and serves clean but was ~8 % slower at n=8 than ep_size 1.
+# - Nemotron-3-Super NVFP4 (512 experts), 2026-06-17: ep_size 4 won at low concurrency.
+# - On 0.5.13 every ep>1 attempt on Nano-Omni died in FlashInfer CUDA-graph capture
+#   (init_cuda_graph_state); gone on 0.5.21. If it reappears, disable_cuda_graph is the lever.
+# SGLang still logs "Using FP8 KV cache but no scaling factors provided" for this export
+# although k_scale/v_scale are present; unverified on 1.0.1 whether the scales are used.
+_model_profile:
+  "vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt":
+    knowledge_cutoff: null  # not disclosed on the nvidia/Nemotron-Labs-Cascade-3-30B-A3B card
+    release_date: "2026-12-18"  # base model HF createdAt; this NVFP4 export 2026-12-25
+    info_url: "https://huggingface.co/vroomfondel/Nemotron-Labs-Cascade-3-30B-A3B-NVFP4-ModelOpt"
+    load_format: "auto"
+    nccl_transport: "roce"
+    tp_size: 4  # 2 KV heads replicate across rank pairs (4 % 2 == 0), valid GQA as on the Nano/Super siblings
+    context_length: 262144  # native limit is 1048576
+    quantization: "modelopt_fp4"
+    trust_remote_code: false
+    moe_runner_backend: "flashinfer_cutlass"
+    fp4_gemm_backend: "flashinfer_cutlass"
+    kv_cache_dtype: "fp8_e4m3"
+    mem_fraction_static: "0.60"
+    attention_backend: ""  # sglang default, as in the TP=1 validation run
+    jit_max_jobs: 4
+    disable_piecewise_cuda_graph: true
+    disable_cuda_graph: false
+    cuda_graph_max_bs: 32
+    pp_async_batch_depth: 0
+    disable_deep_gemm: true  # NVFP4 (scale_fmt != ue8m0)
+    num_experts: 128
+    ep_size: 4  # 128 % 4 == 0
+    enable_eplb: false
+    enable_expert_distribution_metrics: false  # NemotronH lacks get_model_config_for_expert_location and crashes with it
+    mamba_scheduler_strategy: extra_buffer
+    reasoning_parser: "nemotron_3"
+    tool_call_parser: "qwen3_coder"
+    recommended_sampling:
+      temperature: 1.0  # NVIDIA card evaluation setup and vLLM serve defaults
+      top_p: 0.95
+    speculative_enabled: false
