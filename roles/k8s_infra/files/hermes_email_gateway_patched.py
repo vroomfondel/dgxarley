@@ -2,7 +2,7 @@
 receives, SMTP sends. Configured via EMAIL_* env vars or ``platforms.email`` in config.yaml (see website docs).
 
 ------------------------------------------------------------------------------
-LOCAL PATCH (dgxarley) — synced to upstream tag v1.0.8
+LOCAL PATCH (dgxarley) — synced to upstream tag v1.1.1
 (plugins/platforms/email/adapter.py, 64948 bytes, blob 2417e48b41). Must move in
 lockstep with hermes.image_tag: the baseline calls base-class methods that only
 exist from its own tag on. Re-sync procedure: HERMES_EMAIL_UPSTREAM.md.
