@@ -86,7 +86,7 @@ hf_preload_models:
 #  - "nvidia/Qwen3-Next-80B-A3B-Thinking-NVFP4"
 #  - "nvidia/DeepSeek-V4-Flash-NVFP4"
 #  - "mmangkad/DeepSeek-V4-Flash-0731-NVFP4"
-#  - "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
+  - "canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4"
 #  - "pdchristian/Bienenelfe-1.1-NVFP4"
   - "Aleph-Alpha/Bienenelfe-1.1"
 #  - "RecViking/Mistral-Medium-3.5-128B-NVFP4"
