@@ -1,7 +1,7 @@
-"""[dgxarley] Engram host tables on a file-backed mmap instead of anonymous pinned RAM (SGLang v1.0.0).
+"""[dgxarley] Engram host tables on a file-backed mmap instead of anonymous pinned RAM (SGLang v1.0.0, v1.0.1).
 
 `--engram-config placement=cpu` backs each rank's table shard with an anonymous mmap that is pre-faulted
-and cudaHostRegister-pinned, so 2 x 47 GiB per rank stay resident. On GB10 (unified memory, GPU reads
+and cudaHostRegister-pinned, so 2 x 12.2 GiB per rank at TP4 stay resident. On GB10 (unified memory, GPU reads
 pageable host memory through the host page tables) that frees nothing. With SGLANG_ENGRAM_FILE_DIR set,
 `_HostTable` instead maps one file per rank (`<dir>/<table>_r<rank>_<bytes>B.bin`, MAP_SHARED, MADV_RANDOM):
 no pre-fault, no huge pages, no pinning. The PLE module of the image supplies the WILLNEED prefetcher
@@ -9,7 +9,7 @@ no pre-fault, no huge pages, no pinning. The PLE module of the image supplies th
 
 Population: the weight loader writes through the mapping; a `.ok` marker is written after msync. On a later
 start with a valid marker `_load_rows` compares sampled rows of the checkpoint tensor with the file and
-skips the copy when they match (the checkpoint is still read by the loader; only the 47 GiB write is saved).
+skips the copy when they match (the checkpoint is still read by the loader; only the 12.2 GiB write per table is saved).
 
 Env: SGLANG_ENGRAM_FILE_DIR (gate, off when empty), SGLANG_ENGRAM_FILE_RSS_BUDGET_GB (default 8 per table,
 0 = no trim), SGLANG_ENGRAM_FILE_RSS_INTERVAL_S (default 5), SGLANG_ENGRAM_FILE_PREFETCH (default 1),
@@ -67,11 +67,18 @@ def init_host_table(ht, replication, nbytes, name, group):
         if replication != "none" or torch.version.hip:
             logger.warning("engram file backend: replication=%s / HIP not supported, stock host table", replication)
             return False
-        from sglang.srt.models.qwen4_exp_ple_table import (
-            PleFilePrefetcher,
-            PleFileRssTrimmer,
-            device_reads_pageable_memory,
-        )
+        try:
+            from sglang.srt.layers.ple_host_table import (
+                PleFilePrefetcher,
+                PleFileRssTrimmer,
+                device_reads_pageable_memory,
+            )
+        except ImportError:  # v1.0.0 module path
+            from sglang.srt.models.qwen4_exp_ple_table import (
+                PleFilePrefetcher,
+                PleFileRssTrimmer,
+                device_reads_pageable_memory,
+            )
 
         if device_reads_pageable_memory(torch.cuda.current_device()) is not True:
             logger.warning("engram file backend: device does not read pageable host memory, stock host table")
