@@ -367,6 +367,30 @@
       data:
         adapter.py: "{{ lookup('file', 'hermes_email_gateway_patched.py') }}"
 
+- name: Assert the hermes media patch matches the image tag
+  ansible.builtin.assert:
+    that:
+      - hermes.image_tag == hermes_media_patch_tag
+    fail_msg: "re-sync hermes_media_files_patched.py to {{ hermes.image_tag }} and set hermes_media_patch_tag, or set hermes_media_patch_enabled: false"
+    quiet: true
+  when: hermes_media_patch_enabled | bool
+
+# Full copy of upstream hermes_cli/web_routers/files.py, mounted into the container that serves the web UI.
+- name: Render hermes media patch ConfigMap
+  kubernetes.core.k8s:
+    state: present
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: hermes-media-patch
+        namespace: "{{ hermes.namespace }}"
+        labels:
+          app: hermes
+      data:
+        files.py: "{{ lookup('file', 'hermes_media_files_patched.py') }}"
+
 # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
 - name: Remove retired hermes gateway health-patch ConfigMap
   kubernetes.core.k8s:

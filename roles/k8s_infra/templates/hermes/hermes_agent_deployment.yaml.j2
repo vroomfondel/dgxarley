@@ -14,6 +14,7 @@
 {%- set _webapp = (item.ui | default(hermes.agent.ui_default)) == 'webapp' -%}
 {%- set _crawl4ai = (item.crawl4ai | default({})).enabled | default(hermes_crawl4ai_enabled_default) | bool -%}
 {%- set _skills = _hermes_skills_by_user.get(item.username) -%}
+{%- set _media_patch = hermes_media_patch_enabled | bool and item.image_tag | default(hermes.image_tag) == hermes_media_patch_tag -%}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -71,6 +72,8 @@ spec:
         # email-patch: subPath ConfigMap mounts don't surface updates without a
         # restart. Consumed by the hermes-gateway sidecar (below).
         checksum/email-patch: "{{ _email_enabled | bool }}:{{ lookup('file', 'hermes_email_gateway_patched.py') | hash('sha256') }}"
+        # media-patch: subPath mount, consumed by whichever container serves the web UI.
+        checksum/media-patch: "{{ _media_patch }}:{{ lookup('file', 'hermes_media_files_patched.py') | hash('sha256') }}"
         # maildebug: rolls the pod when the `hermes-mail` launcher/rc changes
         # (subPath mounts don't surface ConfigMap updates without a restart).
         # Present in the agent + gateway containers whenever email is enabled.
@@ -511,6 +514,12 @@ spec:
               readOnly: true
             - name: files
               mountPath: /workspace
+{% if _media_patch %}
+            - name: hermes-media-patch
+              mountPath: /opt/hermes/hermes_cli/web_routers/files.py
+              subPath: files.py
+              readOnly: true
+{% endif %}
 {% if _himalaya %}
             - name: himalaya
               mountPath: /opt/himalaya
@@ -748,6 +757,12 @@ spec:
 {% endif %}
             - name: files
               mountPath: /workspace
+{% if _media_patch and _webapp %}
+            - name: hermes-media-patch
+              mountPath: /opt/hermes/hermes_cli/web_routers/files.py
+              subPath: files.py
+              readOnly: true
+{% endif %}
 {% if _himalaya %}
             - name: himalaya
               mountPath: /opt/himalaya
@@ -854,6 +869,11 @@ spec:
 {% filter indent(8, true) %}{% include 'hermes/hermes_skills_volumes.yaml.j2' %}{% endfilter %}
 {% endif %}
         # [retired 2026-10-11] hermes_health_patch.py: v0.21.6 probe sends Bearer $API_SERVER_KEY (upstream #76051); see git history.
+{% if _media_patch %}
+        - name: hermes-media-patch
+          configMap:
+            name: hermes-media-patch
+{% endif %}
 {% if _email_enabled %}
         # Single-file patch mount for the gateway sidecar's email adapter —
         # ConfigMap rendered by hermes.yml.
