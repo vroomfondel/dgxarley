@@ -144,7 +144,7 @@ target-version = "py313"
 extend-exclude = ["*.md"]
 
 [tool.ruff.format]
-exclude = ["roles/k8s_dgx/files/sglang_cpu_shard.py", "roles/k8s_infra/files/hermes_media_files_patched.py"]
+exclude = ["roles/k8s_dgx/files/sglang_cpu_shard.py", "roles/k8s_infra/files/hermes_media_files_patched.py", "roles/k8s_infra/files/hermes_inbound_media_patched.py"]
 
 [tool.ruff.lint]
 select = ["I"]
@@ -153,6 +153,7 @@ select = ["I"]
 # Import order must stay that of the upstream adapter, else every re-sync merge conflicts.
 "roles/k8s_infra/files/hermes_email_gateway_patched.py" = ["I001"]
 "roles/k8s_infra/files/hermes_media_files_patched.py" = ["I001"]
+"roles/k8s_infra/files/hermes_inbound_media_patched.py" = ["I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -178,6 +179,7 @@ exclude = '''(?x)(
     | \.pyi$
     | ^roles/k8s_infra/files/hermes_email_gateway_patched\.py$
     | ^roles/k8s_infra/files/hermes_media_files_patched\.py$
+    | ^roles/k8s_infra/files/hermes_inbound_media_patched\.py$
     | ^roles/k8s_infra/files/hindsight_tenant_keymap\.py$
     | ^roles/k8s_infra/files/hermes_image_gen_comfyui/
     | ^scripts/container-build/

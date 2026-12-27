@@ -27,7 +27,7 @@ hermes_crawl4ai_enabled_default: false
 hermes_crawl4ai_url: "http://crawl4ai.{{ crawl4ai_namespace }}.svc.cluster.local:{{ crawl4ai_port }}"
 # Replica count of every hermes-agent-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
 hermes_agent_replicas: 1
-# Mounts files/hermes_media_files_patched.py over upstream; only pods whose image tag equals hermes_media_patch_tag get it.
+# Mounts files/hermes_{media_files,inbound_media}_patched.py over upstream; only pods whose image tag equals hermes_media_patch_tag get it.
 hermes_media_patch_enabled: true
 hermes_media_patch_tag: "v1.1.1"
 
@@ -164,6 +164,7 @@ hermes:
   # Re-check on every bump (details in the patch file headers + HERMES_EMAIL_UPSTREAM.md):
   #  * plugins/platforms/email/adapter.py vs the hermes_email_gateway_patched.py base -> re-sync [PATCH-N].
   #  * hermes_cli/web_routers/files.py vs the hermes_media_files_patched.py base -> re-sync, then hermes_media_patch_tag.
+  #  * gateway/run_inbound_media.py vs hermes_inbound_media_patched.py, block text in context_references.py -> re-sync.
   #  * dashboard probe still sends Bearer $API_SERVER_KEY to /health/detailed (#76051; replaced hermes_health_patch.py).
   #  * GATEWAY_HEALTH_URL (upstream-deprecated, the only cross-container gateway probe).
   #  * HERMES_DASHBOARD_BASIC_AUTH_*, TERMINAL_CWD, API_SERVER_KEY (>=16 chars), dashboard CLI flags.
