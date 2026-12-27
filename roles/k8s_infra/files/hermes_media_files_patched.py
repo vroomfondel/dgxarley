@@ -569,6 +569,8 @@ def _media_serve_roots() -> list[Path]:
     # [PATCH-1] attachments/ is a media root
     for root in (home / "images", home / "screenshots", home / "cache", home / "attachments"):
         try:
+            if root.is_symlink():  # [PATCH-4] a symlinked root would serve its target
+                continue
             out.append(root.resolve())
         except (OSError, RuntimeError):
             continue
@@ -586,7 +588,7 @@ def _is_media_read(target: Path, profile: Optional[str]) -> bool:
     with _profile_scope(profile):
         roots = _media_serve_roots()
         attachments = (get_hermes_home() / "attachments").resolve()
-    if resolved.parent == attachments:
+    if resolved.parent == attachments and attachments in roots:  # [PATCH-4]
         return True
     return resolved.suffix.lower() in _MEDIA_CONTENT_TYPES and any(root in resolved.parents for root in roots)
 
