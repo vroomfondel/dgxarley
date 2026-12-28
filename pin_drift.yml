@@ -40,6 +40,20 @@ pins:
     pattern: 'image_tag:\s*"(?:rc\.\d+-)?(v[\d.]+)"'
     tag_pattern: '^v\d{1,3}(\.\d+)+$'
     running_image: xomoxcc/hermes-agent-tools
+  # Desktop image (scripts/hermes-desktop/Dockerfile). Hermes Desktop follows hermes.image_tag; NVD_COMMIT
+  # (nvidia-vaapi-driver, pinned commit without a release) is not version-checked.
+  - name: virtualgl
+    github: VirtualGL/virtualgl
+    file: scripts/hermes-desktop/Dockerfile
+    pattern: 'ARG VIRTUALGL_VERSION=([\d.]+)'
+    tag_pattern: '^\d+(\.\d+)+$'
+  # Same pin against our own build: an update here = desktop image pushed but not pinned.
+  - name: hermes-desktop
+    dockerhub: xomoxcc/hermes-desktop
+    file: roles/k8s_infra/defaults/main/hermes.yml
+    pattern: 'image_tag:\s*"(?:rc\.\d+-)?(v[\d.]+)"'
+    tag_pattern: '^v\d{1,3}(\.\d+)+$'
+    running_image: xomoxcc/hermes-desktop
   - name: honcho
     github: plastic-labs/honcho
     file: roles/k8s_infra/defaults/main/honcho.yml
