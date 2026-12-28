@@ -407,6 +407,12 @@ hermes:
 #           },
 #           replicas?           (default hermes_agent_replicas),
 #           config_extra?: {}   (config.yaml keys merged over the built-ins and hermes_config_extra; no secrets),
+#           pod_extra?: {       (additions to the hermes-agent pod; k8s objects, passed through unchanged)
+#               env?: [],       (EnvVar, valueFrom allowed; hermes + hermes-gateway containers)
+#               volumes?: [],   (Volume)
+#               volume_mounts?: [],  (VolumeMount; hermes + hermes-gateway containers)
+#               annotations?: {}     (pod template; values are stringified)
+#           },
 #           enabled }
 # Hostnames: <username>.hermes.<dns> (dashboard), plus the same label under tenants[tenant].domain
 hermes_users: []

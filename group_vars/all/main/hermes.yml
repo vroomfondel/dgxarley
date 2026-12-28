@@ -31,6 +31,16 @@ hermes_users:
     # config_extra:                    # any config.yaml keys, deep-merged last (over hermes_config_extra)
     #   display:
     #     compact: true
+    # pod_extra:                       # extra env/volumes/mounts for the hermes + hermes-gateway containers
+    #   env:
+    #     - name: EXAMPLE_TOKEN
+    #       valueFrom: {secretKeyRef: {name: example-secret, key: token}}
+    #   volumes:
+    #     - {name: example-shm, emptyDir: {medium: Memory}}
+    #   volume_mounts:
+    #     - {name: example-shm, mountPath: /dev/shm}
+    #   annotations:
+    #     example.com/revision: "1"
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.
     outline:
       api_key: "ol_api_changeme"
