@@ -1,0 +1,24 @@
+#!/bin/sh
+# Visible Chromium with CDP on loopback and its own profile.
+set -eu
+url=http://127.0.0.1:9222/json/version
+dir=/opt/data/.config/hermes-chromium
+if curl -fsS -m 2 "$url" >/dev/null 2>&1; then
+    echo "Chromium with CDP is already running: $url"
+    exit 0
+fi
+export DISPLAY="${DISPLAY:-:1}"
+mkdir -p "$dir"
+setsid chromium --remote-debugging-port=9222 --user-data-dir="$dir" --start-maximized --hide-crash-restore-bubble \
+    "$@" >"$dir/chromium.log" 2>&1 </dev/null &
+i=0
+while [ "$i" -lt 30 ]; do
+    if curl -fsS -m 2 "$url" >/dev/null 2>&1; then
+        echo "Chromium with CDP ready: $url"
+        exit 0
+    fi
+    sleep 1
+    i=$((i + 1))
+done
+echo "Chromium does not answer on $url after 30 s, log: $dir/chromium.log" >&2
+exit 1

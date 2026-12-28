@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Chromium for Hermes
+Name[de]=Chromium für Hermes
+Exec=hermes-chromium
+Terminal=false

@@ -1,0 +1,5 @@
+#!/command/with-contenv /bin/sh
+# Exit 125 keeps s6 from restarting the client when it is switched off (run exit 100) or there is no X server.
+[ "${1:-}" != 100 ] || exit 125
+[ -n "${HERMES_DESKTOP_VNC_PASSWORD:-}" ] || exit 125
+/bin/sleep 3

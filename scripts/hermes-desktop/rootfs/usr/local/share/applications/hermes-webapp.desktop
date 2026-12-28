@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Hermes (Webapp)
+Comment=Hermes in a browser window
+Comment[de]=Hermes im Browserfenster
+Exec=hermes-webapp
+Icon=chromium
+Terminal=false
+Categories=Network;

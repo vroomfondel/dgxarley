@@ -1,0 +1,4 @@
+#!/command/with-contenv /bin/sh
+# Exit 125 keeps s6 from restarting a desktop that has no VNC password.
+[ -n "${HERMES_DESKTOP_VNC_PASSWORD:-}" ] || exit 125
+/bin/sleep 3

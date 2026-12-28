@@ -1,0 +1,16 @@
+Port 2222
+HostKey /opt/data/desktop/ssh/ssh_host_ecdsa_key
+HostKey /opt/data/desktop/ssh/ssh_host_ed25519_key
+PidFile /tmp/hermes-desktop/sshd.pid
+AuthorizedKeysFile /tmp/hermes-desktop/authorized_keys
+AllowUsers hermes
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+UsePAM no
+StrictModes no
+# Forwarding would expose the loopback-only CDP and UNO ports.
+DisableForwarding yes
+Subsystem sftp internal-sftp
+ForceCommand internal-sftp -d /workspace -u 0022

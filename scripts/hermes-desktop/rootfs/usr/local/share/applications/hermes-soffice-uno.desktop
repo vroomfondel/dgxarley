@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=LibreOffice for Hermes
+Name[de]=LibreOffice für Hermes
+Comment=LibreOffice with a UNO socket on 127.0.0.1:2002
+Comment[de]=LibreOffice mit UNO-Socket auf 127.0.0.1:2002
+Exec=hermes-soffice
+Icon=libreoffice-startcenter
+Terminal=false
+Categories=Office;

@@ -1,0 +1,17 @@
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --password-store=basic --no-first-run --no-default-browser-check"
+. /usr/local/lib/hermes-desktop/gpu.sh
+if [ -n "$rendernode" ]; then
+    angle="--use-gl=angle --use-angle=gl"
+    # X11 video decode on Intel needs ANGLE on Vulkan: ANGLE on GLX cannot import NV12 without VA-API VideoProc.
+    case "$(basename "$(readlink -f "/sys/class/drm/${rendernode##*/}/device/driver")")" in
+        i915 | xe) [ ! -e /usr/share/vulkan/icd.d/intel_icd.json ] || angle="--use-gl=angle --use-angle=vulkan --enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE" ;;
+    esac
+    CHROMIUM_FLAGS="$CHROMIUM_FLAGS ${HERMES_DESKTOP_CHROMIUM_GPU_FLAGS-$angle}"
+fi
+if [ -n "$nvidia" ]; then
+    features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE
+    [ -z "$nvidia_video" ] || features=$features,VaapiOnNvidiaGPUs,VaapiIgnoreDriverChecks
+    CHROMIUM_FLAGS="$CHROMIUM_FLAGS ${HERMES_DESKTOP_CHROMIUM_GPU_FLAGS---use-gl=angle --use-angle=vulkan --enable-features=$features}"
+fi
+# The sandbox needs unprivileged user namespaces, which the container runtime or node may deny.
+unshare -Urpnf true 2>/dev/null || CHROMIUM_FLAGS="$CHROMIUM_FLAGS --no-sandbox --test-type"

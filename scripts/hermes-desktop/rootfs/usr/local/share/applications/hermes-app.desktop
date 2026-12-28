@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Hermes Desktop
+Comment=Hermes Desktop on the Hermes running on this machine
+Comment[de]=Hermes Desktop am laufenden Hermes dieses Rechners
+Exec=hermes-desktop-app
+Icon=/opt/hermes-desktop/hermes.png
+Terminal=false
+Categories=Utility;

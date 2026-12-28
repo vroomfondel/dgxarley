@@ -1,0 +1,31 @@
+#!/command/with-contenv /bin/sh
+set -eu
+PATH=/command:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+install -d -m 1777 /tmp/.X11-unix /tmp/.ICE-unix
+install -d -m 0755 /run/sshd
+rm -rf /tmp/hermes-desktop
+install -d -m 0700 -o hermes -g hermes /tmp/hermes-desktop
+
+s6-setuidgid hermes /usr/local/lib/hermes-desktop/migrate.sh /opt/data || echo "[desktop] data migration failed" >&2
+
+# GPU settings of the pod for later launches without them (read by gpu.sh); a variable that is set wins.
+for v in HERMES_DESKTOP_GPU HERMES_DESKTOP_NVIDIA_VIDEO HERMES_DESKTOP_CHROMIUM_GPU_FLAGS; do
+    eval "[ -n \"\${$v+x}\" ]" || continue
+    value=$(eval "printf '%s' \"\$$v\"" | sed "s/'/'\\\\''/g")
+    printf '[ -n "${%s+x}" ] || export %s='\''%s'\''\n' "$v" "$v" "$value"
+done > /tmp/hermes-desktop/gpu.env
+chmod 0644 /tmp/hermes-desktop/gpu.env
+
+# s6-setuidgid rebuilds supplementary groups from /etc/group: pod or runtime groups do not survive it.
+for n in /dev/dri/renderD*; do
+    [ -c "$n" ] || continue
+    gid=$(stat -c %g "$n")
+    [ "$gid" != 0 ] && [ "$gid" != 65534 ] || continue
+    group=$(getent group "$gid" | cut -d: -f1)
+    if [ -z "$group" ]; then
+        group=hostrender$gid
+        groupadd -g "$gid" "$group" || continue
+    fi
+    usermod -aG "$group" hermes || echo "[desktop] cannot add hermes to group $gid for $n" >&2
+done

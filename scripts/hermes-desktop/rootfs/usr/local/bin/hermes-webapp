@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export DISPLAY="${DISPLAY:-:1}"
+exec chromium --app=http://127.0.0.1:9119 --user-data-dir=/opt/data/.config/hermes-webapp --start-maximized "$@"

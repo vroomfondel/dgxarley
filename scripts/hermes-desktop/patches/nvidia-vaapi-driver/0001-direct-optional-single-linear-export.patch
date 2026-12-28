@@ -1,0 +1,355 @@
+direct: optional single pitch-linear export (NVD_LINEAR=1) for Chromium on ANGLE/Vulkan
+
+Base: c5733e1bfee3196a030acf4db25029d790852b84 (master, after v0.0.19). Opt-in; behaviour without the variable is unchanged.
+Use together with the upstream variable NVD_WAIT_ON_END_PICTURE=1 (Chromium does not call vaSyncSurface).
+
+Why
+- Chromium (Vulkan) builds one VkImage for both NV12 planes and imports only object 0, so the default
+  one-object-per-plane export aborts its GPU process.
+- The block-linear single-object layout cannot be fully mapped: NVIDIA Vulkan reports a memory requirement of
+  luma size + chroma size for the image extent, while plane offsets must be 64 KiB aligned. The chroma tail
+  falls outside the import whenever the luma size is not a multiple of 64 KiB.
+- With DRM_FORMAT_MOD_LINEAR the reported requirement covers 64 KiB aligned planes.
+
+What
+- 8 bit only: 10/12-bit surfaces are not exported, so Chromium decodes them in software (its hardware path
+  applied the wrong matrix to 10-bit BT.601 AV1)
+- one buffer, pitch aligned to 256, each plane padded to 64 KiB, modifier DRM_FORMAT_MOD_LINEAR
+- mapped into CUDA with cuExternalMemoryGetMappedBuffer; the existing array copies are redirected to it
+
+Known limit: if the importer's image is smaller than the surface by more than the 64 KiB padding allows
+(3840x2160 image on a 3840x2176 surface), the last chroma rows are not mapped. Chromium 156 creates
+surfaces at the coded size of the stream, so this did not occur in testing.
+
+diff --git a/src/direct/direct-export-buf.c b/src/direct/direct-export-buf.c
+index 6b7c6bf..8b9f88a 100644
+--- a/src/direct/direct-export-buf.c
++++ b/src/direct/direct-export-buf.c
+@@ -283,6 +283,7 @@ static bool clearBackingImagePlane(NVDriver *drv, BackingImage *img, uint32_t pl
+             .WidthInBytes = widthInBytes,
+             .Height = rowsToCopy
+         };
++        nvLinearDst(&cpy, img, plane);
+         if (CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&cpy))) {
+             failed = true;
+             break;
+@@ -847,6 +848,70 @@ fail:
+     return NULL;
+ }
+ 
++// Single pitch-linear object, each plane starting and ending on a 64 KiB
++// boundary (NVIDIA Vulkan reads other plane offsets as unmapped). For importers that create one image
++// from the first object only: NVIDIA Vulkan under-reports the memory needed for the block-linear equivalent.
++static BackingImage *direct_allocateBackingImage_linear(NVDriver *drv, NVSurface *surface) {
++    BackingImage *backingImage = calloc(1, sizeof(BackingImage));
++    if (backingImage == NULL) {
++        return NULL;
++    }
++    initBackingImageSync(backingImage);
++    for (int i = 0; i < 4; i++) {
++        backingImage->fds[i] = -1;
++    }
++    backingImage->isSingleBuffer = true;
++    backingImage->linear = true;
++    backingImage->format = nvFormatForSurface(surface);
++    const NVFormatInfo *fmtInfo = &formatsInfo[backingImage->format];
++
++    const uint32_t pitch = ROUND_UP(surface->width * fmtInfo->bppc, 256U);
++    uint32_t offset = 0;
++    for (uint32_t i = 0; i < fmtInfo->numPlanes; i++) {
++        backingImage->offsets[i] = (int) offset;
++        backingImage->strides[i] = (int) pitch;
++        backingImage->mods[i] = DRM_FORMAT_MOD_LINEAR;
++        backingImage->size[i] = pitch * (surface->height >> fmtInfo->plane[i].ss.y);
++        offset = ROUND_UP(offset + backingImage->size[i], 65536U);
++    }
++    backingImage->totalSize = offset;
++
++    int memFd = -1;
++    int drmFd = -1;
++    if (!alloc_linear_buffer(&drv->driverContext, backingImage->totalSize, pitch, &memFd, &drmFd)) {
++        goto fail;
++    }
++    backingImage->fds[0] = drmFd;
++    cacheBackingImageFdStat(backingImage, 0);
++
++    const CUDA_EXTERNAL_MEMORY_HANDLE_DESC extMemDesc = {
++        .type      = CU_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD,
++        .handle.fd = memFd,
++        .flags     = 0,
++        .size      = backingImage->totalSize
++    };
++    //libcuda takes ownership of memFd, also when the import fails
++    if (CHECK_CUDA_RESULT(drv->cu->cuImportExternalMemory(&backingImage->extMem, &extMemDesc))) {
++        goto fail;
++    }
++    const CUDA_EXTERNAL_MEMORY_BUFFER_DESC bufferDesc = { .offset = 0, .size = backingImage->totalSize, .flags = 0 };
++    if (CHECK_CUDA_RESULT(drv->cu->cuExternalMemoryGetMappedBuffer(&backingImage->externalDevicePtr, backingImage->extMem, &bufferDesc))) {
++        goto fail;
++    }
++
++    backingImage->width = surface->width;
++    backingImage->height = surface->height;
++    backingImage->fourcc = fmtInfo->fourcc;
++    if (!clearBackingImage(drv, backingImage)) {
++        goto fail;
++    }
++    return backingImage;
++
++fail:
++    destroyBackingImage(drv, backingImage);
++    return NULL;
++}
++
+ static BackingImage *direct_allocateBackingImage(NVDriver *drv, NVSurface *surface) {
+     // Multi-plane YUV surfaces must be exported as a single buffer holding every
+     // plane at an offset, so all planes share one DRM modifier. Chromium's
+@@ -862,6 +927,14 @@ static BackingImage *direct_allocateBackingImage(NVDriver *drv, NVSurface *surfa
+         // per-plane importers (mpv/GStreamer/ffmpeg), which import each layer as a
+         // standalone dma-buf and can't handle a tiled plane starting at a byte offset. The
+         // single-buffer layout is kept behind NVD_SINGLE_BUFFER for comparison/fallback.
++        if (getenv("NVD_LINEAR") != NULL) {
++            // 8 bit only: the failed export makes Chromium fall back to software, which gets 10-bit colours right.
++            if (formatsInfo[nvFormatForSurface(surface)].bppc != 1) {
++                LOG("NVD_LINEAR: no export for high bit depth surfaces");
++                return NULL;
++            }
++            return direct_allocateBackingImage_linear(drv, surface);
++        }
+         if (nvdSingleBufferForced()) {
+             return direct_allocateBackingImage_single(drv, surface);
+         }
+@@ -943,7 +1016,7 @@ static void destroyBackingImage(NVDriver *drv, BackingImage *img) {
+         img->externalMapping = NULL;
+         img->externalMappingSize = 0;
+     }
+-    if (img->externalDevicePtr != 0) {
++    if (img->externalDevicePtr != 0 && !img->borrowedCudaResources) {
+         CHECK_CUDA_RESULT(drv->cu->cuMemFree(img->externalDevicePtr));
+         img->externalDevicePtr = 0;
+         img->externalDeviceSize = 0;
+@@ -1119,6 +1192,7 @@ static bool copyFrameToSurface(NVDriver *drv, CUdeviceptr ptr, NVSurface *surfac
+             .Height = height,
+             .WidthInBytes = widthInBytes
+         };
++        nvLinearDst(&cpy, surface->backingImage, i);
+         if (i == fmtInfo->numPlanes - 1) {
+             CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&cpy));
+         } else {
+diff --git a/src/direct/nv-driver.c b/src/direct/nv-driver.c
+index ee91a79..ee61ca7 100644
+--- a/src/direct/nv-driver.c
++++ b/src/direct/nv-driver.c
+@@ -546,7 +546,7 @@ bool free_nvdriver(NVDriverContext *context) {
+     return true;
+ }
+ 
+-bool alloc_memory(const NVDriverContext *context, const uint32_t size, int *fd) {
++static bool alloc_memory_layout(const NVDriverContext *context, const uint32_t size, int *fd, const bool pitchLinear) {
+     //allocate the buffer
+     NvHandle bufferObject = {0};
+ 
+@@ -589,7 +589,12 @@ bool alloc_memory(const NVDriverContext *context, const uint32_t size, int *fd)
+                                 DRF_DEF(OS32, _ATTR, _PHYSICALITY, _CONTIGUOUS);
+     }
+ 
+-    const uint32_t memParamsSize = context->driverMajorVersion >= 545 ?
++        if (pitchLinear) {
++        memParams.params.attr &= ~DRF_SHIFTMASK(NVOS32_ATTR_FORMAT);
++        memParams.params.attr |= DRF_DEF(OS32, _ATTR, _FORMAT, _PITCH);
++    }
++
++const uint32_t memParamsSize = context->driverMajorVersion >= 545 ?
+         sizeof(memParams) : sizeof(memParams.params);
+     bool ret = nv_alloc_object(context->nvctlFd, context->driverMajorVersion,
+                                context->clientObject, context->deviceObject,
+@@ -729,6 +734,10 @@ uint32_t calculate_unified_image_layout(const NVDriverContext *context, NVDriver
+      return offset;
+ }
+ 
++bool alloc_memory(const NVDriverContext *context, const uint32_t size, int *fd) {
++    return alloc_memory_layout(context, size, fd, false);
++}
++
+ // Imports an already-allocated block-linear buffer (memFd) into NVKMS and exports
+ // it as a PRIME dma-buf. On success the exported dma-buf os returned in *drmFd; the
+ // caller retains ownership of memFd. On failure every fd allocated here is released
+@@ -805,6 +814,44 @@ err:
+      return false;
+ }
+ 
++// One pitch-linear buffer: CUDA imports *nvFd, *drmFd is the dma-buf handed to the client.
++bool alloc_linear_buffer(NVDriverContext *context, const uint32_t totalSize, const uint32_t pitch, int *nvFd, int *drmFd) {
++    int memFd = -1;
++    if (!alloc_memory_layout(context, totalSize, &memFd, true)) {
++        LOG("alloc_memory failed");
++        return false;
++    }
++
++    struct NvKmsKapiPrivImportMemoryParams nvkmsParams = {
++        .memFd = memFd,
++        .surfaceParams = { .layout = NvKmsSurfaceMemoryLayoutPitch }
++    };
++    nvkmsParams.surfaceParams.blockLinear.genericMemory = context->useSystemMemory ? 1 : 0;
++    struct drm_nvidia_gem_import_nvkms_memory_params params = {
++        .mem_size = totalSize,
++        .nvkms_params_ptr = (uint64_t)(uintptr_t)&nvkmsParams,
++        .nvkms_params_size = context->driverMajorVersion == 470 ? 0x20 : sizeof(nvkmsParams)
++    };
++    if (ioctl(context->drmFd, DRM_IOCTL_NVIDIA_GEM_IMPORT_NVKMS_MEMORY, &params) != 0) {
++        LOG("linear GEM import failed: %d (pitch %u)", errno, pitch);
++        close(memFd);
++        return false;
++    }
++    struct drm_prime_handle prime_handle = { .handle = params.handle, .fd = -1 };
++    const int ret = ioctl(context->drmFd, DRM_IOCTL_PRIME_HANDLE_TO_FD, &prime_handle);
++    struct drm_gem_close gem_close = { .handle = params.handle };
++    ioctl(context->drmFd, DRM_IOCTL_GEM_CLOSE, &gem_close);
++    if (ret != 0) {
++        LOG("linear PRIME export failed: %d", errno);
++        close(memFd);
++        return false;
++    }
++
++    *nvFd = memFd;
++    *drmFd = prime_handle.fd;
++    return true;
++}
++
+ bool alloc_buffer(NVDriverContext *context, const uint32_t totalSize, const NVDriverImage images[], int *nvFd, int *drmFd) {
+      int memFd = -1;
+      bool ret = alloc_memory(context, totalSize, &memFd);
+diff --git a/src/direct/nv-driver.h b/src/direct/nv-driver.h
+index 11cad6e..f19cd4c 100644
+--- a/src/direct/nv-driver.h
++++ b/src/direct/nv-driver.h
+@@ -50,6 +50,7 @@ bool init_nvdriver(NVDriverContext *context, int drmFd);
+ bool free_nvdriver(NVDriverContext *context);
+ bool get_device_uuid(const NVDriverContext *context, uint8_t uuid[16]);
+ bool alloc_memory(const NVDriverContext *context, uint32_t size, int *fd);
++bool alloc_linear_buffer(NVDriverContext *context, uint32_t totalSize, uint32_t pitch, int *nvFd, int *drmFd);
+ bool alloc_image(NVDriverContext *context, uint32_t width, uint32_t height, uint8_t channels, uint8_t bytesPerChannel, uint32_t fourcc, NVDriverImage *image);
+ uint32_t calculate_unified_image_layout(const NVDriverContext *context, NVDriverImage images[], uint32_t width, uint32_t height,
+                                         uint32_t bppc, uint32_t numPlanes, const NVFormatPlane planes[]);
+diff --git a/src/vabackend.c b/src/vabackend.c
+index 89f5e4b..62b6171 100644
+--- a/src/vabackend.c
++++ b/src/vabackend.c
+@@ -1678,6 +1678,10 @@ static BackingImage *createImportedBackingImage(NVDriver *drv, const ImportedSur
+             img->mods[i] = existing->mods[i];
+         }
+         img->totalSize = existing->totalSize != 0 ? existing->totalSize : existing->size[0];
++        img->linear = existing->linear;
++        if (existing->linear) {
++            img->externalDevicePtr = existing->externalDevicePtr;
++        }
+         img->borrowedCudaResources = true;
+         img->borrowedBackingImage = existing;
+         LOG_DEBUG("Imported surface reused backing image color metadata: imported=%p backing=%p color_standard=%s(%d) full_range=%d",
+@@ -2869,7 +2873,7 @@ static void writeRgbPixel(uint8_t *dst, uint32_t fourcc, uint8_t r, uint8_t g, u
+ }
+ 
+ static bool convertNV12ToARGBCuda(NVDriver *drv, BackingImage *srcImg, BackingImage *dstImg, uint32_t width, uint32_t height, bool is16Bit, const ColorMatrix *matrix, VideoProcSampleInfo sampleInfo) {
+-    if (srcImg->arrays[0] == NULL || srcImg->arrays[1] == NULL) {
++    if (!srcImg->linear && (srcImg->arrays[0] == NULL || srcImg->arrays[1] == NULL)) {
+         return false;
+     }
+ 
+@@ -2904,6 +2908,7 @@ static bool convertNV12ToARGBCuda(NVDriver *drv, BackingImage *srcImg, BackingIm
+         .WidthInBytes = width * bpp,
+         .Height = height
+     };
++    nvLinearSrc(&yCpy, srcImg, 0);
+     CUDA_MEMCPY2D uvCpy = {
+         .srcMemoryType = CU_MEMORYTYPE_ARRAY,
+         .srcArray = srcImg->arrays[1],
+@@ -2913,6 +2918,7 @@ static bool convertNV12ToARGBCuda(NVDriver *drv, BackingImage *srcImg, BackingIm
+         .WidthInBytes = width * bpp,
+         .Height = uvHeight
+     };
++    nvLinearSrc(&uvCpy, srcImg, 1);
+     // Queue the two input copies async on stream 0; the kernel below runs on
+     // the same stream so it observes them in order. This drops two host-side
+     // blocking waits per converted frame.
+@@ -2993,6 +2999,7 @@ static bool convertNV12ToARGBCuda(NVDriver *drv, BackingImage *srcImg, BackingIm
+             .WidthInBytes = width * 4,
+             .Height = height
+         };
++        nvLinearDst(&argbCpy, dstImg, 0);
+         if (CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&argbCpy))) {
+             goto fail;
+         }
+@@ -3070,6 +3077,7 @@ static bool convertNV12ToARGB(NVDriver *drv, BackingImage *srcImg, BackingImage
+             .WidthInBytes = width * bpp,
+             .Height = height
+         };
++        nvLinearSrc(&yCpy, srcImg, 0);
+         CUDA_MEMCPY2D uvCpy = {
+             .srcMemoryType = CU_MEMORYTYPE_ARRAY,
+             .srcArray = srcImg->arrays[1],
+@@ -3079,6 +3087,7 @@ static bool convertNV12ToARGB(NVDriver *drv, BackingImage *srcImg, BackingImage
+             .WidthInBytes = width * bpp,
+             .Height = (height + 1) / 2
+         };
++        nvLinearSrc(&uvCpy, srcImg, 1);
+ 
+         if (CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&yCpy)) ||
+             CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&uvCpy))) {
+@@ -3135,6 +3144,7 @@ static bool convertNV12ToARGB(NVDriver *drv, BackingImage *srcImg, BackingImage
+         .WidthInBytes = width * 4,
+         .Height = height
+     };
++    nvLinearDst(&argbCpy, dstImg, 0);
+     bool failed = CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&argbCpy));
+ 
+     pthread_mutex_unlock(&drv->exportMutex);
+@@ -3236,6 +3246,8 @@ static bool copySurfaceBackingImage(NVDriver *drv, NVSurface *src, NVSurface *ds
+             .WidthInBytes = ((uint32_t) srcRegion.width >> p->ss.x) * fmtInfo->bppc * p->channelCount,
+             .Height = (uint32_t) srcRegion.height >> p->ss.y
+         };
++        nvLinearSrc(&cpy, srcImg, i);
++        nvLinearDst(&cpy, dstImg, i);
+ 
+         if (i == fmtInfo->numPlanes - 1) {
+             CHECK_CUDA_RESULT(drv->cu->cuMemcpy2D(&cpy));
+@@ -3979,6 +3991,7 @@ static VAStatus nvGetImage(
+         .WidthInBytes = imagePlanePitch(fmtInfo, i, width),
+         .Height = imagePlaneHeight(fmtInfo, i, height)
+         };
++        nvLinearSrc(&memcpy2d, surfaceObj->backingImage, i);
+ 
+         CUresult result = cu->cuMemcpy2D(&memcpy2d);
+         if (result != CUDA_SUCCESS) {
+diff --git a/src/vabackend.h b/src/vabackend.h
+index 161644c..95c3310 100644
+--- a/src/vabackend.h
++++ b/src/vabackend.h
+@@ -157,8 +157,28 @@ typedef struct _BackingImage {
+     CUdeviceptr externalDevicePtr;
+     uint32_t    externalDeviceSize;
+     uint64_t    detachedSerial;
++    //one pitch-linear buffer for all planes, mapped at externalDevicePtr; arrays[] stay NULL
++    bool        linear;
+ } BackingImage;
+ 
++static inline void nvLinearDst(CUDA_MEMCPY2D *cpy, const BackingImage *img, uint32_t plane) {
++    if (img->linear) {
++        cpy->dstMemoryType = CU_MEMORYTYPE_DEVICE;
++        cpy->dstDevice = img->externalDevicePtr + (CUdeviceptr) img->offsets[plane];
++        cpy->dstPitch = (size_t) img->strides[plane];
++        cpy->dstArray = NULL;
++    }
++}
++
++static inline void nvLinearSrc(CUDA_MEMCPY2D *cpy, const BackingImage *img, uint32_t plane) {
++    if (img->linear) {
++        cpy->srcMemoryType = CU_MEMORYTYPE_DEVICE;
++        cpy->srcDevice = img->externalDevicePtr + (CUdeviceptr) img->offsets[plane];
++        cpy->srcPitch = (size_t) img->strides[plane];
++        cpy->srcArray = NULL;
++    }
++}
++
+ struct _NVDriver;
+ 
+ typedef struct {

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Chromium for Hermes
+Name[de]=Chromium für Hermes
+Comment=Chromium driven by the agent (CDP on 127.0.0.1:9222)
+Comment[de]=Chromium, den der Agent steuert (CDP auf 127.0.0.1:9222)
+Exec=hermes-chromium
+Icon=chromium
+Terminal=false
+Categories=Network;

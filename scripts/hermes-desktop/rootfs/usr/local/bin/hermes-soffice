@@ -1,0 +1,5 @@
+#!/bin/sh
+# Visible LibreOffice with a UNO socket on loopback.
+set -eu
+export DISPLAY="${DISPLAY:-:1}"
+exec soffice --accept="socket,host=127.0.0.1,port=2002;urp;" --norestore "$@"

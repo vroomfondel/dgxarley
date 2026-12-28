@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=VNC clipboard
+Name[de]=VNC Zwischenablage
+Exec=vncconfig -nowin
+Terminal=false

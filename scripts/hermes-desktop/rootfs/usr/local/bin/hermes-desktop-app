@@ -1,0 +1,11 @@
+#!/bin/sh
+# Hermes Desktop attaches to this container's gateway through `hermes gateway ensure`.
+set -eu
+export DISPLAY="${DISPLAY:-:1}" HOME=/opt/data HERMES_HOME=/opt/data
+export HERMES_DESKTOP_HERMES=/opt/hermes/bin/hermes
+export HERMES_DESKTOP_USER_DATA_DIR=/opt/data/desktop/hermes-app
+export HERMES_DESKTOP_SKIP_PROTOCOL_REGISTRATION=1
+. /usr/local/lib/hermes-desktop/gpu.sh
+[ -n "$rendernode" ] || export HERMES_DESKTOP_DISABLE_GPU=1
+unshare -Urpnf true 2>/dev/null || set -- --no-sandbox "$@"
+exec /opt/hermes-desktop/AppRun --password-store=basic "$@"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Own profile: with the shared one a headless call is swallowed by a running LibreOffice window.
+set -eu
+exec soffice -env:UserInstallation="file:///tmp/soffice-headless-$(id -u)" --headless "$@"

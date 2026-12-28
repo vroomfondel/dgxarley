@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hermes launchers
+Name[de]=Hermes Starter
+Exec=/usr/local/lib/hermes-desktop/launchers.sh
+Terminal=false

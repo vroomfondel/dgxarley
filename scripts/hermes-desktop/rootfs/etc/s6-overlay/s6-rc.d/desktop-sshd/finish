@@ -1,0 +1,4 @@
+#!/command/with-contenv /bin/sh
+# Exit 125 keeps s6 from restarting an sshd that has no authorized key.
+[ -n "${HERMES_DESKTOP_SSH_AUTHORIZED_KEY:-}" ] || exit 125
+/bin/sleep 3
