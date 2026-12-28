@@ -15,6 +15,10 @@ set -euo pipefail
 # Tag = hermes.image_tag from roles/k8s_infra/defaults/main/hermes.yml (override: HERMES_TAG=v0.x.y), used as both the
 # nousresearch/hermes-agent base tag and the derived tag. arm64 via REMOTE_ARM64_CONNECTION from include.local.sh, else
 # the podman VM.
+#
+# Other images: HERMES_IMAGE_REPO (full repo), HERMES_TAG, HERMES_DOCKERFILE, HERMES_BUILD_CONTEXT (default: the
+# Dockerfile's directory), HERMES_BUILD_ARGS (space-separated KEY=VALUE, values without spaces). Relative paths count
+# from the caller's directory.
 
 #=============================================================================
 # CONFIGURATION
@@ -29,8 +33,17 @@ readonly DOCKER_IMAGE="${HERMES_IMAGE_REPO:-docker.io/xomoxcc/hermes-agent-tools
 readonly DOCKER_IMAGE_LATEST="${DOCKER_IMAGE%:*}:latest"
 
 readonly PLATFORMS=("linux/amd64" "linux/arm64")
-readonly DOCKERFILE=../scripts/hermes/Dockerfile
-readonly DOCKER_BUILD_CONTEXT=$(dirname "$(realpath --relative-to="${SCRIPT_DIR}" "${SCRIPT_DIR}/${DOCKERFILE}")")
+DOCKERFILE=../scripts/hermes/Dockerfile
+if [[ -n "${HERMES_DOCKERFILE:-}" ]]; then
+  DOCKERFILE="$(realpath -e "${HERMES_DOCKERFILE}")" || exit 1
+fi
+readonly DOCKERFILE
+if [[ -n "${HERMES_BUILD_CONTEXT:-}" ]]; then
+  DOCKER_BUILD_CONTEXT="$(realpath -e "${HERMES_BUILD_CONTEXT}")" || exit 1
+else
+  DOCKER_BUILD_CONTEXT="$(cd "${SCRIPT_DIR}" && dirname "${DOCKERFILE}")"
+fi
+readonly DOCKER_BUILD_CONTEXT
 REMOTE_ARM64_CONNECTION="${REMOTE_ARM64_CONNECTION:-}"  # e.g. "user@rock5b"; made readonly after sourcing include.sh
 # Podman's Go SSH client cannot use the SSH agent or encrypted keys.
 # Use a dedicated unencrypted key (generate with: ssh-keygen -t ed25519 -f ~/.ssh/id_podman -N "")
@@ -39,11 +52,16 @@ readonly BUILDER_NAME=mbuilder
 readonly ENABLE_PARALLEL_BUILDS=1
 readonly BUILDTIME="$(date +'%Y-%m-%d %H:%M:%S %Z')"
 
-readonly BUILD_BASE_ARGS=(
+BUILD_BASE_ARGS=(
   "-f" "${DOCKERFILE}"
   "--build-arg" "buildtime=${BUILDTIME}"
   "--build-arg" "BASE_TAG=${HERMES_TAG}"
   )
+read -ra EXTRA_BUILD_ARGS <<< "${HERMES_BUILD_ARGS:-}"
+for arg in "${EXTRA_BUILD_ARGS[@]}"; do
+  BUILD_BASE_ARGS+=("--build-arg" "${arg}")
+done
+readonly BUILD_BASE_ARGS
 
 # podman machine ssh df -h
 # podman --connection podman-machine-default system prune -a
