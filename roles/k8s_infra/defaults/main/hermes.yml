@@ -1,6 +1,6 @@
 ---
 # === Nous Hermes Agent (per-user deployments) ===
-# One Deployment per active user, pinned to k3smaster:
+# One Deployment per active user, pinned to k3smaster (per user: node_selector):
 #   hermes-agent-<user>  → hermes.image (xomoxcc/hermes-agent-tools = nousresearch/hermes-agent + tools; `hermes dashboard`)
 # hermes-webui (nesquena) removed 2026-12-08, see git history.
 # Standalone vars, not inside the hermes: dict (hash_behaviour=replace). false removes the policy.
@@ -71,7 +71,7 @@ hermes_mail_settings:
   enabled_default: "{{ (hermes.email | default({})).enabled_default | default(true) }}"
 
 # Named SMTP relays for hermes_users[*].himalaya.accounts[*].sendmail.host: port 25, no TLS, no
-# login. The relay must accept the pod by source address; hermes pods run on k3smaster, so its Postfix does.
+# login. The relay must accept the pod by source address; the pod's node must be one the relay trusts.
 # Each name becomes container env <NAME>_IP (k3smaster -> $K3SMASTER_IP), referenced by the msmtp command line.
 # Names match [a-z][a-z0-9_]*; `node` (the pod's own node, $NODE_IP) is built in and reserved.
 hermes_himalaya_relay_hosts:
@@ -412,6 +412,10 @@ hermes:
 #           skills_enabled?,    (default false; install skills, see "Hermes skills" above)
 #           skills_role?,       (key of hermes_skill_roles or of a roles_file)
 #           skills_sources?: [], (names of hermes_skill_sources that apply to this user; default all)
+#           node_selector?: {},  (replaces the default nodeSelector node-role: k3smaster; the node needs hermes.data_base and
+#                                 hermes.files_base mounted from the same share, else DirectoryOrCreate starts empty;
+#                                 delete the Deployment when changing it on an existing user)
+#           tolerations?: [],   (Toleration objects of the hermes-agent pod)
 #           pod_extra?: {       (additions to the hermes-agent pod; k8s objects, passed through unchanged)
 #               env?: [],       (EnvVar, valueFrom allowed; hermes + hermes-gateway containers)
 #               volumes?: [],   (Volume)

@@ -1,5 +1,5 @@
 {# Per-user Hermes Agent Deployment (`hermes dashboard`, or the gateway-hosted Webapp with `ui: webapp`).
-   Pinned to k3smaster; the NFS subdir hostPath holds /opt/data (sessions/skills/configs).
+   Pinned to k3smaster unless the user sets node_selector; the NFS subdir hostPath holds /opt/data (sessions/skills/configs).
    hermes-webui (nesquena) removed 2026-12-08, see git history.
 #}
 {#- [retired 2026-12-25] Seafile /workspace gate + seadrive FUSE sidecar; see git history. -#}
@@ -117,8 +117,15 @@ spec:
       # can't leave a stale `true` behind.
       shareProcessNamespace: false
 {% endif %}
+{% if item.node_selector | default({}) %}
+      nodeSelector: {{ item.node_selector | to_json }}
+{% else %}
       nodeSelector:
         node-role: k3smaster
+{% endif %}
+{% if item.tolerations | default([]) %}
+      tolerations: {{ item.tolerations | to_json }}
+{% endif %}
       securityContext:
         runAsUser: {{ item.uid }}
         runAsGroup: {{ item.gid }}

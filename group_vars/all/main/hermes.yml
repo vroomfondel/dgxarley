@@ -32,6 +32,10 @@ hermes_users:
     # config_extra:                    # any config.yaml keys, deep-merged last (over hermes_config_extra)
     #   display:
     #     compact: true
+    # node_selector:                   # replaces node-role: k3smaster; the node needs the hermes hostPath bases mounted
+    #   kubernetes.io/hostname: "example-node"
+    # tolerations:
+    #   - {key: example.com/dedicated, operator: Exists, effect: NoSchedule}
     # pod_extra:                       # extra env/volumes/mounts for the hermes + hermes-gateway containers
     #   env:
     #     - name: EXAMPLE_TOKEN
