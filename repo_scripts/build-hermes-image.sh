@@ -1,24 +1,35 @@
 #!/bin/bash
 set -euo pipefail
 
-# Build & push xomoxcc/hermes-agent-tools:<tag> (scripts/hermes/Dockerfile), multiarch.
+# Build & push the Hermes images, multiarch:
+#   tools    xomoxcc/hermes-agent-tools:<tag>  scripts/hermes/Dockerfile
+#   desktop  xomoxcc/hermes-desktop:<tag>      scripts/hermes-desktop/Dockerfile, FROM the tools image of that tag
 #
-# build-container-multiarch.sh (kikube) re-pointed at the hermes tools image: only the configuration block differs,
-# everything from BUILD_SCRIPT_VERSION downward is verbatim.
+# build-container-multiarch.sh re-pointed at these images; the build and transfer functions follow it.
 #
 # Usage:
-#   repo_scripts/build-hermes-image.sh            # build + push (amd64 + arm64)
-#   repo_scripts/build-hermes-image.sh login      # docker/registry login only
-#   repo_scripts/build-hermes-image.sh check      # validate remote arm64 connection
-#   repo_scripts/build-hermes-image.sh onlylocal  # native-arch local build, no push
+#   repo_scripts/build-hermes-image.sh [flags]            # build + push (amd64 + arm64)
+#   repo_scripts/build-hermes-image.sh [flags] login      # docker/registry login only
+#   repo_scripts/build-hermes-image.sh [flags] check      # validate remote arm64 connection
+#   repo_scripts/build-hermes-image.sh [flags] onlylocal  # native-arch local build, no push
 #
-# Tag = hermes.image_tag from roles/k8s_infra/defaults/main/hermes.yml (override: HERMES_TAG=v0.x.y), used as both the
-# nousresearch/hermes-agent base tag and the derived tag. arm64 via REMOTE_ARM64_CONNECTION from include.local.sh, else
-# the podman VM.
+# Flags (variable in parentheses; a flag wins):
+#   --target tools|desktop|both  (HERMES_TARGET, default both: tools first, then desktop)
+#   --tag-suffix SUFFIX          (HERMES_TAG_SUFFIX) push as <tag>SUFFIX, e.g. -test; the release tag stays untouched.
+#                                With target both, desktop builds on the suffixed tools image, else on <tag>.
+#   --latest | --no-latest       (HERMES_LATEST=1|0) also move :latest; default on without a suffix, off with one
+#   --dry-run                    (HERMES_DRY_RUN=1) print what would be built and pushed, then exit
+#
+# Tag = hermes.image_tag from roles/k8s_infra/defaults/main/hermes.yml (override: HERMES_TAG=v0.x.y), used as the
+# nousresearch/hermes-agent base tag and as the derived tag. arm64 via REMOTE_ARM64_CONNECTION from include.local.sh,
+# else the podman VM; HERMES_REMOTE_ARM64_CONNECTION (podman connection name or user@host) wins over the sourced value.
+#
+# Desktop image: the Hermes Desktop release and version are read from the Linux download link of the GitHub release
+# <tag>. Overrides: HERMES_DESKTOP_RELEASE, HERMES_DESKTOP_VERSION; GITHUB_TOKEN/GH_TOKEN for the API.
 #
 # Other images: HERMES_IMAGE_REPO (full repo), HERMES_TAG, HERMES_DOCKERFILE, HERMES_BUILD_CONTEXT (default: the
 # Dockerfile's directory), HERMES_BUILD_ARGS (space-separated KEY=VALUE, values without spaces). Relative paths count
-# from the caller's directory.
+# from the caller's directory. Any of the first, third or fourth selects that one image instead of the targets above.
 
 #=============================================================================
 # CONFIGURATION
@@ -29,21 +40,28 @@ readonly PODMAN_VM_INIT_DISK_SIZE=100
 HERMES_TAG="${HERMES_TAG:-$(sed -n 's/^  image_tag: "\([^"]*\)".*/\1/p' "${SCRIPT_DIR}/../roles/k8s_infra/defaults/main/hermes.yml" | head -1)}"
 [[ -n "${HERMES_TAG}" ]] || { echo "ERROR: cannot read hermes.image_tag, set HERMES_TAG" >&2; exit 1; }
 readonly HERMES_TAG
-readonly DOCKER_IMAGE="${HERMES_IMAGE_REPO:-docker.io/xomoxcc/hermes-agent-tools}:${HERMES_TAG}"
-readonly DOCKER_IMAGE_LATEST="${DOCKER_IMAGE%:*}:latest"
+readonly TOOLS_REPO=docker.io/xomoxcc/hermes-agent-tools
+readonly DESKTOP_REPO=docker.io/xomoxcc/hermes-desktop
 
 readonly PLATFORMS=("linux/amd64" "linux/arm64")
-DOCKERFILE=../scripts/hermes/Dockerfile
+CUSTOM_IMAGE=0
+CUSTOM_DOCKERFILE=
+CUSTOM_CONTEXT=
+if [[ -n "${HERMES_IMAGE_REPO:-}${HERMES_DOCKERFILE:-}${HERMES_BUILD_CONTEXT:-}" ]]; then
+  CUSTOM_IMAGE=1
+fi
 if [[ -n "${HERMES_DOCKERFILE:-}" ]]; then
-  DOCKERFILE="$(realpath -e "${HERMES_DOCKERFILE}")" || exit 1
+  CUSTOM_DOCKERFILE="$(realpath -e "${HERMES_DOCKERFILE}")" || exit 1
 fi
-readonly DOCKERFILE
 if [[ -n "${HERMES_BUILD_CONTEXT:-}" ]]; then
-  DOCKER_BUILD_CONTEXT="$(realpath -e "${HERMES_BUILD_CONTEXT}")" || exit 1
-else
-  DOCKER_BUILD_CONTEXT="$(cd "${SCRIPT_DIR}" && dirname "${DOCKERFILE}")"
+  CUSTOM_CONTEXT="$(realpath -e "${HERMES_BUILD_CONTEXT}")" || exit 1
 fi
-readonly DOCKER_BUILD_CONTEXT
+readonly CUSTOM_IMAGE CUSTOM_DOCKERFILE CUSTOM_CONTEXT
+# set per image by configure_image
+DOCKER_IMAGE=
+DOCKER_IMAGE_LATEST=
+DOCKER_BUILD_CONTEXT=
+BUILD_BASE_ARGS=()
 REMOTE_ARM64_CONNECTION="${REMOTE_ARM64_CONNECTION:-}"  # e.g. "user@rock5b"; made readonly after sourcing include.sh
 # Podman's Go SSH client cannot use the SSH agent or encrypted keys.
 # Use a dedicated unencrypted key (generate with: ssh-keygen -t ed25519 -f ~/.ssh/id_podman -N "")
@@ -52,16 +70,6 @@ readonly BUILDER_NAME=mbuilder
 readonly ENABLE_PARALLEL_BUILDS=1
 readonly BUILDTIME="$(date +'%Y-%m-%d %H:%M:%S %Z')"
 
-BUILD_BASE_ARGS=(
-  "-f" "${DOCKERFILE}"
-  "--build-arg" "buildtime=${BUILDTIME}"
-  "--build-arg" "BASE_TAG=${HERMES_TAG}"
-  )
-read -ra EXTRA_BUILD_ARGS <<< "${HERMES_BUILD_ARGS:-}"
-for arg in "${EXTRA_BUILD_ARGS[@]}"; do
-  BUILD_BASE_ARGS+=("--build-arg" "${arg}")
-done
-readonly BUILD_BASE_ARGS
 
 # podman machine ssh df -h
 # podman --connection podman-machine-default system prune -a
@@ -141,6 +149,10 @@ setup_environment() {
   export DOCKER_CONFIG
   export REGISTRY_AUTH_FILE="${DOCKER_CONFIG}/config.json"
 
+  if [[ -n "${HERMES_REMOTE_ARM64_CONNECTION+x}" ]]; then
+    REMOTE_ARM64_CONNECTION="${HERMES_REMOTE_ARM64_CONNECTION}"
+  fi
+
   # Lock REMOTE_ARM64_CONNECTION after include.sh (and include.local.sh) had a chance to set it
   readonly REMOTE_ARM64_CONNECTION
 
@@ -212,14 +224,13 @@ ensure_remote_arm64_connection() {
   # Use a dedicated unencrypted key (generate with: ssh-keygen -t ed25519 -f ~/.ssh/id_podman -N "")
   local ssh_identity="${REMOTE_ARM64_SSH_IDENTITY}"
 
-  if [[ ! -f "${ssh_identity}" ]]; then
-    die "SSH identity '${ssh_identity}' not found. Create it with: ssh-keygen -t ed25519 -f ${ssh_identity} -N \"\" && ssh-copy-id -i ${ssh_identity} ${user_host}"
-  fi
-
   # Check if connection already registered
   if podman system connection list --format "{{.Name}}" | grep -qxF "${user_host}"; then
     log "Podman connection '${user_host}' already registered"
   else
+    if [[ ! -f "${ssh_identity}" ]]; then
+      die "SSH identity '${ssh_identity}' not found. Create it with: ssh-keygen -t ed25519 -f ${ssh_identity} -N \"\" && ssh-copy-id -i ${ssh_identity} ${user_host}"
+    fi
     log "Registering podman connection '${user_host}'..."
     local remote_uid
     remote_uid="$(ssh "${user_host}" id -u)" \
@@ -527,11 +538,160 @@ build_local_only() {
 #=============================================================================
 # MAIN
 #=============================================================================
+resolve_desktop_release() {
+  local release="${HERMES_DESKTOP_RELEASE:-}" version="${HERMES_DESKTOP_VERSION:-}"
+  local assets=https://hermes-assets.nousresearch.com/releases/tag
+  local api="https://api.github.com/repos/NousResearch/hermes-agent/releases/tags/${HERMES_TAG}"
+  if [[ -z "${release}" && "${HERMES_TAG}" =~ ^rc\.[0-9]+-v([0-9.]+)$ ]]; then
+    release="${HERMES_TAG}"
+    version="${version:-${BASH_REMATCH[1]}}"
+  fi
+  if [[ -z "${release}" || -z "${version}" ]]; then
+    local token="${GITHUB_TOKEN:-${GH_TOKEN:-}}" response status link
+    local -a auth=()
+    [[ -z "${token}" ]] || auth=(-H @<(printf 'Authorization: Bearer %s\n' "${token}"))
+    response="$(curl -sS --retry 3 -m 60 "${auth[@]}" -w '\n%{http_code}' "${api}")" || die "cannot reach ${api}"
+    status="${response##*$'\n'}"
+    case "${status}" in
+      200) ;;
+      403|429) die "GitHub API rate limit (HTTP ${status}): set GITHUB_TOKEN, or HERMES_DESKTOP_RELEASE and HERMES_DESKTOP_VERSION" ;;
+      404) die "no GitHub release '${HERMES_TAG}' in NousResearch/hermes-agent: cannot resolve the Hermes Desktop release" ;;
+      *) die "GitHub API returned HTTP ${status} for ${api}" ;;
+    esac
+    link="$(grep -oE "${assets}/[A-Za-z0-9._-]+/HermesBundled-[0-9.]+-linux-x86_64\.AppImage" <<< "${response}" | sed -n 1p || true)"
+    [[ -n "${link}" ]] || die "release '${HERMES_TAG}' links no Linux x86_64 Hermes Desktop AppImage: cannot resolve the release"
+    link="${link#"${assets}/"}"
+    release="${release:-${link%%/*}}"
+    link="${link##*/HermesBundled-}"
+    version="${version:-${link%-linux-x86_64.AppImage}}"
+  fi
+  DESKTOP_RELEASE="${release}"
+  DESKTOP_VERSION="${version}"
+  log "Hermes Desktop ${DESKTOP_VERSION} (release ${DESKTOP_RELEASE})"
+}
+
+# configure_image tools|desktop|custom
+configure_image() {
+  local image="$1" repo dockerfile context="" tag="${HERMES_TAG}${TAG_SUFFIX}"
+  local -a args=()
+
+  case "${image}" in
+    tools)
+      repo="${TOOLS_REPO}"
+      dockerfile=../scripts/hermes/Dockerfile
+      ;;
+    desktop)
+      repo="${DESKTOP_REPO}"
+      dockerfile=../scripts/hermes-desktop/Dockerfile
+      args+=(
+        "--build-arg" "HERMES_DESKTOP_VERSION=${DESKTOP_VERSION}"
+        "--build-arg" "HERMES_DESKTOP_RELEASE=${DESKTOP_RELEASE}"
+      )
+      if [[ "${TARGET}" == both ]]; then
+        args+=("--build-arg" "TOOLS_TAG=${tag}")
+      fi
+      # The tools image must come from the registry, except when this run has just built it locally.
+      if [[ "${MODE}" != onlylocal ]]; then
+        if (( DOCKER_IS_PODMAN == 1 )); then args+=("--pull=always"); else args+=("--pull"); fi
+      elif [[ "${TARGET}" == desktop ]]; then
+        if (( DOCKER_IS_PODMAN == 1 )); then args+=("--pull=newer"); else args+=("--pull"); fi
+      fi
+      ;;
+    custom)
+      repo="${HERMES_IMAGE_REPO:-${TOOLS_REPO}}"
+      dockerfile="${CUSTOM_DOCKERFILE:-../scripts/hermes/Dockerfile}"
+      context="${CUSTOM_CONTEXT}"
+      ;;
+  esac
+
+  DOCKER_IMAGE="${repo}:${tag}"
+  DOCKER_IMAGE_LATEST=
+  if (( LATEST == 1 )); then
+    DOCKER_IMAGE_LATEST="${repo}:latest"
+  fi
+  DOCKER_BUILD_CONTEXT="${context:-$(cd "${SCRIPT_DIR}" && dirname "${dockerfile}")}"
+  BUILD_BASE_ARGS=(
+    "-f" "${dockerfile}"
+    "--build-arg" "buildtime=${BUILDTIME}"
+    "--build-arg" "BASE_TAG=${HERMES_TAG}"
+    "${args[@]}"
+  )
+  local arg
+  local -a extra=()
+  read -ra extra <<< "${HERMES_BUILD_ARGS:-}"
+  for arg in "${extra[@]}"; do
+    BUILD_BASE_ARGS+=("--build-arg" "${arg}")
+  done
+}
+
+usage() {
+  sed -n '/^# Build & push/,/^#=====/p' "$0" | sed '/^#=====/d;s/^#$//;s/^# //'
+}
+
+parse_args() {
+  TARGET="${HERMES_TARGET:-}"
+  TAG_SUFFIX="${HERMES_TAG_SUFFIX:-}"
+  LATEST="${HERMES_LATEST:-}"
+  DRY_RUN="${HERMES_DRY_RUN:-0}"
+  MODE=
+  while (( $# > 0 )); do
+    case "$1" in
+      --target) [[ $# -ge 2 ]] || die "--target needs a value"; TARGET="$2"; shift ;;
+      --target=*) TARGET="${1#*=}" ;;
+      --tag-suffix) [[ $# -ge 2 ]] || die "--tag-suffix needs a value"; TAG_SUFFIX="$2"; shift ;;
+      --tag-suffix=*) TAG_SUFFIX="${1#*=}" ;;
+      --latest) LATEST=1 ;;
+      --no-latest) LATEST=0 ;;
+      --dry-run) DRY_RUN=1 ;;
+      -h|--help) usage; exit 0 ;;
+      login|check|onlylocal) [[ -z "${MODE}" ]] || die "more than one mode"; MODE="$1" ;;
+      *) die "unknown argument '$1' (see --help)" ;;
+    esac
+    shift
+  done
+
+  if (( CUSTOM_IMAGE == 1 )); then
+    [[ -z "${TARGET}" ]] || die "--target does not combine with HERMES_IMAGE_REPO/HERMES_DOCKERFILE/HERMES_BUILD_CONTEXT"
+    TARGET=custom
+  fi
+  TARGET="${TARGET:-both}"
+  case "${TARGET}" in
+    tools|desktop|custom) IMAGES=("${TARGET}") ;;
+    both) IMAGES=(tools desktop) ;;
+    *) die "unknown target '${TARGET}' (tools, desktop, both)" ;;
+  esac
+  if [[ -z "${LATEST}" ]]; then
+    if [[ -z "${TAG_SUFFIX}" ]]; then LATEST=1; else LATEST=0; fi
+  fi
+  [[ "${LATEST}" == 0 || "${LATEST}" == 1 ]] || die "HERMES_LATEST must be 0 or 1"
+  readonly TARGET TAG_SUFFIX LATEST DRY_RUN MODE
+}
+
+print_plan() {
+  local image
+  echo "mode: ${MODE:-build and push}; platforms: ${PLATFORMS[*]}; remote arm64: ${REMOTE_ARM64_CONNECTION:-none}"
+  for image in "${IMAGES[@]}"; do
+    configure_image "${image}"
+    echo "${image}: ${DOCKER_IMAGE}${DOCKER_IMAGE_LATEST:+ and ${DOCKER_IMAGE_LATEST}}"
+    echo "  context ${DOCKER_BUILD_CONTEXT}; ${BUILD_BASE_ARGS[*]}"
+  done
+}
+
 main() {
-  local main_start=$SECONDS
+  local main_start=$SECONDS image
+  parse_args "$@"
   setup_environment
 
-  case "${1:-}" in
+  if [[ " ${IMAGES[*]} " == *" desktop "* && "${MODE}" != login && "${MODE}" != check ]]; then
+    resolve_desktop_release
+  fi
+
+  if (( DRY_RUN == 1 )); then
+    print_plan
+    return
+  fi
+
+  case "${MODE}" in
     login)
       ensure_docker_login
       ;;
@@ -543,17 +703,19 @@ main() {
       log "Remote arm64 connection OK"
       exit 0
       ;;
-    onlylocal)
-      ensure_docker_login
-      build_local_only
-      ;;
     *)
       ensure_docker_login
-      if (( DOCKER_IS_PODMAN == 1 )); then
-        build_with_podman
-      else
-        build_with_docker
-      fi
+      for image in "${IMAGES[@]}"; do
+        configure_image "${image}"
+        log "Image ${image}: ${DOCKER_IMAGE}"
+        if [[ "${MODE}" == onlylocal ]]; then
+          build_local_only
+        elif (( DOCKER_IS_PODMAN == 1 )); then
+          build_with_podman
+        else
+          build_with_docker
+        fi
+      done
       ;;
   esac
 
