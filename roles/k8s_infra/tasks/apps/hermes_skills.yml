@@ -74,9 +74,22 @@
       loop_control:
         label: "{{ item.key }}"
 
+    - name: Assert user skill source selections name existing sources
+      ansible.builtin.assert:
+        that: >-
+          item.get('skills_sources') is none or (item.skills_sources is sequence and item.skills_sources is not string and item.skills_sources | length > 0
+          and item.skills_sources | difference(_hermes_skill_srcs | map(attribute='name') | list) | length == 0)
+        fail_msg: "skills_sources of hermes user {{ item.username }} must be a non-empty list of hermes_skill_sources names; known: {{ _hermes_skill_srcs | map(attribute='name') | list }}"
+      loop: "{{ _hermes_skill_users }}"
+      loop_control:
+        label: "{{ item.username }}"
+
     - name: Assert user skill roles are known or resolvable from a roles_file
       ansible.builtin.assert:
-        that: (item.skills_role in hermes_skill_roles) or (_hermes_skill_srcs | selectattr('roles_file', 'defined') | selectattr('roles_file', 'ne', '') | list | length > 0)
+        that: >-
+          (item.skills_role in hermes_skill_roles) or (_hermes_skill_srcs
+          | selectattr('name', 'in', item.skills_sources | default(_hermes_skill_srcs | map(attribute='name') | list, true))
+          | selectattr('roles_file', 'defined') | selectattr('roles_file', 'ne', '') | list | length > 0)
         fail_msg: "skills_role '{{ item.skills_role }}' of hermes user {{ item.username }} is not a key of hermes_skill_roles and no source has a roles_file; known: {{ hermes_skill_roles.keys() | list }}"
       loop: "{{ _hermes_skill_users | selectattr('skills_role', 'defined') | selectattr('skills_role', 'ne', '') | list }}"
       loop_control:
@@ -171,9 +184,9 @@
         that:
           - >-
             (item.value.spec.role_names | difference(
-              (_hermes_skill_offered.values() | flatten)
-            )) | length == 0 or (_hermes_skill_srcs | selectattr('type', 'in', ['command', 'wellknown']) | list | length > 0)
-        fail_msg: "Role skills {{ item.value.spec.role_names | difference(_hermes_skill_offered.values() | flatten) }} of hermes user {{ item.key }} are offered by no dir/files source and there is no command/wellknown source"
+              item.value.spec.sources | selectattr('type', 'in', ['dir', 'files']) | map(attribute='skills') | flatten
+            )) | length == 0 or (item.value.spec.sources | selectattr('type', 'in', ['command', 'wellknown']) | list | length > 0)
+        fail_msg: "Role skills {{ item.value.spec.role_names | difference(item.value.spec.sources | selectattr('type', 'in', ['dir', 'files']) | map(attribute='skills') | flatten) }} of hermes user {{ item.key }} are offered by none of their dir/files sources and they have no command/wellknown source"
       loop: "{{ _hermes_skills_by_user | dict2items }}"
       loop_control:
         label: "{{ item.key }}"

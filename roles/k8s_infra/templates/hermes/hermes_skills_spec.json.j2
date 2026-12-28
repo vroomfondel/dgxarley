@@ -1,10 +1,12 @@
 {#- Per-user skill spec (JSON) for the init-skills container. Context: item = hermes user, _hermes_skill_srcs (normalized
-    sources), _hermes_skill_offered {source: [skill]} of the dir/files sources, hermes_skill_roles. -#}
+    sources), _hermes_skill_offered {source: [skill]} of the dir/files sources, hermes_skill_roles. item.skills_sources
+    (source names) limits the sources of this user; unset = all. -#}
 {%- set _role = item.skills_role | default('') -%}
 {%- set _role_names = (hermes_skill_roles.get(_role, []) if _role else []) -%}
 {%- set _out = [] -%}
 {%- set _cms = [] -%}
-{%- for s in _hermes_skill_srcs -%}
+{%- set _only = item.get('skills_sources') -%}
+{%- for s in _hermes_skill_srcs if _only is none or s.name in _only -%}
 {%- if s.type in ['dir', 'files'] -%}
 {%- set _off = _hermes_skill_offered[s.name] -%}
 {%- set _names = [] -%}

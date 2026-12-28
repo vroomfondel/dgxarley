@@ -22,6 +22,7 @@ hermes_users:
     basicauth_password: "changeme"     # defaults to litellm_token if unset
     skills_enabled: false              # true → skills of hermes_skill_sources (base + roles of skills_role) installed into $HERMES_HOME/skills and each profile by the init-skills initContainer
     skills_role: ""                    # key of hermes_skill_roles (or of a command source's roles_file); "" → only the base skills
+    # skills_sources: ["example"]      # names of hermes_skill_sources that apply to this user; unset = all of them
     dashboard_enabled: true
     ui: "dashboard"                    # dashboard | webapp (gateway-hosted Webapp, one hermes container)
     crawl4ai:

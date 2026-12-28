@@ -89,6 +89,8 @@ hermes_himalaya_relay_hosts:
 #   * the skills of the user's `skills_role` that the source provides: names from hermes_skill_roles[<role>] (matched
 #     by skill name) and, for `command` sources with `roles_file`, the entries of that file's role (see below).
 # `base` left out = every skill the source offers. `base: []` = nothing except role skills.
+# Per user, `skills_sources` (non-empty list of source names) limits which sources apply to that user, `base` and
+# role skills included; unset = all sources. Set `name` on a source that is referenced this way.
 # Every name in `base`/`skills` must exist in its source; a role name must exist in at least one source (otherwise
 # the playbook, or for command/wellknown the init container, fails).
 #
@@ -407,6 +409,9 @@ hermes:
 #           },
 #           replicas?           (default hermes_agent_replicas),
 #           config_extra?: {}   (config.yaml keys merged over the built-ins and hermes_config_extra; no secrets),
+#           skills_enabled?,    (default false; install skills, see "Hermes skills" above)
+#           skills_role?,       (key of hermes_skill_roles or of a roles_file)
+#           skills_sources?: [], (names of hermes_skill_sources that apply to this user; default all)
 #           pod_extra?: {       (additions to the hermes-agent pod; k8s objects, passed through unchanged)
 #               env?: [],       (EnvVar, valueFrom allowed; hermes + hermes-gateway containers)
 #               volumes?: [],   (Volume)
