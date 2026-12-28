@@ -1,4 +1,4 @@
-# Full copy of upstream v1.1.1 gateway/run_inbound_media.py, re-sync [PATCH-N] on every hermes.image_tag bump.
+# Full copy of upstream v1.1.2 gateway/run_inbound_media.py, re-sync [PATCH-N] on every hermes.image_tag bump.
 # Upstream issue: https://github.com/NousResearch/hermes-agent/issues/177441 (retire this patch once it is fixed).
 """Inbound attachment re-homing for multiplexed gateways and the durable form of an image turn
 (moved out of ``gateway/run_inbound.py``)."""

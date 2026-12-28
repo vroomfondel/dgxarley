@@ -29,7 +29,7 @@ hermes_crawl4ai_url: "http://crawl4ai.{{ crawl4ai_namespace }}.svc.cluster.local
 hermes_agent_replicas: 1
 # Mounts files/hermes_{media_files,inbound_media}_patched.py over upstream; only pods whose image tag equals hermes_media_patch_tag get it.
 hermes_media_patch_enabled: true
-hermes_media_patch_tag: "v1.1.1"
+hermes_media_patch_tag: "v1.1.2"
 
 # === Hermes mailboxes (STANDALONE, not inside the hermes: dict: hash_behaviour=replace) ===
 # Which mail server holds the agents' mailboxes and where the gateway connects. The address domain is the same on
@@ -172,7 +172,7 @@ hermes:
   #  * host-wide gateway lock ($HERMES_GATEWAY_LOCK_DIR unset -> container fs, not the shared /opt/data).
   # nousresearch/hermes-agent + OCR/PDF tools, rootless pip/micromamba (repo_scripts/build-hermes-image.sh); per-user item.image.
   image: "xomoxcc/hermes-agent-tools"
-  image_tag: "v1.1.1"                   # upstream tag; rebuild + push hermes-agent-tools before every bump
+  image_tag: "v1.1.2"                   # upstream tag; rebuild + push hermes-agent-tools before every bump
   # busybox helper image (fix-perms / init-dashboard-themes initContainers, log-tail sidecar)
   busybox_image: "busybox:1.38"
   # NFS-backed hostPath base on k3smaster — per-user subdirs <base>/<username>
