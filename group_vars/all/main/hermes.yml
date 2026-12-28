@@ -41,6 +41,8 @@ hermes_users:
     #     - {name: example-shm, mountPath: /dev/shm}
     #   annotations:
     #     example.com/revision: "1"
+    #   extended_resources:            # device-plugin resources, added to resources.limits
+    #     example.com/device: 1
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.
     outline:
       api_key: "ol_api_changeme"

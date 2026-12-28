@@ -411,6 +411,8 @@ hermes:
 #               env?: [],       (EnvVar, valueFrom allowed; hermes + hermes-gateway containers)
 #               volumes?: [],   (Volume)
 #               volume_mounts?: [],  (VolumeMount; hermes + hermes-gateway containers)
+#               extended_resources?: {},  (resource name → count, added to resources.limits; ui webapp: hermes-gateway,
+#                                          else hermes)
 #               annotations?: {}     (pod template; values are stringified)
 #           },
 #           enabled }

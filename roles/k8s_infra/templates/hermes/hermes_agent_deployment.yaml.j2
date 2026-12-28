@@ -514,6 +514,9 @@ spec:
             limits:
               cpu: "{{ item.cpu_limit | default('2') }}"
               memory: "{{ item.memory_limit | default('2Gi') }}"
+{% for k, v in (_pod_extra.extended_resources | default({})).items() %}
+              {{ k | to_json }}: {{ v | string | to_json }}
+{% endfor %}
           volumeMounts:
             - name: data
               mountPath: /opt/data
@@ -725,6 +728,9 @@ spec:
             limits:
               cpu: "{{ (item.gateway | default({})).get('cpu_limit', item.cpu_limit | default(hermes.agent.webapp_cpu_limit)) }}"
               memory: "{{ (item.gateway | default({})).get('memory_limit', item.memory_limit | default(hermes.agent.webapp_memory_limit)) }}"
+{% for k, v in (_pod_extra.extended_resources | default({})).items() %}
+              {{ k | to_json }}: {{ v | string | to_json }}
+{% endfor %}
           # api_server binds 127.0.0.1 only, so these two are exec probes.
           startupProbe:
             exec:
