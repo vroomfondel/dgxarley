@@ -25,9 +25,10 @@
           - hermes_skill_sources | select('mapping') | list | length == hermes_skill_sources | length
           - hermes_skill_roles is mapping
           - hermes_skills_image | string | length > 0
+          - hermes_skills_timeout | string is match('^[1-9][0-9]*$')
         fail_msg: >-
           Users with skills_enabled need hermes_skill_sources (non-empty list of mappings with a type), hermes_skill_roles
-          (mapping role -> list of skill names) and hermes_skills_image; see roles/k8s_infra/defaults/main/hermes.yml.
+          (mapping role -> list of skill names), hermes_skills_image and a positive hermes_skills_timeout; see roles/k8s_infra/defaults/main/hermes.yml.
 
     - name: Normalize hermes skill sources (default names)
       ansible.builtin.set_fact:
@@ -54,11 +55,14 @@
           - item.type != 'wellknown' or item.index_url | default('') is match('^https?://[^ ]+$')
           - item.roles_file | default('') == '' or item.type == 'command'
           - item.type not in ['dir', 'files'] or item.get('template') is none or item.template is boolean
+          - item.get('required') is none or item.required is boolean
+          - item.get('timeout') is none or item.timeout | string is match('^[1-9][0-9]*$')
         fail_msg: >-
           Invalid hermes_skill_sources entry '{{ item.name }}' (type {{ item.type | default('?') }}): type must be dir, files, command or
           wellknown; name [a-z0-9]{1,10} and unique; base/skills lists of skill names (lowercase DNS-label style, max 46 chars);
           dir/files need path; command needs image, command and skills_dir below /work/ (env: list of name/value, env_from_secret: Secret
-          name); wellknown needs an http(s) index_url; roles_file only for command; template must be a boolean.
+          name); wellknown needs an http(s) index_url; roles_file only for command; template and required must be booleans, timeout a positive
+          integer (seconds).
       loop: "{{ _hermes_skill_srcs }}"
       loop_control:
         label: "{{ item.name }} ({{ item.type | default('?') }})"

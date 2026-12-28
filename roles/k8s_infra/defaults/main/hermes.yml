@@ -92,10 +92,19 @@ hermes_himalaya_relay_hosts:
 # Per user, `skills_sources` (non-empty list of source names) limits which sources apply to that user, `base` and
 # role skills included; unset = all sources. Set `name` on a source that is referenced this way.
 # Every name in `base`/`skills` must exist in its source; a role name must exist in at least one source (otherwise
-# the playbook, or for command/wellknown the init container, fails).
+# the playbook fails; for command/wellknown the source fails at pod start, see below).
 #
 # Fields of all sources: type (required), name (optional label, [a-z0-9]{1,10}, unique, default s<index>), base,
-# skills (optional list limiting what the source offers; default: everything it has).
+# skills (optional list limiting what the source offers; default: everything it has), required (bool, default false),
+# timeout (seconds, default hermes_skills_timeout).
+#
+# A source that fails at pod start (command error, unreachable or invalid wellknown index, a base skill it does not
+# offer, timeout) is skipped: the other sources are installed and the pod starts. With `required: true` the failure
+# blocks the start. Skills installed earlier from a failed source stay as they are; with a failed source, missing role
+# skills and unknown roles only warn. Log lines `WARNING: source <name> failed: <reason>` (container init-skills, and
+# init-skills-<name> for command sources); $HERMES_HOME/skills/.ops-skills-failed lists the sources that failed at the
+# last start. Not covered: an image that cannot be pulled, a missing ConfigMap volume, an init container killed for
+# memory.
 #
 #   type: dir        Directory on the Ansible controller (path, ~ is expanded). Each subdirectory containing a
 #                    SKILL.md is a skill (name = directory name). Uploaded as one ConfigMap per skill and user-needed
@@ -140,7 +149,7 @@ hermes_himalaya_relay_hosts:
 #                    The init container loads the index, then per selected skill SKILL.md (its sha256 must equal
 #                    `digest`) and the files reference/<file>.md that SKILL.md links to (found from those links; each
 #                    is checked against the response ETag when that is a quoted "sha256:<hex>"). Any mismatch fails the
-#                    pod start; nothing is installed from a failed source. Plain Python stdlib, no packages needed.
+#                    source; nothing is installed from a failed source. Plain Python stdlib, no packages needed.
 #                    `skills` (optional) limits the index entries that may be fetched.
 #     - {type: wellknown, index_url: "https://skills.example.org/.well-known/agent-skills/index.json", skills: [my-skill], base: [my-skill]}
 #     - {type: wellknown, index_url: "http://<service>.<namespace>.svc.cluster.local:<port>/.well-known/agent-skills/index.json", skills: [my-skill], base: [my-skill]}
@@ -154,6 +163,8 @@ hermes_skill_roles: {}
 # Image of the merging init-skills initContainer (python3 stdlib for the wellknown fetch, the role evaluation and the
 # copy; runs as root to chown the copies to the user's uid/gid). command sources bring their own image.
 hermes_skills_image: "python:3.14-slim"
+# Upper bound in seconds for fetching and installing one skill source at pod start.
+hermes_skills_timeout: 300
 
 # Global (non-secret) Hermes config — nested dict. Defined ONLY here (single
 # file) so it sidesteps the hash_behaviour=replace trap that forces

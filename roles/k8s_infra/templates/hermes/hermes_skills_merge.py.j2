@@ -1,18 +1,23 @@
 {% raw %}
 # init-skills: merges the skill sources of one user and installs them into $HERMES_HOME/skills and every profile.
 # Python stdlib only. Input: env SKILLS_SPEC (JSON, rendered by Ansible), HERMES_HOME; no secrets are read or printed.
+# A failing source is skipped with a WARNING unless it is `required`; its previously installed skills stay untouched.
 import hashlib
 import json
 import os
 import re
 import shutil
+import signal
 import sys
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urljoin
 
 STAGE = "/tmp/skills-stage"
+PENDING = "/tmp/skills-pending"
 SRC = "/tmp/skills-src"
+FAILED = "/work/.failed"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 REFERENCE = re.compile(r"reference/([A-Za-z0-9_][A-Za-z0-9_.-]*\.md)")
 DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
@@ -23,28 +28,59 @@ role = spec["role"]
 role_names = spec["role_names"]
 role_known = bool(spec["role_in_map"])
 staged = {}
+pending = {}
+failed = {}
+
+
+class SourceError(Exception):
+    pass
+
+
+class Deadline(BaseException):
+    pass
 
 
 def log(msg):
     print("init-skills: " + msg, flush=True)
 
 
+def warn(msg):
+    print("init-skills: WARNING: " + msg, file=sys.stderr, flush=True)
+
+
 def die(msg):
+    raise SourceError(msg)
+
+
+def fatal(msg):
     print("init-skills: ERROR: " + msg, file=sys.stderr, flush=True)
     sys.exit(1)
 
 
+def on_alarm(signum, frame):
+    raise Deadline()
+
+
 def put(name, src_dir, origin):
-    """Copies a skill directory into the stage; a later source replaces an earlier copy."""
+    """Copies a skill directory into the pending set of the current source."""
     if not os.path.isfile(os.path.join(src_dir, "SKILL.md")):
         die("%s: %s has no SKILL.md" % (origin, src_dir))
-    dest = os.path.join(STAGE, name)
-    if name in staged:
-        log("  %s from %s replaces the copy from %s" % (name, origin, staged[name]))
+    dest = os.path.join(PENDING, name)
     shutil.rmtree(dest, ignore_errors=True)
     shutil.copytree(src_dir, dest, ignore=shutil.ignore_patterns("..*"))
-    staged[name] = origin
-    log("  staged %s (%s)" % (name, origin))
+    pending[name] = origin
+
+
+def commit_source(source_name):
+    """Moves the pending skills into the stage; a later source replaces an earlier copy."""
+    for name, origin in pending.items():
+        dest = os.path.join(STAGE, name)
+        if name in staged:
+            log("  %s from %s replaces the copy from %s" % (name, origin, staged[name][1]))
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.move(os.path.join(PENDING, name), dest)
+        staged[name] = (source_name, origin)
+        log("  staged %s (%s)" % (name, origin))
 
 
 def select(src, offered):
@@ -117,6 +153,10 @@ def do_dir(src):
 def do_command(src):
     global role_known
     root = src["skills_dir"]
+    marker = os.path.join(FAILED, src["name"])
+    if os.path.isfile(marker):
+        with open(marker, encoding="utf-8") as fh:
+            die(fh.read().strip() or "command failed")
     if not os.path.isdir(root):
         die("source %s: skills_dir %s does not exist (did the init-skills-%s container run?)" % (src["name"], root, src["name"]))
     found = discover(root)
@@ -182,9 +222,9 @@ def do_wellknown(src):
             die("digest of %s differs: index sha256:%s, downloaded sha256:%s" % (skill_url, m.group(1), got))
         log("  %s: SKILL.md sha256 verified (%s)" % (n, got[:12]))
         files = {"SKILL.md": skill}
-        pending = [skill]
-        while pending:
-            text = pending.pop().decode("utf-8", errors="replace")
+        queue = [skill]
+        while queue:
+            text = queue.pop().decode("utf-8", errors="replace")
             for ref in sorted(set(REFERENCE.findall(text))):
                 rel = "reference/" + ref
                 if rel in files:
@@ -197,7 +237,7 @@ def do_wellknown(src):
                 if DIGEST.fullmatch(etag) and etag != "sha256:" + hashlib.sha256(data).hexdigest():
                     die("digest of %s differs from its ETag %s" % (rel, etag))
                 files[rel] = data
-                pending.append(data)
+                queue.append(data)
         dest = os.path.join(SRC, src["name"], n)
         shutil.rmtree(dest, ignore_errors=True)
         for rel, data in files.items():
@@ -218,42 +258,84 @@ def chown_tree(path):
 log("hermes_home=%s role=[%s] role skills=%s sources=%s" % (home, role, role_names, [s["type"] + ":" + s["name"] for s in spec["sources"]]))
 shutil.rmtree(STAGE, ignore_errors=True)
 os.makedirs(STAGE)
+handlers = {"dir": do_dir, "files": do_dir, "command": do_command, "wellknown": do_wellknown}
+signal.signal(signal.SIGALRM, on_alarm)
 for source in spec["sources"]:
     log("source %s (%s)" % (source["name"], source["type"]))
-    if source["type"] in ("dir", "files"):
-        do_dir(source)
-    elif source["type"] == "command":
-        do_command(source)
-    elif source["type"] == "wellknown":
-        do_wellknown(source)
-    else:
-        die("unknown source type %s" % source["type"])
+    pending.clear()
+    shutil.rmtree(PENDING, ignore_errors=True)
+    os.makedirs(PENDING)
+    reason = None
+    try:
+        signal.alarm(source["timeout"])
+        handlers[source["type"]](source)
+        commit_source(source["name"])
+    except Deadline:
+        reason = "timed out after %d s" % source["timeout"]
+    except Exception as exc:
+        reason = str(exc) if isinstance(exc, SourceError) else "%s: %s" % (type(exc).__name__, exc)
+    finally:
+        signal.alarm(0)
+    if reason is None:
+        continue
+    reason = " ".join(reason.split())
+    if source["required"]:
+        fatal("required source %s failed: %s" % (source["name"], reason))
+    warn("source %s failed: %s" % (source["name"], reason))
+    failed[source["name"]] = reason
 
 if role and not role_known:
-    die("skills_role %s is neither a key of hermes_skill_roles nor of a roles_file" % role)
+    (warn if failed else fatal)("skills_role %s is neither a key of hermes_skill_roles nor of a roles_file" % role)
 missing = [n for n in role_names if n not in staged]
 if missing:
-    die("skills of role %s that no source provides: %s" % (role, missing))
+    (warn if failed else fatal)("skills of role %s that no source provides: %s" % (role, missing))
 log("%d skills to install: %s" % (len(staged), ", ".join(sorted(staged))))
 
 targets = [home + "/skills"] + [home + "/profiles/%s/skills" % p for p in spec["profiles"]]
 for t in targets:
     os.makedirs(t, exist_ok=True)
     marker = os.path.join(t, ".ops-skills")
+    origins = os.path.join(t, ".ops-skills-sources")
+    previous = []
     if os.path.isfile(marker):
         with open(marker, encoding="utf-8") as fh:
-            for line in fh.read().splitlines():
-                old = line.strip()
-                if old and "/" not in old and old not in (".", ".."):
-                    shutil.rmtree(os.path.join(t, old), ignore_errors=True)
-    for n in sorted(staged):
+            previous = [x.strip() for x in fh.read().splitlines()]
+    previous = [n for n in previous if n and "/" not in n and n not in (".", "..")]
+    origin = {}
+    if os.path.isfile(origins):
+        with open(origins, encoding="utf-8") as fh:
+            origin = dict(line.split("\t", 1) for line in fh.read().splitlines() if "\t" in line)
+    # skills of a failed source stay as they are; so do skills of unknown origin that no source staged
+    keep = {
+        n
+        for n in previous
+        if failed and os.path.isdir(os.path.join(t, n)) and (origin[n] in failed if n in origin else n not in staged)
+    }
+    for n in previous:
+        if n not in keep:
+            shutil.rmtree(os.path.join(t, n), ignore_errors=True)
+    if keep:
+        warn("keeping previously installed skills in %s: %s" % (t, ", ".join(sorted(keep))))
+    for n in sorted(set(staged) - keep):
         shutil.rmtree(os.path.join(t, n), ignore_errors=True)
         shutil.copytree(os.path.join(STAGE, n), os.path.join(t, n))
         chown_tree(os.path.join(t, n))
+    managed = sorted(set(staged) | keep)
     with open(marker, "w", encoding="utf-8") as fh:
-        fh.write("".join(n + "\n" for n in sorted(staged)))
-    os.chown(t, spec["uid"], spec["gid"])
-    os.chown(marker, spec["uid"], spec["gid"])
-    log("installed %d skills into %s" % (len(staged), t))
+        fh.write("".join(n + "\n" for n in managed))
+    with open(origins, "w", encoding="utf-8") as fh:
+        fh.write("".join("%s\t%s\n" % (n, origin[n] if n in keep and n in origin else staged[n][0]) for n in managed if n in staged or n in origin))
+    for f in (t, marker, origins):
+        os.chown(f, spec["uid"], spec["gid"])
+    log("installed %d skills into %s" % (len(set(staged) - keep), t))
+
+status = os.path.join(targets[0], ".ops-skills-failed")
+if failed:
+    with open(status, "w", encoding="utf-8") as fh:
+        fh.write("".join("%s\t%s\t%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), n, r) for n, r in failed.items()))
+    os.chown(status, spec["uid"], spec["gid"])
+    warn("%d skill source(s) failed: %s (see %s)" % (len(failed), ", ".join(failed), status))
+elif os.path.exists(status):
+    os.remove(status)
 log("done")
 {% endraw %}

@@ -1,8 +1,10 @@
 {#- initContainers (list items) that install the skills of one user. Context: item = hermes user, _skills = _hermes_skills_by_user[item.username].
     One init-skills-<name> container per `command` source (writes below /work, an emptyDir shared by all of them), then the
-    merging init-skills container (Python stdlib only): wellknown fetch, roles, copy to $HERMES_HOME/skills and the profiles. -#}
+    merging init-skills container (Python stdlib only): wellknown fetch, roles, copy to $HERMES_HOME/skills and the profiles.
+    A failed command source leaves /work/.failed/<name> and exits 0 unless the source is `required`. -#}
 {% for s in _skills.spec.sources if s.type == 'command' %}
 {%- set _src = _hermes_skill_srcs | selectattr('name', 'eq', s.name) | first %}
+{%- set _tag = 'init-skills-' ~ s.name %}
 - name: "init-skills-{{ s.name }}"
   image: {{ _src.image | to_json }}
 {% if _src.get('image_pull_policy') %}
@@ -19,11 +21,33 @@
   envFrom:
     - secretRef:
         name: {{ _src.env_from_secret | to_json }}
+{% if not s.required %}
+        optional: true
+{% endif %}
 {% endif %}
   command:
     - sh
     - -c
-    - {{ ('set -eu\necho "init-skills-' ~ s.name ~ ': running command"\n' ~ (_src.command | replace('$(', '$$('))) | to_json }}
+    - |
+      echo "{{ _tag }}: running command"
+      mkdir -p /work/.failed
+      rm -f /work/.failed/{{ s.name }}
+      t=""
+      if timeout -k 10 1 true 2>/dev/null; then t="timeout -k 10 {{ s.timeout }}"
+      elif timeout 1 true 2>/dev/null; then t="timeout {{ s.timeout }}"
+      else echo "{{ _tag }}: WARNING: image has no timeout command, running unbounded" >&2
+      fi
+      rc=0
+      $t sh -c "$1" || rc=$?
+      [ "$rc" -eq 0 ] && exit 0
+      reason="command exited with status $rc"
+      case "$rc" in 124|137|143) reason="$reason, timeout {{ s.timeout }} s or killed" ;; esac
+      echo "{{ _tag }}: WARNING: source {{ s.name }} failed: $reason" >&2
+      echo "$reason" > /work/.failed/{{ s.name }}
+      rm -rf {{ s.skills_dir | quote }}
+      exit {{ '"$rc"' if s.required else '0' }}
+    - {{ _tag }}
+    - {{ ('set -eu\n' ~ (_src.command | replace('$(', '$$('))) | to_json }}
   volumeMounts:
     - name: skills-work
       mountPath: /work

@@ -49,7 +49,11 @@ def test_skills_sources_limits_the_sources(selection: list[str] | None, expected
         _env()
         .from_string((TEMPLATES / "hermes_skills_spec.json.j2").read_text())
         .render(
-            item=item, _hermes_skill_srcs=sources, _hermes_skill_offered={"a": ["x"], "b": ["y"]}, hermes_skill_roles={}
+            item=item,
+            _hermes_skill_srcs=sources,
+            _hermes_skill_offered={"a": ["x"], "b": ["y"]},
+            hermes_skill_roles={},
+            hermes_skills_timeout=300,
         )
     )
     assert [s["name"] for s in json.loads(out)["spec"]["sources"]] == expected
