@@ -1,4 +1,4 @@
-<!-- short: hermes-agent-tools plus XFCE over VNC, Chromium with CDP, LibreOffice and Hermes Desktop. amd64+arm64 -->
+<!-- short: hermes-agent-tools + XFCE over VNC, Chromium with CDP, LibreOffice and Hermes Desktop. amd64+arm64 -->
 
 # hermes-desktop
 
