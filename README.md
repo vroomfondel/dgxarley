@@ -212,6 +212,10 @@ All persistent data uses hostPath volumes under `/var/lib/k8s-data/` on k3smaste
 
 FQDNs follow the pattern `<service>.<domain-suffix>` (configured via `dns_external_domain_suffix` in vault).
 
+### Hermes per-user extension points
+
+`hermes_users[*]` is documented in `roles/k8s_infra/defaults/main/hermes.yml`. For overlays there are three generic hooks. `hermes_config_extra` (global) and `hermes_users[*].config_extra` are deep-merged last into config.yaml (per-user over global over built-in); the result lands in a non-secret ConfigMap, and keys dropped later are deleted from the live config and profiles. `hermes_users[*].pod_extra: {env, volumes, volume_mounts, annotations}` adds to the `hermes-agent-<user>` pod (`env` and `volume_mounts` go to the `hermes` and `hermes-gateway` containers); removed entries survive the strategic-merge patch, so delete the Deployment and re-run. `repo_scripts/build-hermes-image.sh` builds other images via `HERMES_IMAGE_REPO`, `HERMES_TAG`, `HERMES_DOCKERFILE`, `HERMES_BUILD_CONTEXT` and `HERMES_BUILD_ARGS` (it also pushes `:latest`).
+
 ## K8s Workloads (namespaces: `sglang`, `openwebui`)
 
 ![K9s workload pods](media/Bildschirmfoto_2026-03-16_09-06-17_blurred.png)
