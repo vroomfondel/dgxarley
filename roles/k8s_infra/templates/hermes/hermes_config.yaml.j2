@@ -8,6 +8,7 @@
    from config, not os.environ. See the merge-config block in the deployment.
    See: https://hermes-agent.nousresearch.com/docs/user-guide/configuration
 #}
+{% filter hermes_config_overlay(hermes_config_extra | default({}), item.config_extra | default({})) %}
 model:
   provider: "custom"
   default: "{{ (item.litellm_model | default('')) or hermes.default_model }}"
@@ -220,3 +221,4 @@ platforms:
     gateway_restart_notification: false
 {% endif %}
 {% endif %}
+{% endfilter %}

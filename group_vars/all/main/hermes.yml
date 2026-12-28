@@ -28,6 +28,9 @@ hermes_users:
       enabled: false                   # true → web_extract via Crawl4AI; token from the crawl4ai_users entry hermes-<username>
     tenant: ""                         # key of tenants; unset/empty → LAN hostnames only
     hermes_debug: false                # true → logging.level=DEBUG in config.yaml
+    # config_extra:                    # any config.yaml keys, deep-merged last (over hermes_config_extra)
+    #   display:
+    #     compact: true
     # Required for every active user once hermes.outline.enabled is true; generated into the vault, provisioned by --tags outline.
     outline:
       api_key: "ol_api_changeme"

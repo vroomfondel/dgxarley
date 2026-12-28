@@ -54,7 +54,8 @@ spec:
         checksum/profiles: "{{ (lookup('template', 'hermes/hermes_profiles_spec.json.j2') ~ lookup('template', 'hermes/hermes_profiles_secrets.json.j2')) | hash('sha256') }}"
         # Roll the pod when the merge-config script changes so the new merge
         # logic runs against /opt/data on next start.
-        checksum/merge:  "{{ lookup('file', 'hermes_merge_config.py') | hash('sha256') }}"
+{# The config-extra blocks are inert without extras; hashing them would roll every pod. #}
+        checksum/merge:  "{{ lookup('file', 'hermes_merge_config.py') | regex_replace('(?m)^[ \\t]*# >>> config-extra\\n(?:.*\\n)*?[ \\t]*# <<< config-extra(?:\\n|$)', '') | trim | hash('sha256') }}"
         # Hash the raw login secret so rotating basicauth_password forces a
         # fresh pod: it now drives the dashboard's BasicAuthProvider via the
         # DASHBOARD_BASIC_AUTH_PASSWORD/SECRET Secret keys, and a Secret change

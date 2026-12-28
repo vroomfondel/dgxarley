@@ -27,6 +27,8 @@ hermes_crawl4ai_enabled_default: false
 hermes_crawl4ai_url: "http://crawl4ai.{{ crawl4ai_namespace }}.svc.cluster.local:{{ crawl4ai_port }}"
 # Replica count of every hermes-agent-<user> Deployment; per-user item.replicas wins. 0 = apply specs, run no pod.
 hermes_agent_replicas: 1
+# Free keys deep-merged last over every user's config.yaml (non-secret ConfigMap); hermes_users[*].config_extra wins.
+hermes_config_extra: {}
 # Mounts files/hermes_{media_files,inbound_media}_patched.py over upstream; only pods whose image tag equals hermes_media_patch_tag get it.
 hermes_media_patch_enabled: true
 hermes_media_patch_tag: "v1.1.2"
@@ -404,6 +406,7 @@ hermes:
 #               memory_limit?   (default '1Gi'; ui webapp: hermes.agent.webapp_memory_limit)
 #           },
 #           replicas?           (default hermes_agent_replicas),
+#           config_extra?: {}   (config.yaml keys merged over the built-ins and hermes_config_extra; no secrets),
 #           enabled }
 # Hostnames: <username>.hermes.<dns> (dashboard), plus the same label under tenants[tenant].domain
 hermes_users: []

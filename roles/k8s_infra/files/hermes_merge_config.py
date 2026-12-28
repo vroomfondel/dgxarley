@@ -80,6 +80,37 @@ try:
     user = yaml_load(open("/opt/data/config.yaml")) or {}
 except FileNotFoundError:
     user = {}
+# >>> config-extra
+# checksum/merge skips the marked blocks: they act only on a config-extra-paths header or state file.
+_EXTRA_STATE = "/opt/data/.config_extra_paths.json"
+_EXTRA_HEADER = "# config-extra-paths: "
+_seed_head = open("/seed-config/config.yaml").readline()
+_extra_paths = json.loads(_seed_head[len(_EXTRA_HEADER) :]) if _seed_head.startswith(_EXTRA_HEADER) else []
+try:
+    _extra_previous = json.loads(open(_EXTRA_STATE).read())
+except (FileNotFoundError, json.JSONDecodeError):
+    _extra_previous = []
+_extra_stale = [p for p in _extra_previous if p not in _extra_paths]
+
+
+def prune_stale(cfg: dict[str, Any], keep: dict[str, Any]) -> None:
+    for path in _extra_stale:
+        nodes: list[Any] = [cfg]
+        kept: list[Any] = [keep]
+        for key in path:
+            nodes.append(nodes[-1].get(key) if isinstance(nodes[-1], dict) else None)
+            kept.append(kept[-1].get(key) if isinstance(kept[-1], dict) else None)
+        for depth in range(len(path), 0, -1):
+            parent, key = nodes[depth - 1], path[depth - 1]
+            if kept[depth] is not None or not isinstance(parent, dict) or key not in parent:
+                break
+            if depth < len(path) and parent[key] != {}:
+                break
+            del parent[key]
+
+
+prune_stale(user, ops)
+# <<< config-extra
 # custom_providers is a LIST, so deep_override would blunt-replace it (losing any
 # provider the user added via `hermes model`). Capture the user's list first and
 # merge BY NAME after: our ops-managed entries win, user-added ones are kept.
@@ -249,6 +280,9 @@ for _p in _profiles_spec:
         _puser = yaml_load(open(os.path.join(_pdir, "config.yaml"))) or {}
     except (FileNotFoundError, YAMLError):
         _puser = {}
+    # >>> config-extra
+    prune_stale(_puser, _pops)
+    # <<< config-extra
     deep_override(_puser, _pops)
     # Re-inject this profile's model.api_key (overrides the inherited default's key)
     _mkey = _penv.get(_p.get("model_api_key_env") or "", "").strip()
@@ -272,3 +306,11 @@ for _p in _profiles_spec:
             os.chown(os.path.join(_root, _fn), UID, GID)
     os.chmod(os.path.join(_pdir, "config.yaml"), 0o600)
     os.chmod(os.path.join(_pdir, ".env"), 0o600)
+# >>> config-extra
+if _extra_paths:
+    with open(_EXTRA_STATE, "w") as f:
+        json.dump(_extra_paths, f)
+    os.chown(_EXTRA_STATE, UID, GID)
+elif os.path.exists(_EXTRA_STATE):
+    os.unlink(_EXTRA_STATE)
+# <<< config-extra
