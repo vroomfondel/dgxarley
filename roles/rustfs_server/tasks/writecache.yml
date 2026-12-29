@@ -1,0 +1,133 @@
+---
+- name: Validate the writecache settings
+  ansible.builtin.assert:
+    that:
+      - rustfs_server_manage_fstab | bool
+      - item.uuid is defined
+      - item.writecache.name is defined and item.writecache.name is match('^[A-Za-z0-9_.-]+$')
+      - item.writecache.file is defined and item.writecache.file is match('^/')
+      - item.writecache.size_gb is defined and (item.writecache.size_gb | int) > 0
+      - item.writecache.state | default('present') in ['present', 'absent']
+    fail_msg: >-
+      {{ item.path }}: writecache needs rustfs_server_manage_fstab=true, a disk uuid and
+      writecache.name / .file (absolute path) / .size_gb.
+    quiet: true
+  loop: "{{ rustfs_server_local_disks | selectattr('writecache', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Ensure the writecache config dir exists
+  ansible.builtin.file:
+    path: "{{ rustfs_server_writecache_conf_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Deploy the writecache helper
+  ansible.builtin.template:
+    src: rustfs-writecache.sh.j2
+    dest: /usr/local/sbin/rustfs-writecache
+    mode: "0755"
+
+- name: Deploy the writecache env file(s)
+  ansible.builtin.template:
+    src: rustfs-writecache.env.j2
+    dest: "{{ rustfs_server_writecache_conf_dir }}/{{ item.writecache.name }}.env"
+    mode: "0644"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.name }}"
+
+- name: Deploy the writecache unit(s)
+  ansible.builtin.template:
+    src: rustfs-writecache.service.j2
+    dest: "/etc/systemd/system/rustfs-writecache-{{ item.writecache.name }}.service"
+    mode: "0644"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.name }}"
+  register: _rustfs_wc_units
+
+- name: Reload systemd for the writecache unit(s)
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: _rustfs_wc_units is changed
+
+- name: Check whether each writecache device exists
+  ansible.builtin.command: "dmsetup info {{ item.writecache.name }}"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.name }}"
+  register: _rustfs_wc_dm
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Read the current mount source of each cached disk
+  ansible.builtin.command: "findmnt -rno SOURCE {{ item.path }}"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: _rustfs_wc_src
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Stat the rustfs unit
+  ansible.builtin.stat:
+    path: /etc/systemd/system/rustfs.service
+  register: _rustfs_wc_unit_stat
+
+# Assembling under a mounted filesystem would split writes between disk and cache.
+- name: Stop RustFS before converting a directly mounted disk
+  ansible.builtin.systemd:
+    name: rustfs
+    state: stopped
+  when:
+    - _rustfs_wc_unit_stat.stat.exists
+    - _rustfs_wc_dm.results | selectattr('rc', 'ne', 0) | list | length > 0
+
+- name: Unmount each directly mounted disk that gets a writecache
+  ansible.builtin.command: "umount {{ item.path }}"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    index_var: idx
+    label: "{{ item.path }}"
+  when:
+    - _rustfs_wc_dm.results[idx].rc != 0
+    - (_rustfs_wc_src.results[idx].stdout | trim) != ''
+  changed_when: true
+
+- name: Ensure the cache file dir(s) exist
+  ansible.builtin.file:
+    path: "{{ item.writecache.file | dirname }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.file }}"
+
+# Never resized or recreated: an existing file may hold blocks not yet on the disk.
+- name: Allocate the cache file(s)
+  ansible.builtin.command:
+    cmd: "fallocate -l {{ item.writecache.size_gb | int }}G {{ item.writecache.file }}"
+    creates: "{{ item.writecache.file }}"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.file }}"
+
+- name: Restrict the cache file(s) to root
+  ansible.builtin.file:
+    path: "{{ item.writecache.file }}"
+    mode: "0600"
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.file }}"
+
+- name: Enable and start the writecache unit(s)
+  ansible.builtin.systemd:
+    name: "rustfs-writecache-{{ item.writecache.name }}.service"
+    enabled: true
+    state: started
+  loop: "{{ rustfs_server_local_writecaches }}"
+  loop_control:
+    label: "{{ item.writecache.name }}"

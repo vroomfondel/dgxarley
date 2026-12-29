@@ -1,0 +1,102 @@
+---
+- name: Stat the cache file(s) marked absent
+  ansible.builtin.stat:
+    path: "{{ item.writecache.file }}"
+    get_checksum: false
+  loop: "{{ rustfs_server_local_writecaches_absent }}"
+  loop_control:
+    label: "{{ item.writecache.file }}"
+  register: _rustfs_wc_rm_files
+
+# A cache file may hold blocks not yet on the disk, even while its device is down.
+- name: Flush and dismantle the writecache(s) marked absent
+  when: _rustfs_wc_rm_live | length > 0
+  vars:
+    _rustfs_wc_rm_live: "{{ _rustfs_wc_rm_files.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+  block:
+    - name: Stat the rustfs unit
+      ansible.builtin.stat:
+        path: /etc/systemd/system/rustfs.service
+      register: _rustfs_wc_rm_unit_stat
+
+    - name: Stop RustFS before removing a writecache
+      ansible.builtin.systemd:
+        name: rustfs
+        state: stopped
+      when: _rustfs_wc_rm_unit_stat.stat.exists
+
+    - name: Unmount the cached disk(s)
+      ansible.posix.mount:
+        path: "{{ item.path }}"
+        state: unmounted
+      loop: "{{ _rustfs_wc_rm_live }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Assemble the writecache device(s) for the flush
+      ansible.builtin.command: "/usr/local/sbin/rustfs-writecache start {{ item.writecache.name }}"
+      loop: "{{ _rustfs_wc_rm_live }}"
+      loop_control:
+        label: "{{ item.writecache.name }}"
+      changed_when: true
+
+    - name: Flush the writecache to the disk
+      ansible.builtin.command: "/usr/local/sbin/rustfs-writecache flush {{ item.writecache.name }}"
+      loop: "{{ _rustfs_wc_rm_live }}"
+      loop_control:
+        label: "{{ item.writecache.name }}"
+      changed_when: true
+      async: "{{ rustfs_server_writecache_flush_timeout }}"
+      poll: 30
+
+    - name: Remove the writecache device and its loop device
+      ansible.builtin.command: "/usr/local/sbin/rustfs-writecache stop {{ item.writecache.name }}"
+      loop: "{{ _rustfs_wc_rm_live }}"
+      loop_control:
+        label: "{{ item.writecache.name }}"
+      changed_when: true
+
+    - name: Remove the flushed cache file(s)
+      ansible.builtin.file:
+        path: "{{ item.writecache.file }}"
+        state: absent
+      loop: "{{ _rustfs_wc_rm_live }}"
+      loop_control:
+        label: "{{ item.writecache.file }}"
+
+- name: Stat the writecache unit(s) marked absent
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/rustfs-writecache-{{ item.writecache.name }}.service"
+  loop: "{{ rustfs_server_local_writecaches_absent }}"
+  loop_control:
+    label: "{{ item.writecache.name }}"
+  register: _rustfs_wc_rm_units
+
+- name: Disable the writecache unit(s) marked absent
+  ansible.builtin.systemd:
+    name: "rustfs-writecache-{{ item.item.writecache.name }}.service"
+    enabled: false
+    state: stopped
+  loop: "{{ _rustfs_wc_rm_units.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.writecache.name }}"
+
+- name: Remove the writecache unit(s) and env file(s)
+  ansible.builtin.file:
+    path: "{{ _rustfs_wc_rm_paths[item.1] }}"
+    state: absent
+  loop: >-
+    {{ rustfs_server_local_writecaches_absent | map(attribute='writecache.name')
+       | product(['unit', 'env']) | list }}
+  loop_control:
+    label: "{{ item.0 }} {{ item.1 }}"
+  vars:
+    _rustfs_wc_rm_paths:
+      unit: "/etc/systemd/system/rustfs-writecache-{{ item.0 }}.service"
+      env: "{{ rustfs_server_writecache_conf_dir }}/{{ item.0 }}.env"
+  register: _rustfs_wc_rm_cfg
+
+- name: Reload systemd after removing the writecache unit(s)
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: _rustfs_wc_rm_cfg is changed

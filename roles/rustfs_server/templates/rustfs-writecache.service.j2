@@ -1,0 +1,18 @@
+# Managed by Ansible (rustfs_server), do not edit.
+[Unit]
+Description=dm-writecache {{ item.writecache.name }} in front of {{ item.path }}
+DefaultDependencies=no
+After=systemd-udevd.service systemd-remount-fs.service
+RequiresMountsFor={{ item.writecache.file | dirname }}
+Conflicts=umount.target
+Before=umount.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/rustfs-writecache start {{ item.writecache.name }}
+ExecStop=/usr/local/sbin/rustfs-writecache stop {{ item.writecache.name }}
+TimeoutStartSec={{ (rustfs_server_writecache_wait_seconds | int) + 30 }}
+
+[Install]
+WantedBy=local-fs.target

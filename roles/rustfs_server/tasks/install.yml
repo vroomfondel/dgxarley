@@ -8,13 +8,24 @@
         - node: {{ inventory_hostname }}
           disks: [{ path: <mountpoint>, uuid: "<blkid-UUID>", fstype: ext4 }]
 
+- name: Set up dm-writecache in front of the RustFS disk(s)
+  ansible.builtin.include_tasks: writecache.yml
+  when: rustfs_server_local_writecaches | length > 0
+
+- name: Remove dm-writecache from the RustFS disk(s) marked absent
+  ansible.builtin.include_tasks: writecache_remove.yml
+  when: rustfs_server_local_writecaches_absent | length > 0
+
 # UUID, never /dev/sdX: USB device names reorder across boots.
-- name: Mount RustFS USB-SSD(s) via fstab (UUID-keyed)
+- name: Mount RustFS USB-SSD(s) via fstab (UUID-keyed, mapper device behind a writecache)
   ansible.posix.mount:
-    src: "UUID={{ item.uuid }}"
+    src: "{{ ('/dev/mapper/' ~ item.writecache.name) if item in rustfs_server_local_writecaches else ('UUID=' ~ item.uuid) }}"
     path: "{{ item.path }}"
     fstype: "{{ item.fstype | default('ext4') }}"
-    opts: "{{ item.options | default('defaults,nofail') }}"
+    opts: >-
+      {{ item.options | default('defaults,nofail') }}{{
+         (',x-systemd.requires=rustfs-writecache-' ~ item.writecache.name ~ '.service')
+         if item in rustfs_server_local_writecaches else '' }}
     dump: "{{ item.dump | default('0') }}"
     passno: "{{ item.passno | default('0') }}"
     state: mounted

@@ -1,0 +1,66 @@
+#!/bin/bash
+# Managed by Ansible (rustfs_server), do not edit.
+# dm-writecache (cache = loop device on a file) in front of a RustFS data disk: start|stop|flush|status <name>
+set -euo pipefail
+
+cmd="${1:-}"
+name="${2:-}"
+env_file="{{ rustfs_server_writecache_conf_dir }}/${name}.env"
+
+die() { echo "rustfs-writecache[${name}]: $*" >&2; exit 1; }
+
+[ -n "$cmd" ] && [ -n "$name" ] || die "usage: $0 start|stop|flush|status <name>"
+[ -r "$env_file" ] || die "missing $env_file"
+# shellcheck disable=SC1090
+. "$env_file"
+
+# The mapper device carries the same filesystem UUID, so only partitions and whole disks count.
+backing_devs() {
+  lsblk -rno PATH,TYPE,UUID | awk -v u="$BACKING_UUID" '$3 == u && ($2 == "part" || $2 == "disk") { print $1 }'
+}
+
+loop_of() { losetup -nO NAME -j "$CACHE_FILE" | head -n1; }
+
+case "$cmd" in
+  start)
+    dmsetup info "$name" >/dev/null 2>&1 && exit 0
+    # A fresh cache file would silently drop blocks the old one still held.
+    [ -f "$CACHE_FILE" ] || die "cache file $CACHE_FILE is missing, refusing to create a new one"
+    dev=""
+    for _ in $(seq "$WAIT_SECONDS"); do
+      dev="$(backing_devs)"
+      [ -n "$dev" ] && break
+      sleep 1
+    done
+    [ -n "$dev" ] || die "no block device with UUID $BACKING_UUID after ${WAIT_SECONDS}s"
+    [ "$(wc -l <<<"$dev")" -eq 1 ] || die "UUID $BACKING_UUID is not unique: $(tr '\n' ' ' <<<"$dev")"
+    if findmnt -rno TARGET -S "$dev" >/dev/null; then
+      die "$dev is mounted directly, bypassing the cache"
+    fi
+    modprobe dm-writecache
+    loop="$(loop_of)"
+    if [ -z "$loop" ]; then
+      loop="$(losetup --find --show --sector-size "$(blockdev --getss "$dev")" --direct-io=on "$CACHE_FILE")"
+    fi
+    dmsetup create "$name" --table "0 $(blockdev --getsz "$dev") writecache s $dev $loop 4096 0"
+    udevadm settle --timeout=10 || true
+    ;;
+  stop)
+    if dmsetup info "$name" >/dev/null 2>&1; then
+      dmsetup remove --retry "$name"
+    fi
+    loop="$(loop_of)"
+    if [ -n "$loop" ]; then
+      losetup -d "$loop"
+    fi
+    ;;
+  flush)
+    dmsetup message "$name" 0 flush
+    ;;
+  status)
+    dmsetup status "$name"
+    ;;
+  *)
+    die "unknown command $cmd"
+    ;;
+esac

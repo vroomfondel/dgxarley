@@ -19,6 +19,20 @@ rustfs_server_nodes: >-
 rustfs_server_local_disks: >-
   {{ rustfs_server_members | default([]) | selectattr('node', 'equalto', inventory_hostname)
      | map(attribute='disks') | first | default([]) }}
+# Disks of this node that carry a writecache block (README: Writecache).
+rustfs_server_local_writecaches: >-
+  {{ rustfs_server_local_disks | selectattr('writecache', 'defined')
+     | rejectattr('writecache.state', 'defined') | list
+     + rustfs_server_local_disks | selectattr('writecache.state', 'defined')
+     | selectattr('writecache.state', 'equalto', 'present') | list }}
+rustfs_server_local_writecaches_absent: >-
+  {{ rustfs_server_local_disks | selectattr('writecache.state', 'defined')
+     | selectattr('writecache.state', 'equalto', 'absent') | list }}
+rustfs_server_writecache_conf_dir: /etc/rustfs-writecache
+# How long the unit waits at boot for the backing disk to show up.
+rustfs_server_writecache_wait_seconds: 60
+# Upper bound for writing the whole cache back when a writecache is removed.
+rustfs_server_writecache_flush_timeout: 43200
 rustfs_server_local_mounts: "{{ rustfs_server_local_disks | map(attribute='path') | list }}"
 rustfs_server_local_data_dirs: >-
   {{ rustfs_server_local_mounts | map('regex_replace', '$', '/rustfs') | list }}
