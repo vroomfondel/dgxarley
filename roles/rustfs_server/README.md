@@ -92,6 +92,8 @@ rustfs_server_members:
           size_gb: 50
           # pause_writeback_ms: 0                   # default 3000
           # writeback_jobs: 65536                   # default 65536
+          # high_watermark_pct: 50                  # default 50
+          # low_watermark_pct: 45                   # default 45
           # state: absent                           # flush and remove again
 ```
 
@@ -116,7 +118,7 @@ rustfs_server_members:
 - **Removal (`state: absent`):** stops RustFS, unmounts, writes the whole cache back
   (`rustfs_server_writecache_flush_timeout`, default 12 h), removes device, unit and cache file,
   restores the `UUID=` fstab line and starts RustFS. Delete the `writecache` block afterwards.
-- **Writeback:** both tuning options are always written into the table, with the kernel defaults
+- **Writeback:** all tuning options are always written into the table, with the kernel defaults
   as role defaults. Override them globally or per disk (`writecache.pause_writeback_ms`,
   `writecache.writeback_jobs`).
   - `rustfs_server_writecache_pause_writeback_ms` (3000): writeback waits until no write or flush
@@ -125,6 +127,9 @@ rustfs_server_members:
     and competes with reads from the disk.
   - `rustfs_server_writecache_writeback_jobs` (65536): cap on the 4k blocks in flight; a lower value
     trades writeback speed for read latency.
+  - `rustfs_server_writecache_high_watermark_pct` / `_low_watermark_pct` (50 / 45): writeback starts
+    at the high fill level and stops at the low one. A wider gap writes back less often but in
+    longer runs. Per disk `writecache.high_watermark_pct` / `writecache.low_watermark_pct`.
   - An existing device keeps its table until it is assembled again (reboot or stop/start of the
     unit).
 - **Limits:** once the cache is full, writes run at disk speed again. The cache file shares the fast

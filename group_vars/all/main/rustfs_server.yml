@@ -10,7 +10,8 @@ rustfs_server_distributed: false
 # Ordered per-node disk list (order = erasure position); sole disk source in both modes.
 # uuid/fstype and the optional options/dump/passno are only used with rustfs_server_manage_fstab.
 # Distributed 4-node example: roles/rustfs_server/README.md.
-# Optional per disk: writecache: { name: <dm name>, file: <cache file on a fast disk>, size_gb: 50 } (needs manage_fstab).
+# Optional per disk (needs manage_fstab): writecache: { name: <dm name>, file: <cache file on a fast disk>, size_gb: 50 }.
+# Its tuning keys and their defaults: pause_writeback_ms 3000, writeback_jobs 65536, high_watermark_pct 50, low_watermark_pct 45.
 rustfs_server_members:
   - node: spark1
     disks: [{ path: /mnt/rustfs, uuid: "00000000-0000-0000-0000-000000000001", fstype: ext4 }]
