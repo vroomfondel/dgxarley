@@ -620,8 +620,22 @@ RUN set -e; cd /data/sglang; \
         echo "=== Skipping sglang-gemma4-mtp-pr24436.patch (APPLY_GEMMA4_MTP_PR24436=${APPLY_GEMMA4_MTP_PR24436}) ==="; \
     fi
 
+ARG SGLANG_RUST_EXTS=""
+# setup.py skips every Rust extension silently when setuptools_rust is not importable.
+RUN if [ -n "${SGLANG_RUST_EXTS}" ]; then set -e; \
+        channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)"; \
+        wget -qO- https://sh.rustup.rs \
+          | sh -s -- -y --no-modify-path --profile minimal --default-toolchain "${channel}"; \
+        uv pip install 'setuptools-rust>=1.11'; \
+    fi
+
 RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
-    uv pip install --no-build-isolation --no-deps ./python
+    --mount=type=cache,id=cargo-registry,target=/root/.cargo/registry \
+    set -e; \
+    if [ -n "${SGLANG_RUST_EXTS}" ]; then \
+        export PATH="/root/.cargo/bin:${PATH}" SGLANG_BUILD_RUST_EXTS="${SGLANG_RUST_EXTS}"; \
+    fi; \
+    uv pip install --no-build-isolation --no-deps --refresh-package sglang ./python
 
 # dgxarley: DeepSeek-V4-Flash FlashMLA sparse-decode kernel for sm_121a (GB10).
 # Stock flash_mla (interface + host get_mla_metadata; the 0xSero wrapper wraps
@@ -847,6 +861,9 @@ RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 # unregisters every DeepSeek-V2-derived model (DeepSeek-V2/V3/V4,
 # GLM-5/glm_moe_dsa) -> forced Transformers backend -> MLA-TP crash at load.
 RUN python3 -c "import cutlass.cute; import sglang.srt.models.deepseek_v2, sglang.srt.models.glm4_moe; print('cutlass.cute + deepseek/glm registry import OK')"
+
+ARG SGLANG_RUST_EXTS=""
+RUN if [ -n "${SGLANG_RUST_EXTS}" ]; then python3 -c "from sglang.srt.rust_extensions import load_rust_extension as l; l('sglang.srt.rust_extensions._multimodal', mode='never').dsv41.resize_patchify; print('rust _multimodal extension OK')"; fi
 
 # =============================================================================
 # Wheel carrier stage: minimal image containing just the built wheels

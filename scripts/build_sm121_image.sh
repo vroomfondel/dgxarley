@@ -1666,6 +1666,7 @@ run_build() {
     echo "  TRITON_VERSION       = $(recipe_value TRITON_VERSION || true)"
     echo "  METEORJSON_VERSION   = $(recipe_value METEORJSON_VERSION || true)"
     echo "  FLA_DEPS             = $(recipe_value FLA_DEPS || true)"
+    echo "  SGLANG_RUST_EXTS     = $(recipe_value SGLANG_RUST_EXTS || true)"
     podman --connection "${PODMAN_CONNECTION}" build \
         -f "${BUILD_CTX}/${R_DOCKERFILE}" \
         --target "${R_TARGET}" \
@@ -1673,6 +1674,7 @@ run_build() {
         --build-arg "TRITON_VERSION=$(recipe_value TRITON_VERSION || true)" \
         --build-arg "METEORJSON_VERSION=$(recipe_value METEORJSON_VERSION || true)" \
         --build-arg "FLA_DEPS=$(recipe_value FLA_DEPS || true)" \
+        --build-arg "SGLANG_RUST_EXTS=$(recipe_value SGLANG_RUST_EXTS || true)" \
         --build-arg "BASE_IMAGE=${effective_base_image}" \
         --build-arg "FLASHINFER_VERSION=${R_FLASHINFER_VERSION}" \
         --build-arg "TRANSFORMERS_VERSION=${R_TRANSFORMERS_VERSION}" \

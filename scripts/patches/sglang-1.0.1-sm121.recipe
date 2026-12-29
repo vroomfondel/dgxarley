@@ -145,4 +145,6 @@ METEORJSON_VERSION=3.13.0
 # Bienenelfe 1.1 / Kolibri 1.1 port baked into the sglang package (scripts/container-build/bienenelfe/install_bienenelfe.py, fatal on drift).
 # Inert for every other model; the sparse kernels additionally need SGLANG_BIENENELFE_SPARSE_KERNELS=1 at run time. NOT in the 1.0.0 recipe.
 APPLY_BIENENELFE_PORT=1
+# Dockerfile.sglang-nightly (SGLANG_RUST_EXTS): Rust extensions built by setup.py, comma-separated crate substrings; empty builds none. NOT BUILT when added.
+SGLANG_RUST_EXTS="multimodal"
 IMAGE_TAG=xomoxcc/dgx-spark-sglang:1.0.1-sm121

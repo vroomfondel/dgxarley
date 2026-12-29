@@ -383,6 +383,17 @@ else
 fi
 
 echo
+echo "--- rust multimodal extension"
+if run_podman run --rm "${IMAGE}" python3 -c "from sglang.srt.rust_extensions import load_rust_extension as l; l('sglang.srt.rust_extensions._multimodal', mode='never').dsv41.resize_patchify" >/dev/null 2>&1; then
+    echo "  ok    _multimodal loads"
+elif [[ "${EXPECT_RUST_MM:-0}" == "1" ]]; then
+    echo "  FAIL  _multimodal missing, but EXPECT_RUST_MM=1"
+    failures=$((failures + 1))
+else
+    echo "  skip  no rust multimodal extension (set EXPECT_RUST_MM=1 to require it)"
+fi
+
+echo
 if [[ "${failures}" -eq 0 ]]; then
     echo "RESULT: clean — ${IMAGE} passes the patch-set acceptance gate"
     exit 0
