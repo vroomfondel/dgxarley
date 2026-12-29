@@ -35,6 +35,13 @@
   when:
     - rustfs_server_manage_fstab | bool
     - item.uuid is defined
+  register: _rustfs_fstab
+
+# systemd only picks up x-systemd.requires of a changed fstab line after a reload.
+- name: Reload systemd after an fstab change
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: _rustfs_fstab is changed
 
 - name: Check each RustFS storage path is a mountpoint
   ansible.builtin.command: "mountpoint -q {{ item }}"
