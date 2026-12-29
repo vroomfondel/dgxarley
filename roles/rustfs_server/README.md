@@ -6,7 +6,7 @@ runs it before `juicefs_storage`).
 
 | Piece        | Where                        | What                                                               |
 |--------------|------------------------------|--------------------------------------------------------------------|
-| **install**  | `rustfs_server_nodes`        | binary, system user, disk checks / fstab, env file, unit           |
+| **install**  | `rustfs_server_nodes`        | binary, system user, disk checks / fstab / writecache, env, unit   |
 | **users**    | `rustfs_server_primary_node` | extra S3 users with bucket-scoped policies (`rustfs_server_users`) |
 | **teardown** | former nodes (opt-in)        | stops and removes unit, config, credentials, binary                |
 
@@ -70,6 +70,51 @@ Distributing RustFS does not distribute JuiceFS metadata (Valkey stays single-no
   primary is itself a `rustfs_server_members` entry); a disk without a `uuid` is
   skipped. Optional per-disk `dump`/`passno` (default 0) — set `passno` to match a
   pre-existing hand-written line so the first managed run doesn't rewrite it.
+
+## Writecache (slow disk behind a fast cache file)
+
+Optional per disk: a `writecache` block puts a [dm-writecache](https://docs.kernel.org/admin-guide/device-mapper/writecache.html)
+device in front of the data disk. The cache is a loop device on a file, so a fast OS disk without a
+free partition works. Writes land in the cache first and are written back to the disk in the
+background; reads of blocks not in the cache still come from the disk. Needs
+`rustfs_server_manage_fstab: true` and a disk `uuid`.
+
+```yaml
+rustfs_server_members:
+  - node: spark1
+    disks:
+      - path: /mnt/rustfs
+        uuid: "<blkid-UUID>"
+        fstype: ext4
+        writecache:
+          name: rustfs-wc                           # /dev/mapper/<name>
+          file: /var/lib/rustfs-writecache/wc.img   # on the fast disk
+          size_gb: 50
+          # state: absent                           # flush and remove again
+```
+
+| Piece        | Where                                    | What                                            |
+|--------------|------------------------------------------|-------------------------------------------------|
+| **helper**   | `/usr/local/sbin/rustfs-writecache`      | `start` / `stop` / `flush` / `status <name>`    |
+| **unit**     | `rustfs-writecache-<name>.service`       | assembles loop device and mapper device at boot |
+| **env file** | `/etc/rustfs-writecache/<name>.env`      | backing UUID, cache file, boot wait             |
+| **fstab**    | `/dev/mapper/<name>` instead of `UUID=…` | plus `x-systemd.requires=` on the unit          |
+
+- **First run on a populated disk:** the role stops RustFS, unmounts the disk, assembles the
+  device, mounts it through the mapper and starts RustFS again. The filesystem is not reformatted.
+  S3 clients see an outage of about a minute.
+- **Boot:** the mount waits for the unit. If the cache file or the disk is missing the unit fails,
+  the disk stays unmounted and RustFS does not start.
+- **Never mount the backing partition directly** while the cache file exists: blocks still in the
+  cache would be missing and the filesystem can break. The mapper device carries the same
+  filesystem UUID, so a `UUID=` fstab line is ambiguous; the role rewrites it.
+- **Cache file:** created once, never resized or recreated by the role. Losing it loses the blocks
+  not yet written back. To resize: `state: absent`, run, new `size_gb`, drop `state`, run.
+- **Removal (`state: absent`):** stops RustFS, unmounts, writes the whole cache back
+  (`rustfs_server_writecache_flush_timeout`, default 12 h), removes device, unit and cache file,
+  restores the `UUID=` fstab line and starts RustFS. Delete the `writecache` block afterwards.
+- **Limits:** once the cache is full, writes run at disk speed again. The cache file shares the fast
+  disk with everything else on it, so keep `size_gb` well below the free space.
 
 **⚠ Migration — enabling distributed is NOT in-place.** Single-node (SNSD) has no
 erasure coding and its on-disk layout is incompatible with distributed mode.
