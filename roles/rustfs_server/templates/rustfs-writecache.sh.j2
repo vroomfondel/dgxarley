@@ -21,6 +21,24 @@ backing_devs() {
 
 loop_of() { losetup -nO NAME -j "$CACHE_FILE" | head -n1; }
 
+# Private copies of the mount in other mount namespaces (hostroot pods) keep the device busy.
+release_foreign() {
+  local devno self mi pid ns target seen=""
+  devno="$(lsblk -dno MAJ:MIN "$1" | tr -d ' ')"
+  self="$(readlink /proc/self/ns/mnt)"
+  for mi in /proc/[0-9]*/mountinfo; do
+    pid="${mi#/proc/}"
+    pid="${pid%/mountinfo}"
+    ns="$(readlink "/proc/$pid/ns/mnt" 2>/dev/null)" || continue
+    [ "$ns" = "$self" ] && continue
+    case " $seen " in *" $ns "*) continue ;; esac
+    seen="$seen $ns"
+    while read -r target; do
+      umount -N "/proc/$pid/ns/mnt" "$target" || die "cannot umount $target in the mount namespace of pid $pid"
+    done < <(awk -v d="$devno" '$3 == d { print $5 }' "$mi" 2>/dev/null)
+  done
+}
+
 case "$cmd" in
   start)
     dmsetup info "$name" >/dev/null 2>&1 && exit 0
@@ -37,6 +55,7 @@ case "$cmd" in
     if findmnt -rno TARGET -S "$dev" >/dev/null; then
       die "$dev is mounted directly, bypassing the cache"
     fi
+    release_foreign "$dev"
     modprobe dm-writecache
     loop="$(loop_of)"
     if [ -z "$loop" ]; then
@@ -47,6 +66,10 @@ case "$cmd" in
     ;;
   stop)
     if dmsetup info "$name" >/dev/null 2>&1; then
+      if findmnt -rno TARGET -S "/dev/mapper/$name" >/dev/null; then
+        die "/dev/mapper/$name is still mounted"
+      fi
+      release_foreign "/dev/mapper/$name"
       dmsetup remove --retry "$name"
     fi
     loop="$(loop_of)"

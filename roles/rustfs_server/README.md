@@ -102,7 +102,8 @@ rustfs_server_members:
 
 - **First run on a populated disk:** the role stops RustFS, unmounts the disk, assembles the
   device, mounts it through the mapper and starts RustFS again. The filesystem is not reformatted.
-  S3 clients see an outage of about a minute.
+  S3 clients see an outage of about a minute. Copies of the mount that pods with a host-root
+  volume keep in their own mount namespace are unmounted there too, the pods keep running.
 - **Boot:** the mount waits for the unit. If the cache file or the disk is missing the unit fails,
   the disk stays unmounted and RustFS does not start.
 - **Never mount the backing partition directly** while the cache file exists: blocks still in the
