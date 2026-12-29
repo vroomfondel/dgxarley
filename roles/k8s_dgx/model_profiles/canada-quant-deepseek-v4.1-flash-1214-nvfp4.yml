@@ -2,7 +2,7 @@
 # Model profile: canada-quant/DeepSeek-V4.1-Flash-1214-NVFP4
 # Loaded by include_vars in k8s_dgx role, merged into sglang_model_profiles.
 #
-# UNTESTED on this cluster (created 2026-12-16, never booted).
+# Booted at TP4/EP4 on v1.0.1-sm121 (2026-12-29), GSM8K sweep in TESTLOGS/sglang_nn4_tp4_ep4/deepseek-v4.1-flash-1214-nvfp4/.
 # Checkpoint: community modelopt MIXED_PRECISION repack of deepseek-ai/DeepSeek-V4.1-Flash-1214,
 # 399.51 GiB in 48 shards: routed experts NVFP4 group 16 with calibrated input scales (W4A4),
 # Engram tables (layers 1 and 14) MXFP4 97.57 GiB, attention/shared experts FP8, DSpark draft
@@ -24,7 +24,7 @@ _model_profile:
     load_format: "auto"
     weight_loader_disable_mmap: false
     weight_loader_drop_cache_after_load: true
-    mem_fraction_static: "0.60"  # card: 77.56 GiB weights per GPU at TP4; Engram page cache comes on top
+    mem_fraction_static: "0.82"  # weights 80.0 GB + draft 1.3 GB of 108.3 GB per GPU at TP4; SGLang requires more than 0.753
     moe_runner_backend: "flashinfer_cutlass"
     attention_backend: "dsv4"
     fp8_gemm_runner_backend: "cutlass"
