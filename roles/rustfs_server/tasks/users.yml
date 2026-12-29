@@ -26,9 +26,9 @@
     method: GET
     status_code: [200, 400, 403, 404]
   register: _rustfs_users_up
-  retries: 30
+  retries: "{{ (rustfs_server_ready_timeout | int / 2) | int }}"
   delay: 2
-  until: _rustfs_users_up.status is defined and _rustfs_users_up.status > 0
+  until: _rustfs_users_up.status | default(0) in [200, 400, 403, 404]
 
 - name: Configure RustFS S3 user
   ansible.builtin.include_tasks: user.yml

@@ -17,6 +17,8 @@ rustfs_server_members:
     disks: [{ path: /mnt/rustfs, uuid: "00000000-0000-0000-0000-000000000001", fstype: ext4 }]
 rustfs_server_manage_fstab: false
 rustfs_server_s3_port: 9000
+# Seconds to wait for the S3 endpoint after a (re)start; 503 while IAM loads counts as not ready.
+rustfs_server_ready_timeout: 300
 # Root credentials (RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY; secret >= 8 chars).
 rustfs_server_access_key: "changeme-access-key"
 rustfs_server_secret_key: "changeme-secret-key-min8"

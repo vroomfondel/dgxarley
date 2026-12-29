@@ -27,9 +27,9 @@
     method: GET
     status_code: [200, 400, 403, 404]
   register: _rustfs_up
-  retries: 30
+  retries: "{{ (rustfs_server_ready_timeout | int / 2) | int }}"
   delay: 2
-  until: _rustfs_up.status is defined and _rustfs_up.status > 0
+  until: _rustfs_up.status | default(0) in [200, 400, 403, 404]
 
 - name: Configure a local rc alias for the RustFS backend
   ansible.builtin.command: >-

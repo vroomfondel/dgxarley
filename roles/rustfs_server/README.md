@@ -166,7 +166,8 @@ tasks and the JuiceFS format step assert its presence and fail otherwise.
 Cross-role knobs live in `group_vars/all/main/rustfs_server.yml` (common's iptables template and
 `juicefs_storage` read them): `rustfs_server_enabled`, `rustfs_server_primary_node`,
 `rustfs_server_distributed`, `rustfs_server_members`, `rustfs_server_manage_fstab`,
-`rustfs_server_s3_port`, `rustfs_server_access_key`/`_secret_key`, `rustfs_server_users`. The
+`rustfs_server_s3_port`, `rustfs_server_ready_timeout`, `rustfs_server_access_key`/`_secret_key`,
+`rustfs_server_users`. The
 default `rustfs_server_protected_buckets: []` is set to `["{{ juicefs_bucket }}"]` in
 `group_vars/all/main/juicefs.yml` (`juicefs_bucket` is promoted there too). Real values
 go in `group_vars/all/vault/rustfs_server.sops.yml`. Everything else is in `defaults/main.yml`.
