@@ -35,6 +35,9 @@ rustfs_server_writecache_wait_seconds: 60
 rustfs_server_writecache_pause_writeback_ms: 3000
 # Max 4k blocks in flight during writeback; 65536 is the kernel default with 4k pages and >= 4 GiB RAM.
 rustfs_server_writecache_writeback_jobs: 65536
+# Writeback starts at the high fill level and stops at the low one (percent, kernel defaults).
+rustfs_server_writecache_high_watermark_pct: 50
+rustfs_server_writecache_low_watermark_pct: 45
 # Upper bound for writing the whole cache back when a writecache is removed.
 rustfs_server_writecache_flush_timeout: 43200
 rustfs_server_local_mounts: "{{ rustfs_server_local_disks | map(attribute='path') | list }}"

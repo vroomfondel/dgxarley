@@ -62,6 +62,7 @@ case "$cmd" in
       loop="$(losetup --find --show --sector-size "$(blockdev --getss "$dev")" --direct-io=on "$CACHE_FILE")"
     fi
     opts="pause_writeback $PAUSE_WRITEBACK_MS writeback_jobs $WRITEBACK_JOBS"
+    opts="$opts high_watermark $HIGH_WATERMARK_PCT low_watermark $LOW_WATERMARK_PCT"
     dmsetup create "$name" --table "0 $(blockdev --getsz "$dev") writecache s $dev $loop 4096 $(wc -w <<<"$opts") $opts"
     udevadm settle --timeout=10 || true
     ;;
