@@ -9,8 +9,8 @@ if curl -fsS -m 2 "$url" >/dev/null 2>&1; then
 fi
 export DISPLAY="${DISPLAY:-:1}"
 mkdir -p "$dir"
-setsid chromium --remote-debugging-port=9222 --user-data-dir="$dir" --start-maximized --hide-crash-restore-bubble \
-    "$@" >"$dir/chromium.log" 2>&1 </dev/null &
+setsid chromium --remote-debugging-port=9222 --user-data-dir="$dir" --start-maximized --restore-last-session \
+    --hide-crash-restore-bubble "$@" >"$dir/chromium.log" 2>&1 </dev/null &
 i=0
 while [ "$i" -lt 30 ]; do
     if curl -fsS -m 2 "$url" >/dev/null 2>&1; then

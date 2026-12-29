@@ -74,6 +74,11 @@ Everything persistent lives under `HERMES_HOME=/opt/data`, among it the Chromium
 At container start a profile of this image's launcher under another name prefix (recognised by its `chrome.log`) is
 moved to `hermes-chromium`, and unmodified plugin copies of those images are removed.
 
+`hermes-chromium` reopens the windows and tabs of the last session (`--restore-last-session`), also after the pod was
+stopped hard; `--hide-crash-restore-bubble` is what lets the restore run after an unclean exit. Tab changes of the last
+few seconds can be missing. A page that crashes the browser comes back on every start: delete `Default/Sessions/` in
+the profile.
+
 Chromium needs `libpci3` to detect a GPU and more shared memory than the container default (`/dev/shm`, 1 GiB is
 sufficient). Without unprivileged user namespaces it runs with `--no-sandbox`.
 
