@@ -31,6 +31,10 @@ rustfs_server_local_writecaches_absent: >-
 rustfs_server_writecache_conf_dir: /etc/rustfs-writecache
 # How long the unit waits at boot for the backing disk to show up.
 rustfs_server_writecache_wait_seconds: 60
+# Kernel default; writeback stalls while flushes reach the disk more often than this, 0 disables the pause.
+rustfs_server_writecache_pause_writeback_ms: 3000
+# Max 4k blocks in flight during writeback; 65536 is the kernel default with 4k pages and >= 4 GiB RAM.
+rustfs_server_writecache_writeback_jobs: 65536
 # Upper bound for writing the whole cache back when a writecache is removed.
 rustfs_server_writecache_flush_timeout: 43200
 rustfs_server_local_mounts: "{{ rustfs_server_local_disks | map(attribute='path') | list }}"

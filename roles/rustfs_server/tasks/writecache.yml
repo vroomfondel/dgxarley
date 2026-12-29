@@ -8,6 +8,8 @@
       - item.writecache.file is defined and item.writecache.file is match('^/')
       - item.writecache.size_gb is defined and (item.writecache.size_gb | int) > 0
       - item.writecache.state | default('present') in ['present', 'absent']
+      - (item.writecache.writeback_jobs | default(rustfs_server_writecache_writeback_jobs) | int) > 0
+      - (item.writecache.pause_writeback_ms | default(rustfs_server_writecache_pause_writeback_ms) | int) >= 0
     fail_msg: >-
       {{ item.path }}: writecache needs rustfs_server_manage_fstab=true, a disk uuid and
       writecache.name / .file (absolute path) / .size_gb.

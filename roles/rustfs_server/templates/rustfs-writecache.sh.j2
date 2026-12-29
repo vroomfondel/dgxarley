@@ -61,7 +61,8 @@ case "$cmd" in
     if [ -z "$loop" ]; then
       loop="$(losetup --find --show --sector-size "$(blockdev --getss "$dev")" --direct-io=on "$CACHE_FILE")"
     fi
-    dmsetup create "$name" --table "0 $(blockdev --getsz "$dev") writecache s $dev $loop 4096 0"
+    opts="pause_writeback $PAUSE_WRITEBACK_MS writeback_jobs $WRITEBACK_JOBS"
+    dmsetup create "$name" --table "0 $(blockdev --getsz "$dev") writecache s $dev $loop 4096 $(wc -w <<<"$opts") $opts"
     udevadm settle --timeout=10 || true
     ;;
   stop)
