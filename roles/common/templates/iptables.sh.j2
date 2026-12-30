@@ -46,6 +46,21 @@ iptables -t raw -X HTIPOPTS 2>/dev/null || true
 nft delete table inet ht_ipopts 2>/dev/null || true
 {% endif %}
 
+{% if iptables_drop_icmp_confusedtcp | default(true) | bool %}
+# CVE-2026-157840: drop ICMP errors quoting a packet from 127.0.0.6
+iptables -t raw -N HTICMPV4MAP 2>/dev/null || true
+iptables -t raw -F HTICMPV4MAP
+iptables -t raw -A HTICMPV4MAP -m limit --limit 5/min -j LOG --log-prefix "HT_ICMP_V4MAP_DROP " --log-level 4
+iptables -t raw -A HTICMPV4MAP -j DROP
+iptables -t raw -D PREROUTING ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@20=0x7F000006" -j HTICMPV4MAP 2>/dev/null || true
+iptables -t raw -I PREROUTING 1 ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@20=0x7F000006" -j HTICMPV4MAP \
+    || echo "WARN: xt_u32 not usable, CVE-2026-157840 ICMP drop not active" >&2
+{% else %}
+iptables -t raw -D PREROUTING ! -i lo -p icmp --icmp-type destination-unreachable -m u32 --u32 "0>>22&0x3C@20=0x7F000006" -j HTICMPV4MAP 2>/dev/null || true
+iptables -t raw -F HTICMPV4MAP 2>/dev/null || true
+iptables -t raw -X HTICMPV4MAP 2>/dev/null || true
+{% endif %}
+
 ipset_stage() {
     /sbin/ipset -exist -N "$1" nethash comment
     /sbin/ipset -exist -N "$1_new" nethash comment

@@ -148,6 +148,8 @@ ktls_module_blocked: true
 
 # iptables.sh: raw/PREROUTING drop of IPv4 TCP carrying IP options (CVE-2026-98432, Red Hat mitigation)
 iptables_drop_tcp_ip_options: true
+# iptables.sh: raw/PREROUTING drop of ICMP errors quoting 127.0.0.6 (CVE-2026-157840 ConfusedTCP, kernel fix in 6.18.71 / 7.3.11 / 7.4)
+iptables_drop_icmp_confusedtcp: true
 
 # Drop TCP from pods to these ports of the node they run on (needs cluster_cidr, max. 15 ports).
 # Pods on other nodes arrive SNAT'd to their node IP and are not matched; NetworkPolicies cover those.
